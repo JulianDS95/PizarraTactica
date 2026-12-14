@@ -4,16 +4,26 @@ Aplicación web autocontenida en un único archivo (`index.html`) para diseñar,
 
 ---
 
-## Cómo compartir la aplicación
+## Cómo publicar en GitHub Pages y compartir el link
 
-Tenés dos formas principales de compartirla:
+El proyecto está listo para funcionar en **GitHub Pages** sin configuración adicional (incluye `.nojekyll`, rutas relativas en Vite, workflow automático `.github/workflows/deploy-pages.yml` y un `index.html` autocontenido en la raíz):
 
-1. **Por enlace web:** Compartiendo la URL pública de la aplicación publicada (por ejemplo, el enlace compartido de AI Studio o cualquier hosting estático como GitHub Pages, Netlify o Vercel).
-2. **Enviando el archivo `index.html`:** Como toda la aplicación está escrita dentro de un único archivo `index.html` autocontenido, podés enviarlo por WhatsApp, correo o Drive; la otra persona solo tiene que descargarlo y abrirlo en su navegador (Chrome, Edge, Safari o Firefox), incluso sin conexión a internet.
+### Opción rápida (sin usar consola, directo desde GitHub)
+1. Creá un repositorio nuevo (público) en GitHub, por ejemplo `pizarra-rugby`.
+2. Subí los archivos del proyecto (o al menos `index.html` y `.nojekyll`) a la rama `main`.
+3. En el repositorio, entrá a **Settings → Pages**.
+4. En **Build and deployment → Source**, elegí **Deploy from a branch**, seleccioná la rama **`main`** y la carpeta **`/ (root)`**, y tocá **Save**.
+5. En 1–2 minutos GitHub te va a mostrar el enlace público:
+   `https://TU-USUARIO.github.io/pizarra-rugby/`
 
-### Cómo compartir jugadas ya armadas
-- **Imagen estática (PNG):** Tocá **Descargar PNG** arriba a la derecha para bajar una lámina limpia del paso actual (sin controles ni guías de edición).
-- **Secuencia animada (GIF):** En la barra de secuencia, tocá **Descargar GIF** para generar un GIF liviano con toda la jugada en movimiento, listo para enviar por WhatsApp o redes.
+### Opción automática con GitHub Actions
+Si subís todo el repositorio completo a GitHub, también podés elegir **Source: GitHub Actions** en **Settings → Pages**; el archivo `.github/workflows/deploy-pages.yml` compila y publica la web automáticamente cada vez que actualices la rama `main`.
+
+### Otras formas de compartir
+- **Enlace directo a una jugada:** Tocá **Copiar enlace** arriba a la derecha (o **Link** al lado de cualquier jugada guardada en el Playbook). Eso copia una URL con la jugada incluida (`#play=...`); cualquier persona que abra ese link en la web verá la jugada cargada al instante sin necesidad de servidor ni base de datos.
+- **Archivo único offline (`index.html`):** Podés enviar `index.html` por WhatsApp o mail para que lo abran directo en cualquier navegador.
+- **Lámina de secuencia (PNG):** Tocá **Descargar PNG** arriba a la derecha (o el botón **PNG** al lado de cualquier jugada guardada en el Playbook) para descargar una imagen limpia con todos los pasos de la secuencia, flechas de carrera y recorrido de la pelota.
+- **Secuencia animada (GIF):** Tocá **Descargar GIF** en la barra de secuencia (o el botón **GIF** junto a cualquier jugada del Playbook con 2 o más pasos) para generar un GIF liviano listo para enviar por WhatsApp o redes.
 - **Playbook editable (JSON):** En la pestaña **Playbook**, tocá **Exportar JSON** para enviar el archivo `.json` a otro entrenador o jugador; esa persona lo carga con **Importar JSON** y puede editar todas las jugadas en su propia pizarra.
 
 ---

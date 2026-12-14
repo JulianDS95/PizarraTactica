@@ -14,6 +14,11 @@
       content="Pizarra táctica interactiva de Rugby para diseñar jugadas de Line-Out y Equipo Completo por Células, con secuencia animada, flechas acumuladas de pelota y exportación en PNG, GIF y JSON."
     />
     <meta property="og:type" content="website" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b522b'/%3E%3Cg transform='translate(32 32) rotate(-28)'%3E%3Cellipse cx='0' cy='0' rx='20' ry='12.5' fill='%23fef3c7' stroke='%2392400e' stroke-width='2.5'/%3E%3Cpath d='M-11 0H11M-6 -4V4M0 -4V4M6 -4V4' stroke='%23b45309' stroke-width='2' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -951,7 +956,13 @@
       @media (max-width: 640px) {
         .topbar {
           padding: 10px 14px;
-          gap: 12px;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+        .topbar-actions {
+          width: 100%;
+          justify-content: flex-end;
+          flex-wrap: wrap;
         }
         .brand {
           font-size: 20px;
@@ -986,6 +997,13 @@
         <span id="headerRivalMeta">Rival visible</span>
       </div>
       <div class="topbar-actions">
+        <button id="btnShareLink" type="button" class="btn btn-ghost" title="Copiar enlace web con esta jugada para compartir">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+          </svg>
+          <span>Copiar enlace</span>
+        </button>
         <button id="btnSavePlay" type="button" class="btn btn-secondary">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
@@ -994,7 +1012,7 @@
           </svg>
           <span>Guardar jugada</span>
         </button>
-        <button id="btnExportPng" type="button" class="btn btn-primary">
+        <button id="btnExportPng" type="button" class="btn btn-primary" title="Descargar la secuencia completa como lámina PNG">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
             <polyline points="7 10 12 15 17 10"></polyline>
@@ -1298,6 +1316,7 @@
         const tabCelulasBtn = document.getElementById('tabCelulasBtn');
         const celulasList = document.getElementById('celulasList');
         const btnAddCelula = document.getElementById('btnAddCelula');
+        const btnShareLink = document.getElementById('btnShareLink');
         const btnSavePlay = document.getElementById('btnSavePlay');
         const btnSaveAsNew = document.getElementById('btnSaveAsNew');
         const btnNewPlay = document.getElementById('btnNewPlay');
@@ -1453,23 +1472,87 @@
           return players;
         }
 
-        function getPlayerCelula(playerId) {
-          for (let i = 0; i < state.celulas.length; i++) {
-            if (state.celulas[i].playerIds.indexOf(playerId) !== -1) {
-              return state.celulas[i];
+        function getPlayerCelula(playerId, celulasList) {
+          const list = celulasList || state.celulas;
+          for (let i = 0; i < list.length; i++) {
+            if (list[i].playerIds.indexOf(playerId) !== -1) {
+              return list[i];
             }
           }
           return null;
         }
 
-        function getVisibleBluePlayers(playerList) {
-          const list = playerList || state.bluePlayers;
-          if (state.mode !== 'team') return list;
+        function getVisibleBluePlayers(playerList, playContext) {
+          const pctx = playContext || state;
+          const list = playerList || pctx.bluePlayers;
+          if (pctx.mode !== 'team') return list;
           return list.filter(function (p) {
-            const cel = getPlayerCelula(p.id);
-            if (!cel) return !state.onlyCelulas;
+            const cel = getPlayerCelula(p.id, pctx.celulas);
+            if (!cel) return !pctx.onlyCelulas;
             return cel.visible !== false;
           });
+        }
+
+        function normalizePlayContext(play) {
+          const mode = play && play.mode === 'team' ? 'team' : 'lineout';
+          const lineCount = Math.min(7, Math.max(3, Number(play && play.lineCount) || 5));
+          const showRival = !play || play.showRival !== false;
+          const onlyCelulas = Boolean(play && play.onlyCelulas);
+          const celulas =
+            mode === 'team'
+              ? Array.isArray(play && play.celulas) && play.celulas.length > 0
+                ? clone(play.celulas)
+                : buildDefaultCelulas()
+              : [];
+          const redPlayers = mode === 'team' ? buildTeamRedDefense() : buildRedFormation(lineCount);
+          const fallbackPlayers =
+            play && Array.isArray(play.bluePlayers) && play.bluePlayers.length > 0
+              ? clone(play.bluePlayers)
+              : mode === 'team'
+                ? buildTeamXVFormation()
+                : buildBlueFormation(lineCount);
+          const fallbackBall =
+            play && play.ball && typeof play.ball === 'object'
+              ? clone(play.ball)
+              : mode === 'team'
+                ? { mode: 'player', playerId: '9', x: 380, y: 415 }
+                : { mode: 'player', playerId: '2', x: 60, y: LINE_OF_TOUCH_Y };
+
+          const steps =
+            play && Array.isArray(play.steps) && play.steps.length > 0
+              ? play.steps.map(function (s, idx) {
+                  return {
+                    id: s.id || uid(),
+                    text: String(s.text || 'Paso ' + (idx + 1)),
+                    bluePlayers:
+                      Array.isArray(s.bluePlayers) && s.bluePlayers.length > 0
+                        ? clone(s.bluePlayers)
+                        : clone(fallbackPlayers),
+                    ball: s.ball && typeof s.ball === 'object' ? clone(s.ball) : clone(fallbackBall)
+                  };
+                })
+              : [
+                  {
+                    id: uid(),
+                    text: 'Formación inicial',
+                    bluePlayers: fallbackPlayers,
+                    ball: fallbackBall
+                  }
+                ];
+
+          return {
+            name: (play && play.name ? String(play.name) : '').trim() || 'Jugada de Rugby',
+            notes: play && play.notes ? String(play.notes).trim() : '',
+            mode: mode,
+            lineCount: lineCount,
+            showRival: showRival,
+            onlyCelulas: onlyCelulas,
+            celulas: celulas,
+            redPlayers: redPlayers,
+            steps: steps,
+            bluePlayers: steps[0].bluePlayers,
+            ball: steps[0].ball
+          };
         }
 
         function createStepSnapshot(text) {
@@ -1819,36 +1902,41 @@
 
         // Pitch Renderers
         function drawPitchScene(targetCtx, options) {
+          const pctx = (options && options.playContext) || state;
           const isExport = Boolean(options && options.exportMode);
+          const offsetX = (options && options.offsetX) || 0;
           const offsetY = (options && options.offsetY) || 0;
           const scale = (options && options.scale) || 1;
           const activePlayers = (options && options.overridePlayers) ||
-            (playback.isPlaying && playback.renderPlayers ? playback.renderPlayers : state.bluePlayers);
+            (playback.isPlaying && playback.renderPlayers ? playback.renderPlayers : pctx.bluePlayers);
           const activeBall = (options && options.overrideBall) ||
-            (playback.isPlaying && playback.renderBall ? playback.renderBall : state.ball);
+            (playback.isPlaying && playback.renderBall ? playback.renderBall : pctx.ball);
           const stepIndex =
             options && typeof options.overrideStepIndex === 'number'
               ? options.overrideStepIndex
               : playback.isPlaying
                 ? playback.toIndex
-                : state.activeStepIndex;
+                : pctx.activeStepIndex;
           const stepFrac = options && typeof options.overrideFrac === 'number' ? options.overrideFrac : 1;
 
           targetCtx.save();
-          targetCtx.translate(0, offsetY);
+          targetCtx.beginPath();
+          targetCtx.rect(offsetX, offsetY, W * scale, H * scale);
+          targetCtx.clip();
+          targetCtx.translate(offsetX, offsetY);
           targetCtx.scale(scale, scale);
 
-          if (state.mode === 'team') {
+          if (pctx.mode === 'team') {
             drawTeamPitchBackground(targetCtx);
           } else {
             drawLineOutPitchBackground(targetCtx);
           }
 
-          // 1. Cumulative Ball Path Arrows across ALL steps up to current step!
-          if (stepIndex > 0 && state.steps.length > 1) {
+          // 1. Cumulative Ball Path Arrows across ALL steps up to current step
+          if (stepIndex > 0 && pctx.steps.length > 1) {
             for (let s = 1; s <= stepIndex; s++) {
-              const prevS = state.steps[s - 1];
-              const currS = state.steps[s];
+              const prevS = pctx.steps[s - 1];
+              const currS = pctx.steps[s];
               if (!prevS || !currS || !prevS.ball || !currS.ball) continue;
 
               const pStart = getBallCoords(prevS.bluePlayers || [], prevS.ball);
@@ -1881,10 +1969,10 @@
           }
 
           // 2. Player movement arrows for the active step transition
-          if (stepIndex > 0 && state.steps[stepIndex - 1]) {
-            const prevStep = state.steps[stepIndex - 1];
+          if (stepIndex > 0 && pctx.steps[stepIndex - 1]) {
+            const prevStep = pctx.steps[stepIndex - 1];
             const visibleSet = new Set(
-              getVisibleBluePlayers(activePlayers).map(function (p) {
+              getVisibleBluePlayers(activePlayers, pctx).map(function (p) {
                 return p.id;
               })
             );
@@ -1900,14 +1988,14 @@
                 if (!isExport) {
                   targetCtx.save();
                   targetCtx.beginPath();
-                  targetCtx.arc(prevP.x, prevP.y, (state.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS) - 3, 0, Math.PI * 2);
+                  targetCtx.arc(prevP.x, prevP.y, (pctx.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS) - 3, 0, Math.PI * 2);
                   targetCtx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
                   targetCtx.lineWidth = 1.5;
                   targetCtx.setLineDash([4, 4]);
                   targetCtx.stroke();
                   targetCtx.restore();
                 }
-                const rad = state.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS;
+                const rad = pctx.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS;
                 drawStepArrow(targetCtx, prevP.x, prevP.y, currP.x, currP.y, '#FACC15', false, rad + 4, 2.6);
               }
             });
@@ -1949,20 +2037,20 @@
           }
 
           // 4. Red Rival Team
-          if (state.showRival) {
-            state.redPlayers.forEach(function (p) {
-              drawPlayerToken(targetCtx, p, '#DC2626', '#FEE2E2', false, state.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS);
+          if (pctx.showRival) {
+            pctx.redPlayers.forEach(function (p) {
+              drawPlayerToken(targetCtx, p, '#DC2626', '#FEE2E2', false, pctx.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS);
             });
           }
 
           // 5. Blue Team (or Células in Team mode)
-          const visibleBlue = getVisibleBluePlayers(activePlayers);
+          const visibleBlue = getVisibleBluePlayers(activePlayers, pctx);
           visibleBlue.forEach(function (p) {
             const hasBall = activeBall.mode === 'player' && activeBall.playerId === p.id;
             let fillColor = '#1D4ED8';
             let ringColor = '#EFF6FF';
-            if (state.mode === 'team') {
-              const cel = getPlayerCelula(p.id);
+            if (pctx.mode === 'team') {
+              const cel = getPlayerCelula(p.id, pctx.celulas);
               fillColor = cel ? cel.color : '#475569';
               ringColor = cel ? '#F8FAFC' : '#CBD5E1';
             }
@@ -1972,7 +2060,7 @@
               fillColor,
               ringColor,
               hasBall,
-              state.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS
+              pctx.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS
             );
           });
 
@@ -1984,7 +2072,7 @@
               return p.id === activeBall.playerId;
             });
             if (carrier) {
-              const offset = state.mode === 'team' ? 14 : 16;
+              const offset = pctx.mode === 'team' ? 14 : 16;
               drawRugbyBall(targetCtx, carrier.x + offset, carrier.y - 14, 0.86);
             }
           }
@@ -2623,13 +2711,13 @@
               if (!found) {
                 emitBits(ent, codeSize);
                 ent = c;
+                if (freeEnt > maxCode && codeSize < 12) {
+                  codeSize++;
+                  maxCode = (1 << codeSize) - 1;
+                }
                 if (freeEnt < 4096) {
                   codetab[h] = freeEnt++;
                   htab[h] = fcode;
-                  if (freeEnt > maxCode && codeSize < 12) {
-                    codeSize++;
-                    maxCode = (1 << codeSize) - 1;
-                  }
                 } else {
                   emitBits(CLEAR_CODE, codeSize);
                   htab.fill(-1);
@@ -2641,6 +2729,9 @@
             }
 
             emitBits(ent, codeSize);
+            if (freeEnt > maxCode && codeSize < 12) {
+              codeSize++;
+            }
             emitBits(EOI_CODE, codeSize);
             if (bitCount > 0) {
               subBuf.push(bitAcc & 0xff);
@@ -2653,15 +2744,137 @@
           return new Uint8Array(out);
         }
 
-        function exportSequenceAsGif() {
-          if (state.steps.length < 2) {
+        function slugifyName(name) {
+          return (
+            String(name || '')
+              .toLowerCase()
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '')
+              .replace(/[^a-z0-9]+/g, '-')
+              .replace(/^-+|-+$/g, '') || 'jugada-rugby'
+          );
+        }
+
+        function downloadBlob(blob, filename) {
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(function () {
+            URL.revokeObjectURL(url);
+          }, 3000);
+        }
+
+        function fitTextEllipsis(c, text, maxWidth) {
+          const str = String(text || '');
+          if (c.measureText(str).width <= maxWidth) return str;
+          let trimmed = str;
+          while (trimmed.length > 0 && c.measureText(trimmed + '…').width > maxWidth) {
+            trimmed = trimmed.slice(0, -1);
+          }
+          return trimmed + '…';
+        }
+
+        function exportPlaySequenceAsPng(playData) {
+          stopPlayback(true);
+          const pctx = normalizePlayContext(playData);
+          const steps = pctx.steps;
+          const outW = 1600;
+          const pad = 32;
+          const headerH = 74;
+          const cols = steps.length === 1 ? 1 : 2;
+          const gap = 24;
+          const panelW = cols === 1 ? outW - pad * 2 : Math.floor((outW - pad * 2 - gap) / 2);
+          const pitchScale = panelW / W;
+          const pitchH = Math.round(H * pitchScale);
+          const panelH = pitchH;
+          const rows = Math.ceil(steps.length / cols);
+          const topPad = 24;
+          const outH = headerH + topPad + rows * panelH + (rows - 1) * gap + topPad;
+
+          const out = document.createElement('canvas');
+          out.width = outW;
+          out.height = outH;
+          const octx = out.getContext('2d');
+
+          // Background
+          octx.fillStyle = '#0C1320';
+          octx.fillRect(0, 0, outW, outH);
+
+          // Top Header Bar (only Play Name)
+          octx.fillStyle = '#131D2F';
+          octx.fillRect(0, 0, outW, headerH);
+          octx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+          octx.lineWidth = 1;
+          octx.beginPath();
+          octx.moveTo(0, headerH);
+          octx.lineTo(outW, headerH);
+          octx.stroke();
+
+          octx.fillStyle = '#F8FAFC';
+          octx.font = '700 32px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+          octx.textAlign = 'left';
+          octx.textBaseline = 'middle';
+          octx.fillText(fitTextEllipsis(octx, pctx.name, outW - pad * 2), pad, headerH / 2);
+
+          // Sequence Grid (only Pitches)
+          steps.forEach(function (step, idx) {
+            const col = idx % cols;
+            const row = Math.floor(idx / cols);
+            const px = pad + col * (panelW + gap);
+            const py = headerH + topPad + row * (panelH + gap);
+
+            octx.save();
+            roundRect(octx, px, py, panelW, panelH, 10);
+            octx.clip();
+
+            drawPitchScene(octx, {
+              exportMode: true,
+              playContext: pctx,
+              offsetX: px,
+              offsetY: py,
+              scale: pitchScale,
+              overridePlayers: step.bluePlayers,
+              overrideBall: step.ball,
+              overrideStepIndex: idx,
+              overrideFrac: 1
+            });
+            octx.restore();
+
+            octx.save();
+            roundRect(octx, px, py, panelW, panelH, 10);
+            octx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+            octx.lineWidth = 1.5;
+            octx.stroke();
+            octx.restore();
+          });
+
+          const filename = slugifyName(pctx.name) + '-secuencia.png';
+          out.toBlob(function (blob) {
+            if (!blob) {
+              showToast('No se pudo generar el archivo PNG');
+              return;
+            }
+            downloadBlob(blob, filename);
+            showToast('PNG descargado');
+          }, 'image/png');
+        }
+
+        function exportPlaySequenceAsGif(playData, triggerBtn) {
+          const pctx = normalizePlayContext(playData);
+          if (pctx.steps.length < 2) {
             showToast('Necesitás al menos 2 pasos en la secuencia para exportar GIF');
             return;
           }
           stopPlayback(true);
-          syncActiveStepFromBoard();
-          btnExportGif.disabled = true;
-          btnExportGif.textContent = 'Generando...';
+          const originalLabel = triggerBtn ? triggerBtn.textContent : '';
+          if (triggerBtn) {
+            triggerBtn.disabled = true;
+            triggerBtn.textContent = 'Generando...';
+          }
           showToast('Generando GIF animado...');
 
           setTimeout(function () {
@@ -2675,25 +2888,22 @@
               off.height = gifH;
               const octx = off.getContext('2d', { willReadFrequently: true });
               const lut = buildGifPaletteAndLut().lut;
-              const titleText = (state.name || '').trim() || 'Jugada de Rugby';
+              const titleText = pctx.name;
 
               function captureFrame(players, ball, stepIdx, frac, delayCs) {
                 octx.fillStyle = '#0F172A';
                 octx.fillRect(0, 0, gifW, headerH);
 
                 octx.fillStyle = '#F8FAFC';
-                octx.font = '700 18px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+                octx.font = '700 20px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
                 octx.textAlign = 'left';
                 octx.textBaseline = 'middle';
-                octx.fillText(titleText, 16, headerH / 2);
-
-                octx.fillStyle = '#94A3B8';
-                octx.font = '600 13px "Plus Jakarta Sans", sans-serif';
-                octx.textAlign = 'right';
-                octx.fillText('Paso ' + (stepIdx + 1) + ' / ' + state.steps.length, gifW - 16, headerH / 2);
+                octx.fillText(fitTextEllipsis(octx, titleText, gifW - 32), 16, headerH / 2);
 
                 drawPitchScene(octx, {
                   exportMode: true,
+                  playContext: pctx,
+                  offsetX: 0,
                   offsetY: headerH,
                   scale: scale,
                   overridePlayers: players,
@@ -2712,47 +2922,32 @@
               }
 
               const frames = [];
-              // Initial pause on Step 1
-              frames.push(captureFrame(state.steps[0].bluePlayers, state.steps[0].ball, 0, 1, 65));
+              frames.push(captureFrame(pctx.steps[0].bluePlayers, pctx.steps[0].ball, 0, 1, 65));
 
               const subSteps = 10;
-              for (let s = 1; s < state.steps.length; s++) {
-                const fromStep = state.steps[s - 1];
-                const toStep = state.steps[s];
+              for (let s = 1; s < pctx.steps.length; s++) {
+                const fromStep = pctx.steps[s - 1];
+                const toStep = pctx.steps[s];
                 for (let f = 1; f <= subSteps; f++) {
                   const frac = f / subSteps;
                   const interp = computeInterpolatedState(fromStep, toStep, frac);
                   const isLastOfStep = f === subSteps;
-                  const delay = isLastOfStep ? (s === state.steps.length - 1 ? 110 : 50) : 8;
+                  const delay = isLastOfStep ? (s === pctx.steps.length - 1 ? 110 : 50) : 8;
                   frames.push(captureFrame(interp.players, interp.ball, s, frac, delay));
                 }
               }
 
               const bytes = encodeGifFrames(frames, gifW, gifH);
               const blob = new Blob([bytes], { type: 'image/gif' });
-              const url = URL.createObjectURL(blob);
-              const slug = titleText
-                .toLowerCase()
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .replace(/[^a-z0-9]+/g, '-')
-                .replace(/^-+|-+$/g, '') || 'jugada-rugby';
-
-              const link = document.createElement('a');
-              link.href = url;
-              link.download = slug + '-secuencia.gif';
-              document.body.appendChild(link);
-              link.click();
-              document.body.removeChild(link);
-              setTimeout(function () {
-                URL.revokeObjectURL(url);
-              }, 2000);
+              downloadBlob(blob, slugifyName(titleText) + '-secuencia.gif');
               showToast('GIF animado descargado (' + Math.round(bytes.length / 1024) + ' KB)');
             } catch (err) {
               showToast('No se pudo generar el GIF');
             } finally {
-              btnExportGif.disabled = false;
-              btnExportGif.textContent = 'Descargar GIF';
+              if (triggerBtn) {
+                triggerBtn.disabled = false;
+                triggerBtn.textContent = originalLabel;
+              }
             }
           }, 40);
         }
@@ -3417,6 +3612,30 @@
               showToast('Jugada cargada: ' + (play.name || 'Sin título'));
             });
 
+            const pngBtn = document.createElement('button');
+            pngBtn.type = 'button';
+            pngBtn.className = 'btn btn-ghost btn-sm';
+            pngBtn.textContent = 'PNG';
+            pngBtn.title = 'Descargar secuencia completa como imagen PNG';
+            pngBtn.addEventListener('click', function () {
+              exportPlaySequenceAsPng(play);
+            });
+
+            const gifBtn = document.createElement('button');
+            gifBtn.type = 'button';
+            gifBtn.className = 'btn btn-ghost btn-sm';
+            gifBtn.textContent = 'GIF';
+            gifBtn.title =
+              stepCount >= 2
+                ? 'Descargar secuencia animada como GIF'
+                : 'Necesita al menos 2 pasos para generar GIF';
+            if (stepCount < 2) {
+              gifBtn.disabled = true;
+            }
+            gifBtn.addEventListener('click', function () {
+              exportPlaySequenceAsGif(play, gifBtn);
+            });
+
             const delBtn = document.createElement('button');
             delBtn.type = 'button';
             const isConfirming = pendingDeleteId === play.id;
@@ -3440,7 +3659,19 @@
               showToast('Jugada eliminada del Playbook');
             });
 
+            const linkBtn = document.createElement('button');
+            linkBtn.type = 'button';
+            linkBtn.className = 'btn btn-ghost btn-sm';
+            linkBtn.textContent = 'Link';
+            linkBtn.title = 'Copiar enlace web para compartir esta jugada';
+            linkBtn.addEventListener('click', function () {
+              copyPlayShareLink(play);
+            });
+
             actions.appendChild(loadBtn);
+            actions.appendChild(pngBtn);
+            actions.appendChild(gifBtn);
+            actions.appendChild(linkBtn);
             actions.appendChild(delBtn);
 
             if (isConfirming) {
@@ -3695,7 +3926,9 @@
         });
 
         btnPlaySequence.addEventListener('click', startPlayback);
-        btnExportGif.addEventListener('click', exportSequenceAsGif);
+        btnExportGif.addEventListener('click', function () {
+          exportPlaySequenceAsGif(serializeCurrentPlay(false), btnExportGif);
+        });
 
         document.querySelectorAll('.deck-tab').forEach(function (tab) {
           tab.addEventListener('click', function () {
@@ -3789,71 +4022,160 @@
           reader.readAsText(file);
         });
 
-        // Clean PNG Export
+        // URL Hash Sharing (works cleanly on GitHub Pages & any static host)
+        function encodePlayToHash(playData) {
+          const pctx = normalizePlayContext(playData);
+          const payload = {
+            v: 1,
+            m: pctx.mode,
+            n: pctx.name,
+            nt: pctx.notes,
+            lc: pctx.lineCount,
+            sr: pctx.showRival ? 1 : 0,
+            oc: pctx.onlyCelulas ? 1 : 0,
+            c: pctx.mode === 'team' ? pctx.celulas : undefined,
+            s: pctx.steps.map(function (st) {
+              return {
+                t: st.text,
+                bp: (st.bluePlayers || []).map(function (p) {
+                  return [p.id, p.num, p.role || '', Math.round(p.x), Math.round(p.y)];
+                }),
+                b: st.ball
+              };
+            })
+          };
+          const jsonStr = JSON.stringify(payload);
+          const bytes = new TextEncoder().encode(jsonStr);
+          let bin = '';
+          for (let i = 0; i < bytes.length; i += 0x8000) {
+            bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+          }
+          return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function decodePlayFromHash(hashStr) {
+          if (!hashStr || hashStr.indexOf('#play=') !== 0) return null;
+          try {
+            let b64 = hashStr.slice(6).replace(/-/g, '+').replace(/_/g, '/');
+            while (b64.length % 4) b64 += '=';
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) {
+              bytes[i] = bin.charCodeAt(i);
+            }
+            const data = JSON.parse(new TextDecoder().decode(bytes));
+            if (!data || !Array.isArray(data.s) || data.s.length === 0) return null;
+            return {
+              id: null,
+              mode: data.m === 'team' ? 'team' : 'lineout',
+              name: String(data.n || 'Jugada compartida'),
+              notes: String(data.nt || ''),
+              lineCount: Math.min(7, Math.max(3, Number(data.lc) || 5)),
+              showRival: data.sr !== 0,
+              onlyCelulas: data.oc === 1,
+              celulas: Array.isArray(data.c) ? data.c : undefined,
+              steps: data.s.map(function (st) {
+                return {
+                  id: uid(),
+                  text: String(st.t || ''),
+                  bluePlayers: Array.isArray(st.bp)
+                    ? st.bp.map(function (arr) {
+                        return {
+                          id: String(arr[0]),
+                          num: String(arr[1]),
+                          role: String(arr[2] || ''),
+                          x: Number(arr[3]) || 0,
+                          y: Number(arr[4]) || 0
+                        };
+                      })
+                    : [],
+                  ball: st.b && typeof st.b === 'object' ? st.b : { mode: 'free', playerId: null, x: 300, y: 250 }
+                };
+              })
+            };
+          } catch (err) {
+            return null;
+          }
+        }
+
+        function copyTextFallback(text) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          let ok = false;
+          try {
+            ok = document.execCommand('copy');
+          } catch (err) {
+            ok = false;
+          }
+          document.body.removeChild(ta);
+          return ok;
+        }
+
+        function copyPlayShareLink(playData) {
+          try {
+            const encoded = encodePlayToHash(playData);
+            const baseUrl = window.location.href.split('#')[0];
+            const shareUrl = baseUrl + '#play=' + encoded;
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(shareUrl).then(
+                function () {
+                  showToast('Enlace de jugada copiado al portapapeles');
+                },
+                function () {
+                  if (copyTextFallback(shareUrl)) {
+                    showToast('Enlace de jugada copiado al portapapeles');
+                  } else {
+                    showToast('No se pudo copiar el enlace automáticamente');
+                  }
+                }
+              );
+            } else if (copyTextFallback(shareUrl)) {
+              showToast('Enlace de jugada copiado al portapapeles');
+            } else {
+              showToast('No se pudo copiar el enlace automáticamente');
+            }
+          } catch (err) {
+            showToast('No se pudo generar el enlace de la jugada');
+          }
+        }
+
+        function loadSharedPlayFromHash() {
+          const shared = decodePlayFromHash(window.location.hash);
+          if (!shared) return false;
+          loadPlayIntoBoard(shared);
+          showToast('Jugada compartida cargada: ' + shared.name);
+          return true;
+        }
+
+        btnShareLink.addEventListener('click', function () {
+          copyPlayShareLink(serializeCurrentPlay(false));
+        });
+
+        // Clean Storyboard Sequence PNG Export
         btnExportPng.addEventListener('click', function () {
-          stopPlayback(true);
-          const scale = 1.6;
-          const headerH = 84;
-          const pitchW = Math.round(W * scale);
-          const pitchH = Math.round(H * scale);
+          exportPlaySequenceAsPng(serializeCurrentPlay(false));
+        });
 
-          const out = document.createElement('canvas');
-          out.width = pitchW;
-          out.height = headerH + pitchH;
-          const octx = out.getContext('2d');
-
-          octx.fillStyle = '#0F172A';
-          octx.fillRect(0, 0, out.width, headerH);
-
-          octx.fillStyle = '#F8FAFC';
-          octx.font = '700 30px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
-          octx.textAlign = 'left';
-          octx.textBaseline = 'middle';
-          const titleText = (state.name || '').trim() || 'Jugada de Rugby';
-          const stepSuffix =
-            state.steps.length > 1
-              ? ' — Paso ' + (state.activeStepIndex + 1) + '/' + state.steps.length
-              : '';
-          octx.fillText(titleText + stepSuffix, 36, headerH / 2);
-
-          octx.fillStyle = '#94A3B8';
-          octx.font = '600 18px "Plus Jakarta Sans", sans-serif';
-          octx.textAlign = 'right';
-          const modeLabel =
-            state.mode === 'team' ? 'Equipo · Células' : 'Hilera de ' + state.lineCount + ' jugadores';
-          const metaText = modeLabel + ' · ' + (state.showRival ? 'Con rival' : 'Sin rival');
-          octx.fillText(metaText, out.width - 36, headerH / 2);
-
-          drawPitchScene(octx, {
-            exportMode: true,
-            offsetY: headerH,
-            scale: scale
-          });
-
-          const slug = titleText
-            .toLowerCase()
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-+|-+$/g, '') || 'jugada-rugby';
-
-          const link = document.createElement('a');
-          link.download = slug + '.png';
-          link.href = out.toDataURL('image/png');
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          showToast('Imagen PNG limpia descargada');
+        window.addEventListener('hashchange', function () {
+          loadSharedPlayFromHash();
         });
 
         window.addEventListener('resize', renderCanvas);
 
         // Initial Boot
-        const initialPlays = loadPlaybookFromStorage();
-        if (initialPlays.length > 0) {
-          loadPlayIntoBoard(initialPlays[0]);
-        } else {
-          applyFormation(5, true);
+        if (!loadSharedPlayFromHash()) {
+          const initialPlays = loadPlaybookFromStorage();
+          if (initialPlays.length > 0) {
+            loadPlayIntoBoard(initialPlays[0]);
+          } else {
+            applyFormation(5, true);
+          }
         }
       })();
     </script>
