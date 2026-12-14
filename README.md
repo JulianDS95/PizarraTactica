@@ -72,8 +72,11 @@ Cada jugada se construye como una línea de tiempo de momentos:
 
 ---
 
-## Playbook local (`localStorage`)
+## Playbooks locales (`localStorage`)
 
-- **Guardar jugada:** Guarda los cambios en la jugada activa dentro del navegador.
-- **Guardar como nueva:** Duplica la jugada actual como una nueva entrada en el Playbook.
-- **Cargar / Borrar:** Desde la pestaña **Playbook**, podés cargar cualquier jugada guardada (cambiando automáticamente al modo Line-Out o Equipo completo según corresponda) o borrarla.
+- **Club y logo del equipo:** Podés cargar el nombre de tu club y subir su **escudo o logo** en la pestaña **Playbook** para incluirlos en la portada y encabezado del PDF.
+- **Playbooks separados:** Las jugadas de **Line-Out** y las de **Equipo completo (Células)** se guardan y ordenan por separado en sus propias pestañas dentro de **Playbook**.
+- **Dónde se guardan las jugadas:** Todas las jugadas creadas, su orden, el nombre del club y el logo se guardan localmente en la memoria del navegador (`localStorage`) de ese dispositivo, sin necesidad de cuenta ni internet. Para respaldar o llevar tus jugadas a otro dispositivo, usá **Exportar JSON**.
+- **Guardar / Ordenar:** Guardá jugadas nuevas o duplicadas, y reordenalas arrastrando desde el ícono de agarre (**⋮⋮**) o usando las flechas **↑ / ↓** (el mismo orden se usa al exportar el PDF).
+- **Descargar Playbook PDF:** Elegí si querés exportar **Line-Out**, **Equipo** o **Unificado** (ambos en un mismo documento con secciones separadas, portada con logo, índice con números de página, aclaraciones e imágenes paso a paso).
+- **Cargar / Borrar / Compartir:** Desde **Playbook**, podés cargar cualquier jugada, descargarla en **PNG** o **GIF**, copiar su **Link** web o borrarla.

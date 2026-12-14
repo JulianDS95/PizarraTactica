@@ -61,11 +61,13 @@
         margin: 0;
         padding: 0;
         min-height: 100%;
+        overflow-x: clip;
         background-color: var(--bg-canvas);
         color: var(--text-primary);
         font-family: var(--font-sans);
         font-size: 14px;
         line-height: 1.5;
+        letter-spacing: 0.005em;
         -webkit-font-smoothing: antialiased;
       }
 
@@ -857,7 +859,148 @@
         border-radius: var(--radius-md);
       }
 
-      /* Playbook List */
+      /* Playbook List & Club Branding */
+      .club-brand-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .logo-uploader {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+      }
+
+      .logo-preview-box {
+        width: 44px;
+        height: 44px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-strong);
+        background-color: var(--bg-elevated);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        flex-shrink: 0;
+        color: var(--text-muted);
+      }
+
+      .logo-preview-box.has-logo {
+        background-color: #ffffff;
+        padding: 3px;
+      }
+
+      .logo-preview-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+
+      .logo-uploader-info {
+        min-width: 0;
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .logo-uploader-title {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .logo-uploader-sub {
+        font-size: 11px;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .logo-uploader-actions {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+
+      .pdf-export-card {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px;
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+      }
+
+      .pdf-scope-group {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+        padding: 3px;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-sm);
+      }
+
+      .pdf-scope-btn {
+        height: 30px;
+        padding: 0 6px;
+        border-radius: 4px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        transition: background-color 140ms ease, color 140ms ease;
+      }
+
+      .pdf-scope-btn:hover {
+        color: var(--text-primary);
+      }
+
+      .pdf-scope-btn.active {
+        background-color: var(--accent-blue);
+        color: #ffffff;
+      }
+
+      .playbook-subtabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        padding: 3px;
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+      }
+
+      .playbook-subtab {
+        height: 32px;
+        padding: 0 8px;
+        border-radius: var(--radius-sm);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        transition: background-color 140ms ease, color 140ms ease;
+      }
+
+      .playbook-subtab:hover {
+        color: var(--text-primary);
+      }
+
+      .playbook-subtab.active {
+        background-color: var(--bg-elevated);
+        color: var(--text-primary);
+        border: 1px solid var(--border-strong);
+      }
+
       .playbook-toolbar {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -871,9 +1014,16 @@
         max-height: 410px;
         overflow-y: auto;
         padding-right: 2px;
+        position: relative;
+      }
+
+      .playbook-list.is-reordering {
+        user-select: none;
+        -webkit-user-select: none;
       }
 
       .play-item {
+        position: relative;
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -881,11 +1031,59 @@
         background-color: var(--bg-canvas);
         border: 1px solid var(--border-hairline);
         border-radius: var(--radius-md);
-        transition: border-color 150ms ease;
+        transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms ease, opacity 150ms ease;
       }
 
       .play-item.is-active {
         border-color: var(--accent-blue);
+      }
+
+      .play-item.is-dragging {
+        z-index: 20;
+        cursor: grabbing;
+        border-color: var(--accent-sky);
+        background-color: var(--bg-surface);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+        opacity: 0.96;
+        transition: none;
+      }
+
+      .drag-handle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        min-height: 36px;
+        flex-shrink: 0;
+        padding: 0;
+        margin-left: -4px;
+        border: none;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--text-muted);
+        cursor: grab;
+        touch-action: none;
+        transition: color 120ms ease, background-color 120ms ease;
+      }
+
+      .drag-handle:hover:not(:disabled) {
+        color: var(--text-primary);
+        background-color: var(--bg-elevated);
+      }
+
+      .drag-handle:active:not(:disabled) {
+        cursor: grabbing;
+      }
+
+      .drag-handle:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+
+      .drag-handle svg {
+        width: 14px;
+        height: 14px;
+        pointer-events: none;
       }
 
       .play-item-title {
@@ -902,11 +1100,37 @@
         font-variant-numeric: tabular-nums;
       }
 
+      .play-item-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .play-item-info {
+        min-width: 0;
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .play-item-order {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        flex-shrink: 0;
+      }
+
       .play-item-actions {
         display: flex;
         align-items: center;
         gap: 6px;
         flex-wrap: wrap;
+      }
+
+      .hide-xs {
+        display: inline;
       }
 
       /* Toast Feedback */
@@ -927,6 +1151,8 @@
         pointer-events: none;
         transition: opacity 180ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
         z-index: 50;
+        max-width: calc(100vw - 24px);
+        text-align: center;
       }
 
       .toast.visible {
@@ -942,17 +1168,47 @@
         display: none !important;
       }
 
-      /* Responsive */
-      @media (max-width: 1140px) {
+      /* Responsive: Laptop / Compact Desktop */
+      @media (max-width: 1279px) {
+        .workspace {
+          grid-template-columns: minmax(0, 1fr) 370px;
+          gap: 16px;
+          padding: 16px 18px 26px;
+        }
+      }
+
+      /* Responsive: Tablet & Smaller */
+      @media (max-width: 1024px) {
         .workspace {
           grid-template-columns: 1fr;
-          padding: 14px 16px 24px;
+          gap: 16px;
+          padding: 14px 16px 26px;
         }
         .topbar-meta {
           display: none;
         }
       }
 
+      @media (min-width: 680px) and (max-width: 1024px) {
+        #panelPlay.active,
+        #panelPlaybook.active {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+          align-items: start;
+        }
+        #panelPlay .deck-section:first-child,
+        #panelPlaybook .deck-section:first-child {
+          border-bottom: none;
+          border-right: 1px solid var(--border-hairline);
+          height: 100%;
+        }
+        .steps-list,
+        .playbook-list {
+          max-height: 360px;
+        }
+      }
+
+      /* Responsive: Mobile Touch */
       @media (max-width: 640px) {
         .topbar {
           padding: 10px 14px;
@@ -961,21 +1217,91 @@
         }
         .topbar-actions {
           width: 100%;
-          justify-content: flex-end;
-          flex-wrap: wrap;
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 8px;
         }
         .brand {
-          font-size: 20px;
+          font-size: 21px;
+        }
+        .workspace {
+          padding: 12px 12px 24px;
+          gap: 14px;
         }
         .btn {
-          height: 40px;
-          padding: 0 12px;
+          min-height: 44px;
+          height: auto;
+          padding: 8px 10px;
+        }
+        .btn-sm {
+          min-height: 40px;
+          height: auto;
+          padding: 6px 10px;
+        }
+        .mode-tabs {
+          width: 100%;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+        }
+        .mode-tab {
+          min-height: 44px;
+          height: auto;
+          padding: 8px 10px;
+          text-align: center;
+        }
+        .deck-tab {
+          min-height: 44px;
+          height: auto;
+          padding: 8px 6px;
         }
         .seg-btn {
-          height: 38px;
+          min-height: 42px;
+          height: auto;
         }
         .carrier-btn {
-          height: 38px;
+          min-height: 42px;
+          min-width: 44px;
+          height: auto;
+        }
+        .icon-btn {
+          width: 36px;
+          height: 36px;
+        }
+        .drag-handle {
+          width: 36px;
+          min-height: 44px;
+        }
+        .pdf-scope-btn,
+        .playbook-subtab {
+          min-height: 40px;
+          height: auto;
+        }
+        .jersey-grid {
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 6px;
+        }
+        .jersey-chip {
+          min-height: 40px;
+          height: auto;
+        }
+        .input,
+        .textarea {
+          font-size: 16px;
+        }
+        .add-step-row {
+          flex-direction: column;
+        }
+      }
+
+      @media (max-width: 460px) {
+        .hide-xs {
+          display: none;
+        }
+        .topbar-actions .btn .icon {
+          display: none;
+        }
+        .playbook-toolbar {
+          grid-template-columns: 1fr;
         }
       }
 
@@ -1002,7 +1328,7 @@
             <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
             <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
           </svg>
-          <span>Copiar enlace</span>
+          <span><span class="hide-xs">Copiar </span>enlace</span>
         </button>
         <button id="btnSavePlay" type="button" class="btn btn-secondary">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1010,7 +1336,7 @@
             <polyline points="17 21 17 13 7 13 7 21"></polyline>
             <polyline points="7 3 7 8 15 8"></polyline>
           </svg>
-          <span>Guardar jugada</span>
+          <span>Guardar<span class="hide-xs"> jugada</span></span>
         </button>
         <button id="btnExportPng" type="button" class="btn btn-primary" title="Descargar la secuencia completa como lámina PNG">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1018,7 +1344,7 @@
             <polyline points="7 10 12 15 17 10"></polyline>
             <line x1="12" y1="15" x2="12" y2="3"></line>
           </svg>
-          <span>Descargar PNG</span>
+          <span><span class="hide-xs">Descargar </span>PNG</span>
         </button>
       </div>
     </header>
@@ -1211,21 +1537,83 @@
 
         <div id="panelPlaybook" class="deck-panel" role="tabpanel">
           <div class="deck-section">
+            <div class="club-brand-grid">
+              <div>
+                <label for="clubNameInput" class="field-label">Club o equipo</label>
+                <input
+                  id="clubNameInput"
+                  type="text"
+                  class="input"
+                  maxlength="80"
+                  placeholder="Ej: San Martín RC · Plantel Superior"
+                />
+              </div>
+
+              <div class="logo-uploader">
+                <div id="clubLogoPreview" class="logo-preview-box" aria-hidden="true">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  </svg>
+                </div>
+                <div class="logo-uploader-info">
+                  <span class="logo-uploader-title">Escudo / Logo del equipo</span>
+                  <span id="clubLogoStatus" class="logo-uploader-sub">Sin logo · Se incluye en el PDF</span>
+                </div>
+                <div class="logo-uploader-actions">
+                  <button id="btnUploadLogo" type="button" class="btn btn-secondary btn-sm">Subir</button>
+                  <button id="btnRemoveLogo" type="button" class="btn btn-danger-ghost btn-sm is-hidden" title="Quitar logo">Quitar</button>
+                  <input id="clubLogoInput" type="file" accept="image/*" class="hidden-input" />
+                </div>
+              </div>
+            </div>
+
             <div class="playbook-toolbar">
               <button id="btnNewPlay" type="button" class="btn btn-secondary">Nueva jugada</button>
               <button id="btnSaveAsNew" type="button" class="btn btn-ghost">Guardar como nueva</button>
             </div>
+
+            <div class="pdf-export-card">
+              <div class="section-heading">
+                <span>Exportar Playbook PDF</span>
+              </div>
+              <div id="pdfScopeGroup" class="pdf-scope-group" role="group" aria-label="Contenido a incluir en el PDF">
+                <button type="button" class="pdf-scope-btn active" data-scope="lineout">Line-Out</button>
+                <button type="button" class="pdf-scope-btn" data-scope="team">Equipo</button>
+                <button type="button" class="pdf-scope-btn" data-scope="both">Unificado</button>
+              </div>
+              <button id="btnExportPdf" type="button" class="btn btn-primary" title="Descargar Playbook en PDF con portada, notas e imágenes">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+                <span>Descargar Playbook PDF</span>
+              </button>
+            </div>
+
             <div class="playbook-toolbar">
               <button id="btnExportJson" type="button" class="btn btn-ghost">Exportar JSON</button>
               <button id="btnImportJson" type="button" class="btn btn-ghost">Importar JSON</button>
               <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden-input" />
             </div>
+            <p class="sequence-guide">
+              Los playbooks de Line-Out y Equipo se guardan por separado en este navegador (localStorage). Podés unificarlos al exportar en PDF.
+            </p>
           </div>
 
           <div class="deck-section">
             <div class="section-heading">
-              <span>Jugadas guardadas</span>
+              <span>Playbooks guardados</span>
               <span id="playbookMetaCount" class="play-item-meta">0 guardadas</span>
+            </div>
+            <div id="playbookSubtabs" class="playbook-subtabs" role="tablist" aria-label="Separar playbook por modo">
+              <button type="button" class="playbook-subtab active" role="tab" aria-selected="true" data-playbook-tab="lineout" id="subtabLineoutBtn">
+                Line-Out (0)
+              </button>
+              <button type="button" class="playbook-subtab" role="tab" aria-selected="false" data-playbook-tab="team" id="subtabTeamBtn">
+                Equipo (0)
+              </button>
             </div>
             <div id="playbookList" class="playbook-list"></div>
           </div>
@@ -1268,6 +1656,8 @@
 
         const STORAGE_KEY = 'rugby_lineout_playbook_v3';
         const STORAGE_INIT_KEY = 'rugby_lineout_playbook_v3_init';
+        const CLUB_STORAGE_KEY = 'rugby_lineout_club_v1';
+        const CLUB_LOGO_STORAGE_KEY = 'rugby_lineout_club_logo_v1';
 
         const LINEOUT_NUMBERS = {
           3: ['1', '4', '3'],
@@ -1324,13 +1714,174 @@
         const btnExportJson = document.getElementById('btnExportJson');
         const btnImportJson = document.getElementById('btnImportJson');
         const importJsonInput = document.getElementById('importJsonInput');
+        const clubNameInput = document.getElementById('clubNameInput');
+        const clubLogoPreview = document.getElementById('clubLogoPreview');
+        const clubLogoStatus = document.getElementById('clubLogoStatus');
+        const btnUploadLogo = document.getElementById('btnUploadLogo');
+        const btnRemoveLogo = document.getElementById('btnRemoveLogo');
+        const clubLogoInput = document.getElementById('clubLogoInput');
+        const pdfScopeGroup = document.getElementById('pdfScopeGroup');
+        const btnExportPdf = document.getElementById('btnExportPdf');
+        const playbookSubtabs = document.getElementById('playbookSubtabs');
+        const subtabLineoutBtn = document.getElementById('subtabLineoutBtn');
+        const subtabTeamBtn = document.getElementById('subtabTeamBtn');
         const playbookList = document.getElementById('playbookList');
         const playbookMetaCount = document.getElementById('playbookMetaCount');
         const tabPlaybookBtn = document.getElementById('tabPlaybookBtn');
         const toastEl = document.getElementById('toast');
 
+        function loadClubNameFromStorage() {
+          try {
+            return localStorage.getItem(CLUB_STORAGE_KEY) || '';
+          } catch (err) {
+            return '';
+          }
+        }
+
+        function saveClubNameToStorage(clubName) {
+          try {
+            localStorage.setItem(CLUB_STORAGE_KEY, String(clubName || ''));
+          } catch (err) {
+            // ignore storage errors
+          }
+        }
+
+        function loadClubLogoFromStorage() {
+          try {
+            return localStorage.getItem(CLUB_LOGO_STORAGE_KEY) || '';
+          } catch (err) {
+            return '';
+          }
+        }
+
+        function saveClubLogoToStorage(dataUrl) {
+          try {
+            if (dataUrl) {
+              localStorage.setItem(CLUB_LOGO_STORAGE_KEY, String(dataUrl));
+            } else {
+              localStorage.removeItem(CLUB_LOGO_STORAGE_KEY);
+            }
+          } catch (err) {
+            showToast('El logo supera el espacio disponible en el navegador');
+          }
+        }
+
+        function renderClubLogoPreview() {
+          if (state.clubLogo) {
+            clubLogoPreview.classList.add('has-logo');
+            clubLogoPreview.innerHTML = '';
+            const img = document.createElement('img');
+            img.src = state.clubLogo;
+            img.alt = 'Logo del equipo';
+            clubLogoPreview.appendChild(img);
+            clubLogoStatus.textContent = 'Logo cargado · Se incluye en el PDF';
+            btnUploadLogo.textContent = 'Cambiar';
+            btnRemoveLogo.classList.remove('is-hidden');
+          } else {
+            clubLogoPreview.classList.remove('has-logo');
+            clubLogoPreview.innerHTML =
+              '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+              '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>' +
+              '</svg>';
+            clubLogoStatus.textContent = 'Sin logo · Se incluye en el PDF';
+            btnUploadLogo.textContent = 'Subir';
+            btnRemoveLogo.classList.add('is-hidden');
+          }
+        }
+
+        function loadImageElement(src) {
+          return new Promise(function (resolve) {
+            if (!src) {
+              resolve(null);
+              return;
+            }
+            const img = new Image();
+            img.onload = function () {
+              resolve(img);
+            };
+            img.onerror = function () {
+              resolve(null);
+            };
+            img.src = src;
+          });
+        }
+
+        function processLogoFile(file) {
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function (evt) {
+            const rawUrl = String((evt.target && evt.target.result) || '');
+            if (!rawUrl) return;
+            const img = new Image();
+            img.onload = function () {
+              const maxSide = 300;
+              const ratio = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+              const w = Math.max(1, Math.round((img.width || maxSide) * ratio));
+              const h = Math.max(1, Math.round((img.height || maxSide) * ratio));
+              const off = document.createElement('canvas');
+              off.width = w;
+              off.height = h;
+              const g = off.getContext('2d');
+              g.clearRect(0, 0, w, h);
+              g.drawImage(img, 0, 0, w, h);
+              let dataUrl = off.toDataURL('image/png');
+              if (dataUrl.length > 260000) {
+                const bg = document.createElement('canvas');
+                bg.width = w;
+                bg.height = h;
+                const bgCtx = bg.getContext('2d');
+                bgCtx.fillStyle = '#FFFFFF';
+                bgCtx.fillRect(0, 0, w, h);
+                bgCtx.drawImage(off, 0, 0);
+                dataUrl = bg.toDataURL('image/jpeg', 0.88);
+              }
+              state.clubLogo = dataUrl;
+              saveClubLogoToStorage(dataUrl);
+              renderClubLogoPreview();
+              showToast('Logo del equipo guardado');
+            };
+            img.onerror = function () {
+              showToast('No se pudo cargar la imagen seleccionada');
+            };
+            img.src = rawUrl;
+          };
+          reader.readAsDataURL(file);
+        }
+
+        function getPlayMode(play) {
+          return play && play.mode === 'team' ? 'team' : 'lineout';
+        }
+
+        function reorderPlaybookSubset(mode, fromIdx, toIdx) {
+          const all = loadPlaybookFromStorage();
+          const subset = all.filter(function (p) {
+            return getPlayMode(p) === mode;
+          });
+          if (
+            fromIdx < 0 ||
+            toIdx < 0 ||
+            fromIdx >= subset.length ||
+            toIdx >= subset.length ||
+            fromIdx === toIdx
+          ) {
+            return false;
+          }
+          const moved = subset.splice(fromIdx, 1)[0];
+          subset.splice(toIdx, 0, moved);
+          const others = all.filter(function (p) {
+            return getPlayMode(p) !== mode;
+          });
+          const merged = mode === 'lineout' ? subset.concat(others) : others.concat(subset);
+          savePlaybookToStorage(merged);
+          return true;
+        }
+
         // Application state
         let state = {
+          clubName: loadClubNameFromStorage(),
+          clubLogo: loadClubLogoFromStorage(),
+          playbookTab: 'lineout', // 'lineout' | 'team'
+          pdfScope: 'lineout', // 'lineout' | 'team' | 'both'
           mode: 'lineout', // 'lineout' | 'team'
           activePlayId: null,
           name: 'LO-01 · Salto 4 + Maul',
@@ -1692,6 +2243,11 @@
           const activeDeckTab = document.querySelector('.deck-tab.active');
           if (newMode === 'lineout' && activeDeckTab && activeDeckTab.dataset.tab === 'celulas') {
             activateDeckTab('play');
+          }
+
+          state.playbookTab = newMode === 'team' ? 'team' : 'lineout';
+          if (state.pdfScope !== 'both') {
+            state.pdfScope = state.playbookTab;
           }
 
           updateUI();
@@ -2952,6 +3508,1099 @@
           }, 40);
         }
 
+        // Full Playbook PDF Exporter (Self-Contained Binary PDF 1.4)
+        function wrapTextLines(c, text, maxWidth) {
+          const raw = String(text || '').replace(/\r/g, '');
+          if (!raw.trim()) return [];
+          const paragraphs = raw.split('\n');
+          const lines = [];
+          paragraphs.forEach(function (para) {
+            const words = para.trim().split(/\s+/).filter(Boolean);
+            if (words.length === 0) {
+              lines.push('');
+              return;
+            }
+            let current = '';
+            words.forEach(function (word) {
+              const test = current ? current + ' ' + word : word;
+              if (c.measureText(test).width <= maxWidth) {
+                current = test;
+              } else {
+                if (current) lines.push(current);
+                if (c.measureText(word).width <= maxWidth) {
+                  current = word;
+                } else {
+                  let slice = '';
+                  for (let i = 0; i < word.length; i++) {
+                    const nextSlice = slice + word[i];
+                    if (c.measureText(nextSlice).width > maxWidth && slice) {
+                      lines.push(slice);
+                      slice = word[i];
+                    } else {
+                      slice = nextSlice;
+                    }
+                  }
+                  current = slice;
+                }
+              }
+            });
+            if (current) lines.push(current);
+          });
+          return lines;
+        }
+
+        function dataUrlToUint8Array(dataUrl) {
+          const idx = dataUrl.indexOf(',');
+          const b64 = dataUrl.slice(idx + 1);
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) {
+            bytes[i] = bin.charCodeAt(i);
+          }
+          return bytes;
+        }
+
+        function buildPdfFromJpegPages(jpegPages, imgWidth, imgHeight) {
+          const encoder = new TextEncoder();
+          const chunks = [];
+          let byteOffset = 0;
+
+          function pushBytes(arr) {
+            chunks.push(arr);
+            byteOffset += arr.length;
+          }
+          function pushText(str) {
+            pushBytes(encoder.encode(str));
+          }
+
+          // PDF 1.4 Header + binary marker
+          pushText('%PDF-1.4\n');
+          pushBytes(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
+
+          const totalPages = jpegPages.length;
+          const totalObjects = 2 + totalPages * 3;
+          const offsets = new Array(totalObjects + 1).fill(0);
+          const pageIds = [];
+
+          for (let i = 0; i < totalPages; i++) {
+            pageIds.push(3 + i * 3 + 2);
+          }
+
+          // Object 1: Catalog
+          offsets[1] = byteOffset;
+          pushText('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+          // Object 2: Pages
+          offsets[2] = byteOffset;
+          pushText(
+            '2 0 obj\n<< /Type /Pages /Kids [' +
+              pageIds
+                .map(function (id) {
+                  return id + ' 0 R';
+                })
+                .join(' ') +
+              '] /Count ' +
+              totalPages +
+              ' >>\nendobj\n'
+          );
+
+          const ptW = 595.28;
+          const ptH = 841.89;
+
+          for (let i = 0; i < totalPages; i++) {
+            const imgId = 3 + i * 3;
+            const contentId = imgId + 1;
+            const pageId = imgId + 2;
+            const jpeg = jpegPages[i];
+
+            // Image XObject
+            offsets[imgId] = byteOffset;
+            pushText(
+              imgId +
+                ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' +
+                imgWidth +
+                ' /Height ' +
+                imgHeight +
+                ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' +
+                jpeg.length +
+                ' >>\nstream\n'
+            );
+            pushBytes(jpeg);
+            pushText('\nendstream\nendobj\n');
+
+            // Content Stream
+            const streamText = 'q\n' + ptW.toFixed(2) + ' 0 0 ' + ptH.toFixed(2) + ' 0 0 cm\n/Im1 Do\nQ\n';
+            const streamBytes = encoder.encode(streamText);
+            offsets[contentId] = byteOffset;
+            pushText(contentId + ' 0 obj\n<< /Length ' + streamBytes.length + ' >>\nstream\n');
+            pushBytes(streamBytes);
+            pushText('\nendstream\nendobj\n');
+
+            // Page Object
+            offsets[pageId] = byteOffset;
+            pushText(
+              pageId +
+                ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' +
+                ptW.toFixed(2) +
+                ' ' +
+                ptH.toFixed(2) +
+                '] /Resources << /XObject << /Im1 ' +
+                imgId +
+                ' 0 R >> >> /Contents ' +
+                contentId +
+                ' 0 R >>\nendobj\n'
+            );
+          }
+
+          const xrefOffset = byteOffset;
+          pushText('xref\n0 ' + (totalObjects + 1) + '\n0000000000 65535 f \n');
+          for (let id = 1; id <= totalObjects; id++) {
+            const offStr = String(offsets[id]).padStart(10, '0');
+            pushText(offStr + ' 00000 n \n');
+          }
+
+          pushText(
+            'trailer\n<< /Size ' +
+              (totalObjects + 1) +
+              ' /Root 1 0 R >>\nstartxref\n' +
+              xrefOffset +
+              '\n%%EOF\n'
+          );
+
+          return new Blob(chunks, { type: 'application/pdf' });
+        }
+
+        function exportPlaybookAsPdf(triggerBtn) {
+          const savedPlays = loadPlaybookFromStorage();
+          const lineoutSaved = savedPlays.filter(function (p) {
+            return getPlayMode(p) === 'lineout';
+          });
+          const teamSaved = savedPlays.filter(function (p) {
+            return getPlayMode(p) === 'team';
+          });
+
+          const scope = state.pdfScope || state.playbookTab || 'lineout';
+          const sections = [];
+
+          if (scope === 'lineout') {
+            const list =
+              lineoutSaved.length > 0
+                ? lineoutSaved
+                : state.mode === 'lineout'
+                  ? [serializeCurrentPlay(false)]
+                  : [];
+            if (list.length === 0) {
+              showToast('No hay jugadas de Line-Out guardadas para exportar');
+              return;
+            }
+            sections.push({
+              key: 'lineout',
+              title: 'SECCIÓN · LINE-OUT',
+              subtitle: 'Formación de hilera, saltos, lanzamientos y variantes',
+              badge: 'LINE-OUT',
+              accent: '#10B981',
+              plays: list
+            });
+          } else if (scope === 'team') {
+            const list =
+              teamSaved.length > 0
+                ? teamSaved
+                : state.mode === 'team'
+                  ? [serializeCurrentPlay(false)]
+                  : [];
+            if (list.length === 0) {
+              showToast('No hay jugadas de Equipo completo guardadas para exportar');
+              return;
+            }
+            sections.push({
+              key: 'team',
+              title: 'SECCIÓN · EQUIPO COMPLETO Y CÉLULAS',
+              subtitle: 'Organización ofensiva XV, pods de forwards y lanzamientos',
+              badge: 'EQUIPO · XV',
+              accent: '#0284C7',
+              plays: list
+            });
+          } else {
+            if (lineoutSaved.length > 0) {
+              sections.push({
+                key: 'lineout',
+                title: 'SECCIÓN 01 · LINE-OUT',
+                subtitle: 'Formación de hilera, saltos, lanzamientos y variantes',
+                badge: 'LINE-OUT',
+                accent: '#10B981',
+                plays: lineoutSaved
+              });
+            }
+            if (teamSaved.length > 0) {
+              sections.push({
+                key: 'team',
+                title: (lineoutSaved.length > 0 ? 'SECCIÓN 02' : 'SECCIÓN 01') + ' · EQUIPO COMPLETO Y CÉLULAS',
+                subtitle: 'Organización ofensiva XV, pods de forwards y lanzamientos',
+                badge: 'EQUIPO · XV',
+                accent: '#0284C7',
+                plays: teamSaved
+              });
+            }
+            if (sections.length === 0) {
+              const cur = serializeCurrentPlay(false);
+              sections.push({
+                key: getPlayMode(cur),
+                title: getPlayMode(cur) === 'team' ? 'SECCIÓN · EQUIPO COMPLETO Y CÉLULAS' : 'SECCIÓN · LINE-OUT',
+                subtitle: 'Jugada actual de pizarra',
+                badge: getPlayMode(cur) === 'team' ? 'EQUIPO · XV' : 'LINE-OUT',
+                accent: getPlayMode(cur) === 'team' ? '#0284C7' : '#10B981',
+                plays: [cur]
+              });
+            }
+          }
+
+          const totalPlaysCount = sections.reduce(function (acc, s) {
+            return acc + s.plays.length;
+          }, 0);
+
+          const clubName = (state.clubName || '').trim();
+          const labelEl = triggerBtn ? triggerBtn.querySelector('span') || triggerBtn : null;
+          const originalLabel = labelEl ? labelEl.textContent : '';
+
+          if (triggerBtn) {
+            triggerBtn.disabled = true;
+          }
+          if (labelEl) {
+            labelEl.textContent = 'Generando PDF...';
+          }
+          showToast('Generando Playbook PDF...');
+
+          loadImageElement(state.clubLogo).then(function (logoImg) {
+            setTimeout(function () {
+              try {
+                const PAGE_W = 1488;
+                const PAGE_H = 2104;
+                const MARGIN = 64;
+                const CONTENT_W = PAGE_W - MARGIN * 2;
+                const FOOTER_H = 62;
+                const MAX_Y = PAGE_H - FOOTER_H - 18;
+
+                const dateLabel = new Date().toLocaleDateString('es-AR', {
+                  day: '2-digit',
+                  month: '2-digit',
+                  year: 'numeric'
+                });
+                const yearLabel = String(new Date().getFullYear());
+
+                const scopeLabel =
+                  scope === 'both'
+                    ? 'PLAYBOOK UNIFICADO'
+                    : scope === 'team'
+                      ? 'EQUIPO COMPLETO · CÉLULAS'
+                      : 'PLAYBOOK LINE-OUT';
+
+                function drawContainedImage(g, img, x, y, boxW, boxH) {
+                  if (!img || !img.width || !img.height) return;
+                  const scale = Math.min(boxW / img.width, boxH / img.height);
+                  const dw = img.width * scale;
+                  const dh = img.height * scale;
+                  const dx = x + (boxW - dw) / 2;
+                  const dy = y + (boxH - dh) / 2;
+                  g.drawImage(img, dx, dy, dw, dh);
+                }
+
+                function drawPill(g, x, y, text, bg, fg, font, padX, height) {
+                  g.save();
+                  g.font = font;
+                  const tw = g.measureText(text).width;
+                  const w = Math.ceil(tw + padX * 2);
+                  roundRect(g, x, y, w, height, height / 2);
+                  g.fillStyle = bg;
+                  g.fill();
+                  g.fillStyle = fg;
+                  g.textAlign = 'center';
+                  g.textBaseline = 'middle';
+                  g.fillText(text, x + w / 2, y + height / 2 + 0.5);
+                  g.restore();
+                  return w;
+                }
+
+                const contentCanvases = [];
+                const tocEntries = [];
+                let pctx2d = null;
+                let curY = 0;
+                let currentRunningSection = sections[0];
+                let globalPlayCounter = 0;
+
+                function startContentPage(sectionMeta) {
+                  const sec = sectionMeta || currentRunningSection || sections[0];
+                  const c = document.createElement('canvas');
+                  c.width = PAGE_W;
+                  c.height = PAGE_H;
+                  const g = c.getContext('2d');
+
+                  g.fillStyle = '#FFFFFF';
+                  g.fillRect(0, 0, PAGE_W, PAGE_H);
+
+                  const headH = 88;
+                  const grad = g.createLinearGradient(0, 0, PAGE_W, 0);
+                  grad.addColorStop(0, '#0B1220');
+                  grad.addColorStop(1, '#16243D');
+                  g.fillStyle = grad;
+                  g.fillRect(0, 0, PAGE_W, headH);
+
+                  // Bottom color stripe on running header
+                  g.fillStyle = sec.accent;
+                  g.fillRect(0, headH - 4, PAGE_W, 4);
+
+                  let textStartX = MARGIN;
+                  if (logoImg) {
+                    const boxSize = 54;
+                    const boxY = Math.round((headH - 4 - boxSize) / 2);
+                    g.save();
+                    roundRect(g, MARGIN, boxY, boxSize, boxSize, 10);
+                    g.fillStyle = '#FFFFFF';
+                    g.fill();
+                    g.restore();
+                    drawContainedImage(g, logoImg, MARGIN + 5, boxY + 5, boxSize - 10, boxSize - 10);
+                    textStartX = MARGIN + boxSize + 16;
+                  }
+
+                  g.fillStyle = '#F8FAFC';
+                  g.font = '700 26px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+                  g.textAlign = 'left';
+                  g.textBaseline = 'middle';
+                  const headTitle = (clubName ? clubName.toUpperCase() + ' · ' : '') + 'PLAYBOOK TÁCTICO';
+                  g.fillText(fitTextEllipsis(g, headTitle, CONTENT_W - 320), textStartX, 34);
+
+                  g.fillStyle = '#94A3B8';
+                  g.font = '500 14px "Plus Jakarta Sans", sans-serif';
+                  g.fillText(scopeLabel + ' · ' + dateLabel, textStartX, 60);
+
+                  // Section badge right
+                  g.font = '700 13px "JetBrains Mono", monospace';
+                  const badgeW = Math.ceil(g.measureText(sec.badge).width + 28);
+                  const badgeBg = sec.key === 'team' ? 'rgba(56, 189, 248, 0.16)' : 'rgba(16, 185, 129, 0.18)';
+                  const badgeFg = sec.key === 'team' ? '#7DD3FC' : '#6EE7B7';
+                  drawPill(g, PAGE_W - MARGIN - badgeW, 28, sec.badge, badgeBg, badgeFg, '700 13px "JetBrains Mono", monospace', 14, 28);
+
+                  contentCanvases.push(c);
+                  pctx2d = g;
+                  curY = headH + 34;
+                }
+
+                sections.forEach(function (sec) {
+                  currentRunningSection = sec;
+                  if (!pctx2d || curY + 460 > MAX_Y) {
+                    startContentPage(sec);
+                  } else {
+                    curY += 6;
+                  }
+
+                  // Section Banner
+                  const secBannerH = 74;
+                  pctx2d.save();
+                  roundRect(pctx2d, MARGIN, curY, CONTENT_W, secBannerH, 12);
+                  pctx2d.fillStyle = '#0F172A';
+                  pctx2d.fill();
+                  pctx2d.clip();
+                  pctx2d.fillStyle = sec.accent;
+                  pctx2d.fillRect(MARGIN, curY, 8, secBannerH);
+                  pctx2d.restore();
+
+                  pctx2d.fillStyle = '#F8FAFC';
+                  pctx2d.font = '700 28px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+                  pctx2d.textAlign = 'left';
+                  pctx2d.textBaseline = 'top';
+                  pctx2d.fillText(sec.title, MARGIN + 24, curY + 14);
+
+                  pctx2d.fillStyle = '#94A3B8';
+                  pctx2d.font = '500 14px "Plus Jakarta Sans", sans-serif';
+                  pctx2d.fillText(sec.subtitle, MARGIN + 24, curY + 46);
+
+                  const secCountTxt = sec.plays.length + (sec.plays.length === 1 ? ' JUGADA' : ' JUGADAS');
+                  pctx2d.font = '700 14px "JetBrains Mono", monospace';
+                  const secPillW = Math.ceil(pctx2d.measureText(secCountTxt).width + 28);
+                  drawPill(
+                    pctx2d,
+                    PAGE_W - MARGIN - 18 - secPillW,
+                    curY + 22,
+                    secCountTxt,
+                    'rgba(255, 255, 255, 0.1)',
+                    '#E2E8F0',
+                    '700 14px "JetBrains Mono", monospace',
+                    14,
+                    30
+                  );
+
+                  curY += secBannerH + 26;
+
+                  sec.plays.forEach(function (rawPlay, localIdx) {
+                    globalPlayCounter++;
+                    const pctx = normalizePlayContext(rawPlay);
+                    const steps = pctx.steps;
+                    const cols = steps.length === 1 ? 1 : 2;
+                    const colGap = 28;
+                    const cardW = cols === 1 ? Math.round(CONTENT_W * 0.78) : Math.floor((CONTENT_W - colGap) / 2);
+                    const pitchScale = cardW / W;
+                    const pitchH = Math.round(H * pitchScale);
+
+                    // Measure notes
+                    pctx2d.font = '400 18px "Plus Jakarta Sans", sans-serif';
+                    const noteLines = pctx.notes ? wrapTextLines(pctx2d, pctx.notes, CONTENT_W - 44) : [];
+                    const noteBoxH = noteLines.length > 0 ? 48 + noteLines.length * 25 + 14 : 0;
+
+                    // Pre-layout Celulas pills
+                    const celulaRows = [];
+                    if (pctx.mode === 'team' && Array.isArray(pctx.celulas) && pctx.celulas.length > 0) {
+                      let curRow = [];
+                      let rowX = 0;
+                      pctx2d.font = '600 14px "Plus Jakarta Sans", sans-serif';
+                      pctx.celulas.forEach(function (cel) {
+                        const nums = (cel.playerIds || []).map(function (id) {
+                          return '#' + id;
+                        });
+                        const label = cel.name + (nums.length ? ' · ' + nums.join(' ') : ' (vacía)');
+                        const pillW = Math.ceil(pctx2d.measureText(label).width + 40);
+                        if (curRow.length > 0 && rowX + pillW > CONTENT_W) {
+                          celulaRows.push(curRow);
+                          curRow = [];
+                          rowX = 0;
+                        }
+                        curRow.push({ label: label, color: cel.color || '#2563EB', width: pillW });
+                        rowX += pillW + 8;
+                      });
+                      if (curRow.length > 0) {
+                        celulaRows.push(curRow);
+                      }
+                    }
+                    const celulasH = celulaRows.length > 0 ? celulaRows.length * 36 + 10 : 0;
+                    const playHeadH = 74 + noteBoxH + celulasH;
+
+                    // Pre-measure step rows
+                    const rowsData = [];
+                    for (let r = 0; r < steps.length; r += cols) {
+                      const rowSteps = steps.slice(r, r + cols);
+                      let maxLines = 1;
+                      const measured = rowSteps.map(function (st, colLocalIdx) {
+                        pctx2d.font = '500 16px "Plus Jakarta Sans", sans-serif';
+                        const lines = wrapTextLines(pctx2d, st.text || 'Paso ' + (r + colLocalIdx + 1), cardW - 34);
+                        const clamped = lines.slice(0, 3);
+                        if (lines.length > 3 && clamped[2]) {
+                          clamped[2] = fitTextEllipsis(pctx2d, clamped[2] + '…', cardW - 34);
+                        }
+                        if (clamped.length > maxLines) maxLines = clamped.length;
+                        return { step: st, stepIndex: r + colLocalIdx, lines: clamped };
+                      });
+                      const capH = 48 + maxLines * 22 + 12;
+                      rowsData.push({
+                        items: measured,
+                        capH: capH,
+                        totalH: capH + pitchH
+                      });
+                    }
+
+                    const firstRowH = rowsData.length > 0 ? rowsData[0].totalH : 0;
+                    if (curY + playHeadH + firstRowH > MAX_Y && curY > 210) {
+                      startContentPage(sec);
+                    }
+
+                    // Record Table of Contents entry (+1 because cover page is page 1)
+                    tocEntries.push({
+                      num: globalPlayCounter,
+                      sectionKey: sec.key,
+                      sectionTitle: sec.title,
+                      name: pctx.name,
+                      mode: pctx.mode,
+                      lineCount: pctx.lineCount,
+                      stepsCount: steps.length,
+                      pageNumber: contentCanvases.length + 1
+                    });
+
+                    // Play Number Badge + Title
+                    const numStr = String(globalPlayCounter).padStart(2, '0');
+                    pctx2d.save();
+                    roundRect(pctx2d, MARGIN, curY, 44, 44, 10);
+                    pctx2d.fillStyle = sec.key === 'team' ? '#0284C7' : '#1D4ED8';
+                    pctx2d.fill();
+                    pctx2d.fillStyle = '#FFFFFF';
+                    pctx2d.font = '700 19px "JetBrains Mono", monospace';
+                    pctx2d.textAlign = 'center';
+                    pctx2d.textBaseline = 'middle';
+                    pctx2d.fillText(numStr, MARGIN + 22, curY + 23);
+                    pctx2d.restore();
+
+                    pctx2d.fillStyle = '#0F172A';
+                    pctx2d.font = '700 28px "Plus Jakarta Sans", sans-serif';
+                    pctx2d.textAlign = 'left';
+                    pctx2d.textBaseline = 'top';
+                    pctx2d.fillText(
+                      fitTextEllipsis(pctx2d, pctx.name, CONTENT_W - 60),
+                      MARGIN + 58,
+                      curY + 2
+                    );
+
+                    // Metadata chips
+                    let chipX = MARGIN + 58;
+                    const chipY = curY + 38;
+                    const modeChipText =
+                      pctx.mode === 'team' ? 'Equipo · Células' : 'Line-Out · ' + pctx.lineCount + ' jug.';
+                    const w1 = drawPill(
+                      pctx2d,
+                      chipX,
+                      chipY,
+                      modeChipText,
+                      sec.key === 'team' ? '#E0F2FE' : '#DCFCE7',
+                      sec.key === 'team' ? '#0369A1' : '#047857',
+                      '700 13px "Plus Jakarta Sans", sans-serif',
+                      10,
+                      24
+                    );
+                    chipX += w1 + 8;
+                    const stepsChipText = steps.length === 1 ? '1 paso' : steps.length + ' pasos';
+                    const w2 = drawPill(
+                      pctx2d,
+                      chipX,
+                      chipY,
+                      stepsChipText,
+                      '#F1F5F9',
+                      '#334155',
+                      '600 13px "Plus Jakarta Sans", sans-serif',
+                      10,
+                      24
+                    );
+                    chipX += w2 + 8;
+                    drawPill(
+                      pctx2d,
+                      chipX,
+                      chipY,
+                      pctx.showRival ? 'Con rival' : 'Sin rival',
+                      '#F1F5F9',
+                      '#475569',
+                      '600 13px "Plus Jakarta Sans", sans-serif',
+                      10,
+                      24
+                    );
+
+                    curY += 74;
+
+                    // Notes callout with left accent bar
+                    if (noteLines.length > 0) {
+                      const boxH = noteBoxH - 12;
+                      pctx2d.save();
+                      roundRect(pctx2d, MARGIN, curY, CONTENT_W, boxH, 10);
+                      pctx2d.fillStyle = '#F8FAFC';
+                      pctx2d.fill();
+                      pctx2d.strokeStyle = '#E2E8F0';
+                      pctx2d.lineWidth = 1.2;
+                      pctx2d.stroke();
+                      pctx2d.clip();
+                      pctx2d.fillStyle = sec.accent;
+                      pctx2d.fillRect(MARGIN, curY, 5, boxH);
+                      pctx2d.restore();
+
+                      pctx2d.fillStyle = '#475569';
+                      pctx2d.font = '700 13px "JetBrains Mono", monospace';
+                      pctx2d.textAlign = 'left';
+                      pctx2d.textBaseline = 'top';
+                      pctx2d.fillText('ACLARACIONES Y NOTAS TÁCTICAS', MARGIN + 20, curY + 13);
+
+                      pctx2d.fillStyle = '#0F172A';
+                      pctx2d.font = '400 18px "Plus Jakarta Sans", sans-serif';
+                      noteLines.forEach(function (line, li) {
+                        pctx2d.fillText(line, MARGIN + 20, curY + 37 + li * 25);
+                      });
+                      curY += noteBoxH;
+                    }
+
+                    // Colored Celulas Pills
+                    if (celulaRows.length > 0) {
+                      celulaRows.forEach(function (row) {
+                        let px = MARGIN;
+                        row.forEach(function (celPill) {
+                          pctx2d.save();
+                          roundRect(pctx2d, px, curY, celPill.width, 28, 7);
+                          pctx2d.fillStyle = '#F8FAFC';
+                          pctx2d.fill();
+                          pctx2d.strokeStyle = '#CBD5E1';
+                          pctx2d.lineWidth = 1;
+                          pctx2d.stroke();
+
+                          pctx2d.beginPath();
+                          pctx2d.arc(px + 14, curY + 14, 5.5, 0, Math.PI * 2);
+                          pctx2d.fillStyle = celPill.color;
+                          pctx2d.fill();
+
+                          pctx2d.fillStyle = '#1E293B';
+                          pctx2d.font = '600 14px "Plus Jakarta Sans", sans-serif';
+                          pctx2d.textAlign = 'left';
+                          pctx2d.textBaseline = 'middle';
+                          pctx2d.fillText(celPill.label, px + 26, curY + 14.5);
+                          pctx2d.restore();
+                          px += celPill.width + 8;
+                        });
+                        curY += 36;
+                      });
+                      curY += 10;
+                    }
+
+                    // Step Cards
+                    rowsData.forEach(function (rowObj) {
+                      if (curY + rowObj.totalH > MAX_Y) {
+                        startContentPage(sec);
+                        pctx2d.fillStyle = '#475569';
+                        pctx2d.font = '700 17px "Plus Jakarta Sans", sans-serif';
+                        pctx2d.textAlign = 'left';
+                        pctx2d.textBaseline = 'top';
+                        pctx2d.fillText(
+                          fitTextEllipsis(pctx2d, numStr + ' · ' + pctx.name + ' (continuación)', CONTENT_W),
+                          MARGIN,
+                          curY
+                        );
+                        curY += 32;
+                      }
+
+                      rowObj.items.forEach(function (item, colIdx) {
+                        const cardX =
+                          cols === 1 ? MARGIN + Math.round((CONTENT_W - cardW) / 2) : MARGIN + colIdx * (cardW + colGap);
+                        const cardY = curY;
+
+                        // Subtle drop shadow
+                        pctx2d.save();
+                        roundRect(pctx2d, cardX + 2, cardY + 3, cardW, rowObj.totalH, 12);
+                        pctx2d.fillStyle = 'rgba(15, 23, 42, 0.06)';
+                        pctx2d.fill();
+                        pctx2d.restore();
+
+                        pctx2d.save();
+                        roundRect(pctx2d, cardX, cardY, cardW, rowObj.totalH, 12);
+                        pctx2d.fillStyle = '#FFFFFF';
+                        pctx2d.fill();
+                        pctx2d.clip();
+
+                        // Caption bar
+                        pctx2d.fillStyle = '#F8FAFC';
+                        pctx2d.fillRect(cardX, cardY, cardW, rowObj.capH);
+                        pctx2d.strokeStyle = '#E2E8F0';
+                        pctx2d.lineWidth = 1;
+                        pctx2d.beginPath();
+                        pctx2d.moveTo(cardX, cardY + rowObj.capH);
+                        pctx2d.lineTo(cardX + cardW, cardY + rowObj.capH);
+                        pctx2d.stroke();
+
+                        drawPill(
+                          pctx2d,
+                          cardX + 14,
+                          cardY + 12,
+                          'PASO ' + (item.stepIndex + 1),
+                          sec.key === 'team' ? '#0284C7' : '#1D4ED8',
+                          '#FFFFFF',
+                          '700 13px "JetBrains Mono", monospace',
+                          10,
+                          24
+                        );
+
+                        const carrierTxt =
+                          item.step.ball && item.step.ball.mode === 'player' && item.step.ball.playerId
+                            ? 'Pelota: #' + item.step.ball.playerId
+                            : 'Pelota libre';
+                        pctx2d.font = '600 13px "JetBrains Mono", monospace';
+                        const cw = Math.ceil(pctx2d.measureText(carrierTxt).width + 20);
+                        drawPill(
+                          pctx2d,
+                          cardX + cardW - 14 - cw,
+                          cardY + 12,
+                          carrierTxt,
+                          '#FEF3C7',
+                          '#92400E',
+                          '600 13px "JetBrains Mono", monospace',
+                          10,
+                          24
+                        );
+
+                        pctx2d.fillStyle = '#0F172A';
+                        pctx2d.font = '500 16px "Plus Jakarta Sans", sans-serif';
+                        pctx2d.textAlign = 'left';
+                        pctx2d.textBaseline = 'top';
+                        item.lines.forEach(function (line, li) {
+                          pctx2d.fillText(line, cardX + 16, cardY + 45 + li * 22);
+                        });
+
+                        drawPitchScene(pctx2d, {
+                          exportMode: true,
+                          playContext: pctx,
+                          offsetX: cardX,
+                          offsetY: cardY + rowObj.capH,
+                          scale: pitchScale,
+                          overridePlayers: item.step.bluePlayers,
+                          overrideBall: item.step.ball,
+                          overrideStepIndex: item.stepIndex,
+                          overrideFrac: 1
+                        });
+                        pctx2d.restore();
+
+                        pctx2d.save();
+                        roundRect(pctx2d, cardX, cardY, cardW, rowObj.totalH, 12);
+                        pctx2d.strokeStyle = '#CBD5E1';
+                        pctx2d.lineWidth = 1.5;
+                        pctx2d.stroke();
+                        pctx2d.restore();
+                      });
+
+                      curY += rowObj.totalH + 22;
+                    });
+
+                    if (localIdx < sec.plays.length - 1) {
+                      curY += 6;
+                      if (curY < MAX_Y - 40) {
+                        pctx2d.strokeStyle = '#E2E8F0';
+                        pctx2d.lineWidth = 1.5;
+                        pctx2d.beginPath();
+                        pctx2d.moveTo(MARGIN, curY);
+                        pctx2d.lineTo(PAGE_W - MARGIN, curY);
+                        pctx2d.stroke();
+                        curY += 28;
+                      }
+                    }
+                  });
+                });
+
+                // Build Cover & Index Page (Page 1) with exact page numbers
+                const coverCanvas = document.createElement('canvas');
+                coverCanvas.width = PAGE_W;
+                coverCanvas.height = PAGE_H;
+                const cg = coverCanvas.getContext('2d');
+                const totalPagesCount = contentCanvases.length + 1;
+
+                cg.fillStyle = '#F8FAFC';
+                cg.fillRect(0, 0, PAGE_W, PAGE_H);
+
+                // Hero Masthead Banner
+                const HERO_H = 548;
+                const heroGrad = cg.createLinearGradient(0, 0, PAGE_W, HERO_H);
+                heroGrad.addColorStop(0, '#09111E');
+                heroGrad.addColorStop(0.6, '#0F1C32');
+                heroGrad.addColorStop(1, '#142942');
+                cg.fillStyle = heroGrad;
+                cg.fillRect(0, 0, PAGE_W, HERO_H);
+
+                // Subtle rugby pitch watermark lines inside hero
+                cg.save();
+                cg.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+                cg.lineWidth = 2;
+                [1080, 1210, 1340].forEach(function (lx) {
+                  cg.beginPath();
+                  cg.moveTo(lx, 0);
+                  cg.lineTo(lx, HERO_H);
+                  cg.stroke();
+                });
+                cg.setLineDash([12, 10]);
+                cg.beginPath();
+                cg.moveTo(960, 0);
+                cg.lineTo(960, HERO_H);
+                cg.stroke();
+                cg.setLineDash([]);
+                cg.beginPath();
+                cg.arc(1275, 240, 145, 0, Math.PI * 2);
+                cg.stroke();
+                cg.restore();
+
+                // Dual-tone bottom stripe on Hero
+                cg.fillStyle = '#10B981';
+                cg.fillRect(0, HERO_H - 8, PAGE_W / 2, 8);
+                cg.fillStyle = '#0284C7';
+                cg.fillRect(PAGE_W / 2, HERO_H - 8, PAGE_W / 2, 8);
+
+                // Club Logo Shield + Title Block
+                const heroTopY = 78;
+                let titleX = MARGIN;
+                if (logoImg) {
+                  const logoBox = 184;
+                  cg.save();
+                  roundRect(cg, MARGIN, heroTopY, logoBox, logoBox, 24);
+                  cg.fillStyle = '#FFFFFF';
+                  cg.fill();
+                  cg.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                  cg.lineWidth = 2;
+                  cg.stroke();
+                  cg.restore();
+                  drawContainedImage(cg, logoImg, MARGIN + 16, heroTopY + 16, logoBox - 32, logoBox - 32);
+                  titleX = MARGIN + logoBox + 34;
+                }
+
+                const titleMaxW = PAGE_W - MARGIN - titleX;
+                drawPill(
+                  cg,
+                  titleX,
+                  heroTopY + 6,
+                  scopeLabel + ' · TEMPORADA ' + yearLabel,
+                  'rgba(56, 189, 248, 0.18)',
+                  '#7DD3FC',
+                  '700 15px "JetBrains Mono", monospace',
+                  14,
+                  32
+                );
+
+                const heroClubTitle = (clubName || 'PLAYBOOK TÁCTICO DE RUGBY').toUpperCase();
+                cg.fillStyle = '#FFFFFF';
+                cg.font = '700 58px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+                cg.textAlign = 'left';
+                cg.textBaseline = 'top';
+                const heroLines = wrapTextLines(cg, heroClubTitle, titleMaxW).slice(0, 2);
+                heroLines.forEach(function (line, li) {
+                  cg.fillText(fitTextEllipsis(cg, line, titleMaxW), titleX, heroTopY + 56 + li * 62);
+                });
+
+                const subY = heroTopY + 56 + heroLines.length * 62 + 12;
+                cg.fillStyle = '#CBD5E1';
+                cg.font = '500 20px "Plus Jakarta Sans", sans-serif';
+                cg.fillText(
+                  clubName
+                    ? 'Manual oficial de jugadas, movimientos y secuencias · ' + dateLabel
+                    : 'Manual de jugadas de Line-Out y Equipo Completo · ' + dateLabel,
+                  titleX,
+                  subY
+                );
+
+                // 3 Stat Cards inside lower Hero
+                const statY = 386;
+                const statGap = 20;
+                const statW = Math.floor((CONTENT_W - statGap * 2) / 3);
+                const statH = 112;
+                const lineoutCountInPdf = tocEntries.filter(function (e) {
+                  return e.sectionKey === 'lineout';
+                }).length;
+                const teamCountInPdf = tocEntries.filter(function (e) {
+                  return e.sectionKey === 'team';
+                }).length;
+
+                const stats = [
+                  { label: 'JUGADAS INCLUIDAS', value: String(totalPlaysCount), sub: totalPagesCount + ' páginas totales', accent: '#38BDF8' },
+                  { label: 'LINE-OUT', value: String(lineoutCountInPdf), sub: 'Formaciones y variantes', accent: '#10B981' },
+                  { label: 'EQUIPO · CÉLULAS', value: String(teamCountInPdf), sub: 'Ataque XV y pods', accent: '#60A5FA' }
+                ];
+
+                stats.forEach(function (st, i) {
+                  const sx = MARGIN + i * (statW + statGap);
+                  cg.save();
+                  roundRect(cg, sx, statY, statW, statH, 12);
+                  cg.fillStyle = 'rgba(255, 255, 255, 0.06)';
+                  cg.fill();
+                  cg.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+                  cg.lineWidth = 1.5;
+                  cg.stroke();
+                  cg.clip();
+                  cg.fillStyle = st.accent;
+                  cg.fillRect(sx, statY, statW, 4);
+                  cg.restore();
+
+                  cg.fillStyle = '#94A3B8';
+                  cg.font = '700 13px "JetBrains Mono", monospace';
+                  cg.textAlign = 'left';
+                  cg.textBaseline = 'top';
+                  cg.fillText(st.label, sx + 20, statY + 18);
+
+                  cg.fillStyle = '#FFFFFF';
+                  cg.font = '700 38px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+                  cg.fillText(st.value, sx + 20, statY + 42);
+
+                  cg.fillStyle = '#CBD5E1';
+                  cg.font = '500 14px "Plus Jakarta Sans", sans-serif';
+                  cg.fillText(st.sub, sx + 88, statY + 56);
+                });
+
+                // Tactical Legend Strip
+                const legY = HERO_H + 34;
+                const legH = 62;
+                cg.save();
+                roundRect(cg, MARGIN, legY, CONTENT_W, legH, 10);
+                cg.fillStyle = '#FFFFFF';
+                cg.fill();
+                cg.strokeStyle = '#E2E8F0';
+                cg.lineWidth = 1.2;
+                cg.stroke();
+                cg.restore();
+
+                cg.fillStyle = '#475569';
+                cg.font = '700 13px "JetBrains Mono", monospace';
+                cg.textAlign = 'left';
+                cg.textBaseline = 'middle';
+                cg.fillText('REFERENCIAS:', MARGIN + 22, legY + legH / 2);
+
+                // Yellow run arrow legend
+                cg.strokeStyle = '#EAB308';
+                cg.lineWidth = 3.5;
+                cg.beginPath();
+                cg.moveTo(MARGIN + 150, legY + legH / 2);
+                cg.lineTo(MARGIN + 195, legY + legH / 2);
+                cg.stroke();
+                cg.fillStyle = '#1E293B';
+                cg.font = '600 15px "Plus Jakarta Sans", sans-serif';
+                cg.fillText('Carrera de jugador', MARGIN + 208, legY + legH / 2);
+
+                // Sky dashed ball arrow legend
+                cg.save();
+                cg.strokeStyle = '#0284C7';
+                cg.lineWidth = 3.5;
+                cg.setLineDash([7, 5]);
+                cg.beginPath();
+                cg.moveTo(MARGIN + 410, legY + legH / 2);
+                cg.lineTo(MARGIN + 455, legY + legH / 2);
+                cg.stroke();
+                cg.restore();
+                cg.fillStyle = '#1E293B';
+                cg.fillText('Recorrido acumulado de pelota', MARGIN + 468, legY + legH / 2);
+
+                // Blue vs Red token legend
+                cg.beginPath();
+                cg.arc(MARGIN + 770, legY + legH / 2, 10, 0, Math.PI * 2);
+                cg.fillStyle = '#2563EB';
+                cg.fill();
+                cg.fillStyle = '#1E293B';
+                cg.fillText('Equipo propio', MARGIN + 790, legY + legH / 2);
+
+                cg.beginPath();
+                cg.arc(MARGIN + 960, legY + legH / 2, 10, 0, Math.PI * 2);
+                cg.fillStyle = '#DC2626';
+                cg.fill();
+                cg.fillStyle = '#1E293B';
+                cg.fillText('Rival', MARGIN + 980, legY + legH / 2);
+
+                // Table of Contents
+                let tocY = legY + legH + 42;
+                cg.fillStyle = '#0F172A';
+                cg.font = '700 28px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+                cg.textAlign = 'left';
+                cg.textBaseline = 'top';
+                cg.fillText('ÍNDICE DE JUGADAS', MARGIN, tocY);
+
+                cg.fillStyle = '#64748B';
+                cg.font = '600 15px "JetBrains Mono", monospace';
+                cg.textAlign = 'right';
+                cg.fillText(totalPlaysCount + (totalPlaysCount === 1 ? ' JUGADA' : ' JUGADAS'), PAGE_W - MARGIN, tocY + 6);
+                tocY += 44;
+
+                const twoColToc = tocEntries.length > 14;
+                const tocColGap = 24;
+                const tocItemW = twoColToc ? Math.floor((CONTENT_W - tocColGap) / 2) : CONTENT_W;
+                const rowH = twoColToc ? 58 : 66;
+                const availTocH = MAX_Y - tocY;
+                const maxPerCol = Math.max(1, Math.floor(availTocH / (rowH + 10)));
+                const maxTocShown = twoColToc ? maxPerCol * 2 : maxPerCol;
+
+                tocEntries.slice(0, maxTocShown).forEach(function (entry, i) {
+                  const col = twoColToc ? Math.floor(i / maxPerCol) : 0;
+                  const row = twoColToc ? i % maxPerCol : i;
+                  const rx = MARGIN + col * (tocItemW + tocColGap);
+                  const ry = tocY + row * (rowH + 10);
+
+                  cg.save();
+                  roundRect(cg, rx, ry, tocItemW, rowH, 10);
+                  cg.fillStyle = '#FFFFFF';
+                  cg.fill();
+                  cg.strokeStyle = '#E2E8F0';
+                  cg.lineWidth = 1.2;
+                  cg.stroke();
+                  cg.restore();
+
+                  const numBadge = String(entry.num).padStart(2, '0');
+                  cg.save();
+                  roundRect(cg, rx + 12, ry + Math.round((rowH - 36) / 2), 36, 36, 8);
+                  cg.fillStyle = entry.sectionKey === 'team' ? '#0284C7' : '#1D4ED8';
+                  cg.fill();
+                  cg.fillStyle = '#FFFFFF';
+                  cg.font = '700 15px "JetBrains Mono", monospace';
+                  cg.textAlign = 'center';
+                  cg.textBaseline = 'middle';
+                  cg.fillText(numBadge, rx + 30, ry + rowH / 2 + 0.5);
+                  cg.restore();
+
+                  const pageTag = 'Pág. ' + entry.pageNumber;
+                  cg.fillStyle = '#0F172A';
+                  cg.font = '700 17px "Plus Jakarta Sans", sans-serif';
+                  cg.textAlign = 'left';
+                  cg.textBaseline = 'top';
+                  cg.fillText(fitTextEllipsis(cg, entry.name, tocItemW - 175), rx + 62, ry + (twoColToc ? 9 : 12));
+
+                  const metaSub =
+                    (entry.mode === 'team' ? 'Equipo · Células' : 'Line-Out (' + entry.lineCount + ')') +
+                    ' · ' +
+                    entry.stepsCount +
+                    (entry.stepsCount === 1 ? ' paso' : ' pasos');
+                  cg.fillStyle = '#64748B';
+                  cg.font = '500 13.5px "Plus Jakarta Sans", sans-serif';
+                  cg.fillText(metaSub, rx + 62, ry + (twoColToc ? 33 : 38));
+
+                  drawPill(
+                    cg,
+                    rx + tocItemW - 92,
+                    ry + Math.round((rowH - 28) / 2),
+                    pageTag,
+                    '#F1F5F9',
+                    '#1E293B',
+                    '700 13px "JetBrains Mono", monospace',
+                    12,
+                    28
+                  );
+                });
+
+                if (tocEntries.length > maxTocShown) {
+                  const extraCount = tocEntries.length - maxTocShown;
+                  cg.fillStyle = '#64748B';
+                  cg.font = '600 14px "Plus Jakarta Sans", sans-serif';
+                  cg.textAlign = 'center';
+                  cg.textBaseline = 'top';
+                  cg.fillText('… y ' + extraCount + ' jugadas más en las páginas siguientes', PAGE_W / 2, MAX_Y - 22);
+                }
+
+                // Assemble full page list + draw footers + JPEG encode
+                const allPages = [coverCanvas].concat(contentCanvases);
+                const jpegPages = allPages.map(function (c, i) {
+                  const g = c.getContext('2d');
+                  g.strokeStyle = '#E2E8F0';
+                  g.lineWidth = 1.2;
+                  g.beginPath();
+                  g.moveTo(MARGIN, PAGE_H - FOOTER_H);
+                  g.lineTo(PAGE_W - MARGIN, PAGE_H - FOOTER_H);
+                  g.stroke();
+
+                  g.fillStyle = '#64748B';
+                  g.font = '500 15px "Plus Jakarta Sans", sans-serif';
+                  g.textAlign = 'left';
+                  g.textBaseline = 'middle';
+                  g.fillText(
+                    (clubName ? clubName + ' · ' : '') + 'Pizarra Táctica de Rugby',
+                    MARGIN,
+                    PAGE_H - FOOTER_H / 2
+                  );
+
+                  g.textAlign = 'right';
+                  g.font = '600 15px "JetBrains Mono", monospace';
+                  g.fillText('Página ' + (i + 1) + ' de ' + allPages.length, PAGE_W - MARGIN, PAGE_H - FOOTER_H / 2);
+
+                  return dataUrlToUint8Array(c.toDataURL('image/jpeg', 0.89));
+                });
+
+                const pdfBlob = buildPdfFromJpegPages(jpegPages, PAGE_W, PAGE_H);
+                const scopeSuffix =
+                  scope === 'both' ? 'unificado' : scope === 'team' ? 'equipo' : 'lineout';
+                const pdfFilename =
+                  slugifyName(clubName || 'playbook-rugby') + '-' + scopeSuffix + '-playbook.pdf';
+                downloadBlob(pdfBlob, pdfFilename);
+                showToast(
+                  'Playbook PDF descargado (' +
+                    allPages.length +
+                    (allPages.length === 1 ? ' página)' : ' páginas)')
+                );
+              } catch (err) {
+                showToast('No se pudo generar el Playbook PDF');
+              } finally {
+                if (triggerBtn) {
+                  triggerBtn.disabled = false;
+                }
+                if (labelEl) {
+                  labelEl.textContent = originalLabel;
+                }
+              }
+            }, 40);
+          });
+        }
+
         // Pointer Coordinates & Dragging
         function getPointerPos(e) {
           const rect = canvas.getBoundingClientRect();
@@ -3558,29 +5207,211 @@
           showToast('Célula «' + cel.name + '» agrupada en la cancha');
         }
 
+        function startPlaybookDrag(e, fromIndex) {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          const cards = Array.from(playbookList.querySelectorAll('.play-item'));
+          if (cards.length <= 1 || fromIndex < 0 || fromIndex >= cards.length) return;
+
+          e.preventDefault();
+
+          const rects = cards.map(function (c) {
+            return c.getBoundingClientRect();
+          });
+          const heights = rects.map(function (r) {
+            return r.height;
+          });
+          const centerYs = rects.map(function (r) {
+            return r.top + r.height / 2;
+          });
+          const gap = rects.length > 1 ? Math.max(0, rects[1].top - (rects[0].top + rects[0].height)) : 8;
+          const shiftStep = heights[fromIndex] + gap;
+          const startClientY = e.clientY;
+          const startScrollTop = playbookList.scrollTop;
+          const pointerId = e.pointerId;
+          const draggedCard = cards[fromIndex];
+
+          let lastClientY = e.clientY;
+          let targetIndex = fromIndex;
+          let autoScrollRaf = 0;
+          let finished = false;
+
+          draggedCard.classList.add('is-dragging');
+          playbookList.classList.add('is-reordering');
+
+          function updatePositions(clientY) {
+            lastClientY = clientY;
+            const scrollDelta = playbookList.scrollTop - startScrollTop;
+            const dy = clientY - startClientY + scrollDelta;
+            draggedCard.style.transform = 'translate3d(0, ' + dy + 'px, 0)';
+
+            const dragInitialMidY = centerYs[fromIndex] + dy;
+            let nextTarget = fromIndex;
+            for (let j = 0; j < cards.length; j++) {
+              if (j === fromIndex) continue;
+              if (j < fromIndex && dragInitialMidY < centerYs[j]) {
+                nextTarget = Math.min(nextTarget, j);
+              } else if (j > fromIndex && dragInitialMidY > centerYs[j]) {
+                nextTarget = Math.max(nextTarget, j);
+              }
+            }
+            targetIndex = nextTarget;
+
+            for (let j = 0; j < cards.length; j++) {
+              if (j === fromIndex) continue;
+              let shiftY = 0;
+              if (fromIndex < targetIndex && j > fromIndex && j <= targetIndex) {
+                shiftY = -shiftStep;
+              } else if (fromIndex > targetIndex && j >= targetIndex && j < fromIndex) {
+                shiftY = shiftStep;
+              }
+              cards[j].style.transform = shiftY === 0 ? '' : 'translate3d(0, ' + shiftY + 'px, 0)';
+            }
+          }
+
+          function tickAutoScroll() {
+            autoScrollRaf = 0;
+            if (finished) return;
+            const listRect = playbookList.getBoundingClientRect();
+            const edgeZone = 36;
+            let scrollSpeed = 0;
+            if (lastClientY < listRect.top + edgeZone && playbookList.scrollTop > 0) {
+              scrollSpeed = -Math.max(2, Math.round((listRect.top + edgeZone - lastClientY) * 0.25));
+            } else if (
+              lastClientY > listRect.bottom - edgeZone &&
+              playbookList.scrollTop < playbookList.scrollHeight - playbookList.clientHeight
+            ) {
+              scrollSpeed = Math.max(2, Math.round((lastClientY - (listRect.bottom - edgeZone)) * 0.25));
+            }
+            if (scrollSpeed !== 0) {
+              playbookList.scrollTop += scrollSpeed;
+              updatePositions(lastClientY);
+              autoScrollRaf = requestAnimationFrame(tickAutoScroll);
+            }
+          }
+
+          function onPointerMove(ev) {
+            if (ev.pointerId !== pointerId || finished) return;
+            ev.preventDefault();
+            updatePositions(ev.clientY);
+            if (!autoScrollRaf) {
+              const listRect = playbookList.getBoundingClientRect();
+              if (ev.clientY < listRect.top + 36 || ev.clientY > listRect.bottom - 36) {
+                autoScrollRaf = requestAnimationFrame(tickAutoScroll);
+              }
+            }
+          }
+
+          function cleanup(ev) {
+            if (ev && ev.pointerId !== undefined && ev.pointerId !== pointerId) return;
+            if (finished) return;
+            finished = true;
+            if (autoScrollRaf) {
+              cancelAnimationFrame(autoScrollRaf);
+              autoScrollRaf = 0;
+            }
+            window.removeEventListener('pointermove', onPointerMove);
+            window.removeEventListener('pointerup', cleanup);
+            window.removeEventListener('pointercancel', cleanup);
+            window.removeEventListener('blur', cleanup);
+
+            draggedCard.classList.remove('is-dragging');
+            playbookList.classList.remove('is-reordering');
+            for (let j = 0; j < cards.length; j++) {
+              cards[j].style.transform = '';
+            }
+
+            if (targetIndex !== fromIndex) {
+              if (reorderPlaybookSubset(state.playbookTab, fromIndex, targetIndex)) {
+                const prevScrollTop = playbookList.scrollTop;
+                renderPlaybookList();
+                playbookList.scrollTop = prevScrollTop;
+                showToast('Orden del Playbook actualizado');
+              }
+            }
+          }
+
+          window.addEventListener('pointermove', onPointerMove, { passive: false });
+          window.addEventListener('pointerup', cleanup);
+          window.addEventListener('pointercancel', cleanup);
+          window.addEventListener('blur', cleanup);
+        }
+
         function renderPlaybookList() {
-          const plays = loadPlaybookFromStorage();
-          tabPlaybookBtn.textContent = 'Playbook (' + plays.length + ')';
+          const allPlays = loadPlaybookFromStorage();
+          const lineoutPlays = allPlays.filter(function (p) {
+            return getPlayMode(p) === 'lineout';
+          });
+          const teamPlays = allPlays.filter(function (p) {
+            return getPlayMode(p) === 'team';
+          });
+
+          tabPlaybookBtn.textContent = 'Playbook (' + allPlays.length + ')';
+          subtabLineoutBtn.textContent = 'Line-Out (' + lineoutPlays.length + ')';
+          subtabTeamBtn.textContent = 'Equipo (' + teamPlays.length + ')';
+
+          playbookSubtabs.querySelectorAll('.playbook-subtab').forEach(function (btn) {
+            const active = btn.dataset.playbookTab === state.playbookTab;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-selected', String(active));
+          });
+
+          pdfScopeGroup.querySelectorAll('.pdf-scope-btn').forEach(function (btn) {
+            btn.classList.toggle('active', btn.dataset.scope === state.pdfScope);
+          });
+
+          const plays = state.playbookTab === 'team' ? teamPlays : lineoutPlays;
+          const tabLabel = state.playbookTab === 'team' ? 'en Equipo' : 'en Line-Out';
           playbookMetaCount.textContent =
-            plays.length === 1 ? '1 guardada' : plays.length + ' guardadas';
+            plays.length === 1 ? '1 ' + tabLabel : plays.length + ' ' + tabLabel;
 
           playbookList.innerHTML = '';
 
           if (plays.length === 0) {
             const empty = document.createElement('div');
             empty.className = 'empty-state';
-            empty.textContent = 'No hay jugadas guardadas. Guardá la jugada actual o importá un archivo JSON.';
+            empty.textContent =
+              state.playbookTab === 'team'
+                ? 'No hay jugadas guardadas en Equipo completo. Pasá la pizarra a Equipo · Células y tocá Guardar jugada.'
+                : 'No hay jugadas guardadas en Line-Out. Guardá la jugada actual o importá un archivo JSON.';
             playbookList.appendChild(empty);
             return;
           }
 
-          plays.forEach(function (play) {
+          plays.forEach(function (play, idx) {
             const card = document.createElement('div');
             card.className = 'play-item' + (state.activePlayId === play.id ? ' is-active' : '');
 
+            const topRow = document.createElement('div');
+            topRow.className = 'play-item-top';
+
+            const dragHandle = document.createElement('button');
+            dragHandle.type = 'button';
+            dragHandle.className = 'drag-handle';
+            dragHandle.title =
+              plays.length > 1
+                ? 'Arrastrá para mover esta jugada al lugar deseado'
+                : 'Agregá más jugadas para reordenar';
+            dragHandle.setAttribute('aria-label', 'Arrastrar jugada ' + (play.name || idx + 1));
+            dragHandle.disabled = plays.length <= 1;
+            dragHandle.innerHTML =
+              '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
+              '<circle cx="5.5" cy="3.5" r="1.25"></circle>' +
+              '<circle cx="10.5" cy="3.5" r="1.25"></circle>' +
+              '<circle cx="5.5" cy="8" r="1.25"></circle>' +
+              '<circle cx="10.5" cy="8" r="1.25"></circle>' +
+              '<circle cx="5.5" cy="12.5" r="1.25"></circle>' +
+              '<circle cx="10.5" cy="12.5" r="1.25"></circle>' +
+              '</svg>';
+            dragHandle.addEventListener('pointerdown', function (e) {
+              startPlaybookDrag(e, idx);
+            });
+
+            const info = document.createElement('div');
+            info.className = 'play-item-info';
+
             const title = document.createElement('div');
             title.className = 'play-item-title';
-            title.textContent = play.name || 'Jugada sin título';
+            title.textContent = idx + 1 + '. ' + (play.name || 'Jugada sin título');
 
             const meta = document.createElement('div');
             meta.className = 'play-item-meta';
@@ -3598,6 +5429,44 @@
               stepCount +
               (stepCount === 1 ? ' paso' : ' pasos') +
               (dateStr ? ' · ' + dateStr : '');
+
+            info.appendChild(title);
+            info.appendChild(meta);
+
+            const orderBox = document.createElement('div');
+            orderBox.className = 'play-item-order';
+
+            const upBtn = document.createElement('button');
+            upBtn.type = 'button';
+            upBtn.className = 'icon-btn';
+            upBtn.textContent = '↑';
+            upBtn.title = 'Subir jugada en el orden';
+            upBtn.disabled = idx === 0;
+            upBtn.addEventListener('click', function () {
+              if (idx === 0) return;
+              if (reorderPlaybookSubset(state.playbookTab, idx, idx - 1)) {
+                renderPlaybookList();
+              }
+            });
+
+            const downBtn = document.createElement('button');
+            downBtn.type = 'button';
+            downBtn.className = 'icon-btn';
+            downBtn.textContent = '↓';
+            downBtn.title = 'Bajar jugada en el orden';
+            downBtn.disabled = idx === plays.length - 1;
+            downBtn.addEventListener('click', function () {
+              if (idx >= plays.length - 1) return;
+              if (reorderPlaybookSubset(state.playbookTab, idx, idx + 1)) {
+                renderPlaybookList();
+              }
+            });
+
+            orderBox.appendChild(upBtn);
+            orderBox.appendChild(downBtn);
+            topRow.appendChild(dragHandle);
+            topRow.appendChild(info);
+            topRow.appendChild(orderBox);
 
             const actions = document.createElement('div');
             actions.className = 'play-item-actions';
@@ -3686,14 +5555,15 @@
               actions.appendChild(cancelBtn);
             }
 
-            card.appendChild(title);
-            card.appendChild(meta);
+            card.appendChild(topRow);
             card.appendChild(actions);
             playbookList.appendChild(card);
           });
         }
 
         function updateUI() {
+          clubNameInput.value = state.clubName || '';
+          renderClubLogoPreview();
           playNameInput.value = state.name;
           playNotesInput.value = state.notes;
           updateHeaderMeta();
@@ -3709,6 +5579,10 @@
         function loadPlayIntoBoard(play) {
           stopPlayback(true);
           state.mode = play.mode === 'team' ? 'team' : 'lineout';
+          state.playbookTab = state.mode;
+          if (state.pdfScope !== 'both') {
+            state.pdfScope = state.mode;
+          }
           state.activePlayId = play.id || null;
           state.name = play.name || 'Jugada cargada';
           state.notes = play.notes || '';
@@ -3809,9 +5683,16 @@
 
           state.activePlayId = entry.id;
           state.name = entry.name;
+          state.playbookTab = state.mode;
+          if (state.pdfScope !== 'both') {
+            state.pdfScope = state.mode;
+          }
           savePlaybookToStorage(plays);
           updateUI();
-          showToast(forceNew ? 'Guardada como nueva jugada' : 'Jugada guardada en Playbook');
+          showToast(
+            (forceNew ? 'Guardada como nueva en ' : 'Jugada guardada en ') +
+              (state.mode === 'team' ? 'Playbook Equipo' : 'Playbook Line-Out')
+          );
         }
 
         // Event Listeners
@@ -3949,11 +5830,59 @@
           showToast('Pizarra lista para una nueva jugada');
         });
 
+        clubNameInput.addEventListener('input', function () {
+          state.clubName = clubNameInput.value;
+          saveClubNameToStorage(state.clubName);
+        });
+
+        btnUploadLogo.addEventListener('click', function () {
+          clubLogoInput.value = '';
+          clubLogoInput.click();
+        });
+
+        clubLogoInput.addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (file) {
+            processLogoFile(file);
+          }
+        });
+
+        btnRemoveLogo.addEventListener('click', function () {
+          state.clubLogo = '';
+          saveClubLogoToStorage('');
+          renderClubLogoPreview();
+          showToast('Logo eliminado');
+        });
+
+        playbookSubtabs.addEventListener('click', function (e) {
+          const btn = e.target.closest('.playbook-subtab');
+          if (!btn || !btn.dataset.playbookTab) return;
+          pendingDeleteId = null;
+          state.playbookTab = btn.dataset.playbookTab === 'team' ? 'team' : 'lineout';
+          if (state.pdfScope !== 'both') {
+            state.pdfScope = state.playbookTab;
+          }
+          renderPlaybookList();
+        });
+
+        pdfScopeGroup.addEventListener('click', function (e) {
+          const btn = e.target.closest('.pdf-scope-btn');
+          if (!btn || !btn.dataset.scope) return;
+          state.pdfScope = btn.dataset.scope;
+          renderPlaybookList();
+        });
+
+        btnExportPdf.addEventListener('click', function () {
+          exportPlaybookAsPdf(btnExportPdf);
+        });
+
         btnExportJson.addEventListener('click', function () {
           const plays = loadPlaybookFromStorage();
           const payload = {
             app: 'Pizarra Rugby Line-Out y Células',
-            version: 3,
+            version: 4,
+            club: state.clubName || '',
+            clubLogo: state.clubLogo || '',
             exportedAt: new Date().toISOString(),
             plays: plays
           };
@@ -3961,7 +5890,7 @@
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = 'playbook-rugby.json';
+          a.download = slugifyName(state.clubName || 'playbook-rugby') + '.json';
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
@@ -3985,6 +5914,14 @@
               if (!incoming) {
                 showToast('El archivo JSON no contiene jugadas válidas');
                 return;
+              }
+              if (raw && typeof raw.club === 'string' && raw.club.trim() && !state.clubName.trim()) {
+                state.clubName = raw.club.trim();
+                saveClubNameToStorage(state.clubName);
+              }
+              if (raw && typeof raw.clubLogo === 'string' && raw.clubLogo.startsWith('data:image/') && !state.clubLogo) {
+                state.clubLogo = raw.clubLogo;
+                saveClubLogoToStorage(state.clubLogo);
               }
               const current = loadPlaybookFromStorage();
               const existingIds = new Set(
@@ -4012,7 +5949,7 @@
                 return;
               }
               savePlaybookToStorage(current);
-              renderPlaybookList();
+              updateUI();
               loadPlayIntoBoard(current[0]);
               showToast(added + (added === 1 ? ' jugada importada' : ' jugadas importadas'));
             } catch (err) {
