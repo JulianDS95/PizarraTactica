@@ -1,0 +1,3861 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pizarra Táctica de Rugby · Line-Out y Equipo Completo</title>
+    <meta
+      name="description"
+      content="Pizarra táctica interactiva de Rugby para diseñar jugadas de Line-Out y Equipo Completo por Células, con secuencia animada, flechas acumuladas de pelota y exportación en PNG, GIF y JSON."
+    />
+    <meta property="og:title" content="Pizarra Táctica de Rugby · Line-Out y Equipo Completo" />
+    <meta
+      property="og:description"
+      content="Pizarra táctica interactiva de Rugby para diseñar jugadas de Line-Out y Equipo Completo por Células, con secuencia animada, flechas acumuladas de pelota y exportación en PNG, GIF y JSON."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-canvas: #0c1320;
+        --bg-surface: #131d2f;
+        --bg-elevated: #1a263c;
+        --bg-hover: #22314d;
+        --border-hairline: rgba(148, 163, 184, 0.16);
+        --border-strong: rgba(148, 163, 184, 0.28);
+        --text-primary: #f1f5f9;
+        --text-secondary: #94a3b8;
+        --text-muted: #64748b;
+        --accent-blue: #2563eb;
+        --accent-blue-hover: #1d4ed8;
+        --accent-sky: #38bdf8;
+        --accent-amber: #f59e0b;
+        --accent-emerald: #10b981;
+        --accent-red: #ef4444;
+        --font-display: 'Barlow Condensed', system-ui, -apple-system, sans-serif;
+        --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+        --radius-sm: 6px;
+        --radius-md: 8px;
+        --radius-lg: 12px;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        font-family: var(--font-sans);
+        font-size: 14px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      button,
+      input,
+      textarea,
+      select {
+        font-family: inherit;
+        font-size: inherit;
+        color: inherit;
+      }
+
+      button {
+        cursor: pointer;
+        border: none;
+        background: transparent;
+      }
+
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible {
+        outline: 2px solid var(--accent-sky);
+        outline-offset: 2px;
+      }
+
+      /* Top Bar (3-zone contract) */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 12px 24px;
+        background-color: var(--bg-surface);
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .brand {
+        font-family: var(--font-display);
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: var(--text-primary);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .topbar-meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .topbar-meta-play {
+        color: var(--text-primary);
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 320px;
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        height: 38px;
+        padding: 0 14px;
+        border-radius: var(--radius-md);
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+          border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+          color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+          transform 100ms ease;
+      }
+
+      .btn:active:not(:disabled) {
+        transform: scale(0.98);
+      }
+
+      .btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        background-color: var(--accent-blue);
+        color: #ffffff;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background-color: var(--accent-blue-hover);
+      }
+
+      .btn-secondary {
+        background-color: var(--bg-elevated);
+        color: var(--text-primary);
+        border: 1px solid var(--border-strong);
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background-color: var(--bg-hover);
+      }
+
+      .btn-ghost {
+        background-color: transparent;
+        color: var(--text-secondary);
+        border: 1px solid var(--border-hairline);
+      }
+
+      .btn-ghost:hover:not(:disabled) {
+        color: var(--text-primary);
+        background-color: var(--bg-elevated);
+      }
+
+      .btn-play {
+        background-color: rgba(16, 185, 129, 0.16);
+        color: #6ee7b7;
+        border: 1px solid rgba(16, 185, 129, 0.4);
+      }
+
+      .btn-play:hover:not(:disabled) {
+        background-color: rgba(16, 185, 129, 0.26);
+        color: #ffffff;
+      }
+
+      .btn-play.is-playing {
+        background-color: rgba(245, 158, 11, 0.18);
+        color: #fde68a;
+        border-color: rgba(245, 158, 11, 0.45);
+      }
+
+      .btn-danger-ghost {
+        color: #fca5a5;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        background-color: rgba(239, 68, 68, 0.08);
+      }
+
+      .btn-danger-ghost:hover:not(:disabled) {
+        background-color: rgba(239, 68, 68, 0.18);
+        color: #ffffff;
+      }
+
+      .btn-sm {
+        height: 32px;
+        padding: 0 10px;
+        font-size: 12px;
+      }
+
+      .icon {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+        display: inline-block;
+      }
+
+      /* Main Layout */
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 420px;
+        gap: 20px;
+        max-width: 1500px;
+        margin: 0 auto;
+        padding: 16px 24px 28px;
+        align-items: start;
+      }
+
+      /* Stage Column */
+      .stage-column {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      /* Mode Switcher & Toolbar */
+      .stage-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .mode-tabs {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+      }
+
+      .mode-tab {
+        height: 36px;
+        padding: 0 14px;
+        border-radius: var(--radius-md);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 150ms ease, color 150ms ease;
+      }
+
+      .mode-tab:hover {
+        color: var(--text-primary);
+      }
+
+      .mode-tab.active {
+        background-color: var(--accent-blue);
+        color: #ffffff;
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 14px;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+      }
+
+      .toolbar-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .group-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        white-space: nowrap;
+      }
+
+      .segmented {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 3px;
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+      }
+
+      .seg-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 11px;
+        border-radius: var(--radius-sm);
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 150ms ease, color 150ms ease;
+      }
+
+      .seg-btn:hover {
+        color: var(--text-primary);
+        background-color: rgba(255, 255, 255, 0.05);
+      }
+
+      .seg-btn.active {
+        background-color: var(--accent-blue);
+        color: #ffffff;
+      }
+
+      .seg-btn.num-btn {
+        min-width: 34px;
+        padding: 0 8px;
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Canvas Stage */
+      .pitch-frame {
+        position: relative;
+        background-color: #164927;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      }
+
+      #pitchCanvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1000 / 620;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      /* Ball Carrier Bar */
+      .carrier-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 14px;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+      }
+
+      .carrier-buttons {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .carrier-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        height: 34px;
+        min-width: 40px;
+        padding: 0 10px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-canvas);
+        color: var(--text-secondary);
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+      }
+
+      .carrier-btn:hover {
+        color: var(--text-primary);
+        border-color: var(--border-strong);
+      }
+
+      .carrier-btn.active {
+        background-color: rgba(245, 158, 11, 0.16);
+        border-color: var(--accent-amber);
+        color: #fde68a;
+      }
+
+      .carrier-btn.label-sans {
+        font-family: var(--font-sans);
+      }
+
+      .pitch-hint {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      /* Right Tactical Deck */
+      .deck {
+        display: flex;
+        flex-direction: column;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+      }
+
+      .deck-tabs {
+        display: flex;
+        padding: 6px;
+        gap: 6px;
+        background-color: var(--bg-canvas);
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .deck-tab {
+        flex: 1 1 0;
+        height: 38px;
+        padding: 0 8px;
+        border-radius: var(--radius-sm);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        transition: background-color 150ms ease, color 150ms ease;
+      }
+
+      .deck-tab:hover {
+        color: var(--text-primary);
+      }
+
+      .deck-tab.active {
+        background-color: var(--bg-elevated);
+        color: var(--text-primary);
+        border: 1px solid var(--border-hairline);
+      }
+
+      .deck-tab.is-hidden {
+        display: none;
+      }
+
+      .deck-panel {
+        display: none;
+        flex-direction: column;
+      }
+
+      .deck-panel.active {
+        display: flex;
+      }
+
+      .deck-section {
+        padding: 15px 16px;
+        border-bottom: 1px solid var(--border-hairline);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .deck-section:last-child {
+        border-bottom: none;
+      }
+
+      .section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 0;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .sequence-guide {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--text-secondary);
+      }
+
+      .playback-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 6px 8px;
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+      }
+
+      .playback-nav {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .playback-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .step-counter {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-primary);
+        padding: 0 5px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .field-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        margin-bottom: 5px;
+      }
+
+      .input,
+      .textarea {
+        width: 100%;
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        padding: 8px 11px;
+        color: var(--text-primary);
+        font-size: 13.5px;
+        transition: border-color 150ms ease;
+      }
+
+      .input:focus,
+      .textarea:focus {
+        outline: none;
+        border-color: var(--accent-sky);
+      }
+
+      .textarea {
+        resize: vertical;
+        min-height: 58px;
+        line-height: 1.45;
+      }
+
+      /* Sequence Editor */
+      .steps-list {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        max-height: 235px;
+        overflow-y: auto;
+        padding-right: 2px;
+      }
+
+      .step-row {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 8px;
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+        cursor: pointer;
+        transition: border-color 150ms ease, background-color 150ms ease;
+      }
+
+      .step-row:hover {
+        border-color: var(--border-strong);
+      }
+
+      .step-row.is-active {
+        border-color: var(--accent-blue);
+        background-color: rgba(37, 99, 235, 0.11);
+      }
+
+      .step-index {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 5px;
+        background-color: var(--bg-elevated);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .step-row.is-active .step-index {
+        background-color: var(--accent-blue);
+        color: #ffffff;
+      }
+
+      .step-body {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        gap: 2px;
+      }
+
+      .step-input {
+        width: 100%;
+        min-width: 0;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        padding: 3px 5px;
+        color: var(--text-primary);
+        font-size: 13px;
+      }
+
+      .step-input:focus {
+        outline: none;
+        background-color: var(--bg-surface);
+        border-color: var(--border-strong);
+      }
+
+      .step-sub {
+        font-size: 11px;
+        color: var(--text-muted);
+        padding-left: 5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .step-row.is-active .step-sub {
+        color: #93c5fd;
+      }
+
+      .step-actions {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+
+      .icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        border-radius: 5px;
+        color: var(--text-secondary);
+        font-size: 13px;
+        transition: background-color 120ms ease, color 120ms ease;
+      }
+
+      .icon-btn:hover:not(:disabled) {
+        background-color: var(--bg-elevated);
+        color: var(--text-primary);
+      }
+
+      .icon-btn:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+
+      .icon-btn.del:hover:not(:disabled) {
+        background-color: rgba(239, 68, 68, 0.16);
+        color: #fca5a5;
+      }
+
+      .add-step-box {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .add-step-row {
+        display: flex;
+        gap: 6px;
+      }
+
+      .add-step-actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      /* Celulas Configurator */
+      .celulas-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-height: 440px;
+        overflow-y: auto;
+        padding-right: 2px;
+      }
+
+      .celula-card {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        padding: 11px;
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+      }
+
+      .celula-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .celula-swatch {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        border: 2px solid rgba(255, 255, 255, 0.8);
+      }
+
+      .celula-name-input {
+        flex: 1 1 auto;
+        min-width: 0;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-sm);
+        padding: 5px 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .celula-name-input:focus {
+        outline: none;
+        border-color: var(--accent-sky);
+      }
+
+      .celula-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .color-palette {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .color-dot {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        border: 2px solid transparent;
+        transition: transform 120ms ease;
+      }
+
+      .color-dot:hover {
+        transform: scale(1.1);
+      }
+
+      .color-dot.active {
+        border-color: #ffffff;
+      }
+
+      .jersey-grid {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: 4px;
+      }
+
+      .jersey-chip {
+        height: 30px;
+        border-radius: 5px;
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-surface);
+        color: var(--text-secondary);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+      }
+
+      .jersey-chip:hover {
+        color: var(--text-primary);
+        border-color: var(--border-strong);
+      }
+
+      .jersey-chip.assigned-here {
+        color: #ffffff;
+        border-color: rgba(255, 255, 255, 0.75);
+      }
+
+      .jersey-chip.assigned-other {
+        opacity: 0.45;
+      }
+
+      .empty-state {
+        padding: 18px 12px;
+        text-align: center;
+        color: var(--text-muted);
+        font-size: 13px;
+        border: 1px dashed var(--border-hairline);
+        border-radius: var(--radius-md);
+      }
+
+      /* Playbook List */
+      .playbook-toolbar {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .playbook-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 410px;
+        overflow-y: auto;
+        padding-right: 2px;
+      }
+
+      .play-item {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px;
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+        transition: border-color 150ms ease;
+      }
+
+      .play-item.is-active {
+        border-color: var(--accent-blue);
+      }
+
+      .play-item-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0;
+        word-break: break-word;
+      }
+
+      .play-item-meta {
+        font-size: 12px;
+        color: var(--text-secondary);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .play-item-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      /* Toast Feedback */
+      .toast {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%) translateY(16px);
+        background-color: var(--bg-elevated);
+        color: var(--text-primary);
+        border: 1px solid var(--border-strong);
+        padding: 10px 18px;
+        border-radius: var(--radius-md);
+        font-size: 13px;
+        font-weight: 600;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 180ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+        z-index: 50;
+      }
+
+      .toast.visible {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      .hidden-input {
+        display: none;
+      }
+
+      .is-hidden {
+        display: none !important;
+      }
+
+      /* Responsive */
+      @media (max-width: 1140px) {
+        .workspace {
+          grid-template-columns: 1fr;
+          padding: 14px 16px 24px;
+        }
+        .topbar-meta {
+          display: none;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .topbar {
+          padding: 10px 14px;
+          gap: 12px;
+        }
+        .brand {
+          font-size: 20px;
+        }
+        .btn {
+          height: 40px;
+          padding: 0 12px;
+        }
+        .seg-btn {
+          height: 38px;
+        }
+        .carrier-btn {
+          height: 38px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">Pizarra Rugby</div>
+      <div class="topbar-meta" aria-live="polite">
+        <span id="headerPlayName" class="topbar-meta-play">Nueva jugada</span>
+        <span aria-hidden="true">·</span>
+        <span id="headerModeMeta">Line-Out (5)</span>
+        <span aria-hidden="true">·</span>
+        <span id="headerRivalMeta">Rival visible</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnSavePlay" type="button" class="btn btn-secondary">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+          </svg>
+          <span>Guardar jugada</span>
+        </button>
+        <button id="btnExportPng" type="button" class="btn btn-primary">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Descargar PNG</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-column" aria-label="Pizarra táctica de rugby">
+        <div class="stage-head">
+          <div class="mode-tabs" role="tablist" aria-label="Modo de pizarra">
+            <button type="button" class="mode-tab active" role="tab" aria-selected="true" data-mode="lineout">
+              Line-Out
+            </button>
+            <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="team">
+              Equipo completo · Células
+            </button>
+          </div>
+          <button id="btnToggleRival" type="button" class="btn btn-secondary btn-sm" aria-pressed="true">
+            Ocultar rival
+          </button>
+        </div>
+
+        <!-- Toolbar for Line-Out -->
+        <div id="lineoutToolbar" class="toolbar">
+          <div class="toolbar-group">
+            <span class="group-label">Hilera:</span>
+            <div class="segmented" id="lineCountGroup" role="group" aria-label="Cantidad de jugadores en la hilera">
+              <button type="button" class="seg-btn num-btn" data-count="3">3</button>
+              <button type="button" class="seg-btn num-btn" data-count="4">4</button>
+              <button type="button" class="seg-btn num-btn active" data-count="5">5</button>
+              <button type="button" class="seg-btn num-btn" data-count="6">6</button>
+              <button type="button" class="seg-btn num-btn" data-count="7">7</button>
+            </div>
+            <button
+              id="btnDistributeEven"
+              type="button"
+              class="btn btn-secondary btn-sm"
+              title="Repartir los jugadores de la hilera de manera pareja entre 5m y 15m"
+            >
+              Distribuir parejo (5m–15m)
+            </button>
+            <button
+              id="btnResetFormation"
+              type="button"
+              class="btn btn-ghost btn-sm"
+              title="Volver a la formación base de Line-Out"
+            >
+              Acomodar todo
+            </button>
+          </div>
+        </div>
+
+        <!-- Toolbar for Full Team / Células -->
+        <div id="teamToolbar" class="toolbar is-hidden">
+          <div class="toolbar-group">
+            <button
+              id="btnTeamFilterMode"
+              type="button"
+              class="btn btn-secondary btn-sm"
+              aria-pressed="false"
+            >
+              Mostrar todos (15)
+            </button>
+            <button
+              id="btnTeamResetXV"
+              type="button"
+              class="btn btn-ghost btn-sm"
+              title="Acomodar los 15 jugadores en formación ofensiva estándar"
+            >
+              Acomodar XV base
+            </button>
+          </div>
+          <span class="pitch-hint">
+            Configurá los grupos en la pestaña Células
+          </span>
+        </div>
+
+        <div class="pitch-frame">
+          <canvas id="pitchCanvas" width="1000" height="620" aria-label="Cancha táctica interactiva"></canvas>
+        </div>
+
+        <div class="carrier-bar">
+          <div class="toolbar-group">
+            <span class="group-label">Pelota en:</span>
+            <div class="carrier-buttons" id="carrierButtons" role="group" aria-label="Selector rápido de portador de pelota"></div>
+          </div>
+          <span class="pitch-hint">
+            Arrastrá las fichas en la cancha · Guías automáticas de alineación
+          </span>
+        </div>
+      </section>
+
+      <aside class="deck" aria-label="Configuración de jugada, células y Playbook">
+        <div class="deck-tabs" role="tablist">
+          <button type="button" class="deck-tab active" role="tab" aria-selected="true" data-tab="play">
+            Jugada y secuencia
+          </button>
+          <button type="button" class="deck-tab is-hidden" role="tab" aria-selected="false" data-tab="celulas" id="tabCelulasBtn">
+            Células
+          </button>
+          <button type="button" class="deck-tab" role="tab" aria-selected="false" data-tab="playbook" id="tabPlaybookBtn">
+            Playbook (0)
+          </button>
+        </div>
+
+        <div id="panelPlay" class="deck-panel active" role="tabpanel">
+          <div class="deck-section">
+            <div>
+              <label for="playNameInput" class="field-label">Nombre o código de jugada</label>
+              <input
+                id="playNameInput"
+                type="text"
+                class="input"
+                maxlength="80"
+                placeholder="Ej: LO-01 · Salto al 4 + Maul"
+              />
+            </div>
+            <div>
+              <label for="playNotesInput" class="field-label">Notas tácticas y llamadas</label>
+              <textarea
+                id="playNotesInput"
+                class="textarea"
+                placeholder="Indicaciones de canto, timing, células de apoyo o salida..."
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="deck-section">
+            <div class="section-heading">
+              <span>Secuencia paso a paso</span>
+              <span id="stepsCountLabel" class="play-item-meta">1 paso</span>
+            </div>
+            <p class="sequence-guide">
+              1. Acomodá el paso actual · 2. Tocá «+ Nuevo paso» · 3. Mové fichas y pelota (las flechas de la pelota se mantienen acumuladas).
+            </p>
+
+            <div class="playback-bar">
+              <div class="playback-nav">
+                <button id="btnPrevStep" type="button" class="btn btn-ghost btn-sm" title="Paso anterior">
+                  ◀
+                </button>
+                <span id="stepCounter" class="step-counter">Paso 1 / 1</span>
+                <button id="btnNextStep" type="button" class="btn btn-ghost btn-sm" title="Paso siguiente">
+                  ▶
+                </button>
+              </div>
+              <div class="playback-actions">
+                <button id="btnPlaySequence" type="button" class="btn btn-play btn-sm">
+                  ▶ Reproducir
+                </button>
+                <button id="btnExportGif" type="button" class="btn btn-secondary btn-sm" title="Descargar animación liviana en formato GIF">
+                  Descargar GIF
+                </button>
+              </div>
+            </div>
+
+            <div id="stepsList" class="steps-list"></div>
+
+            <div class="add-step-box">
+              <div class="add-step-row">
+                <input
+                  id="newStepInput"
+                  type="text"
+                  class="input"
+                  placeholder="Descripción del siguiente paso..."
+                />
+                <button id="btnAddStep" type="button" class="btn btn-primary">+ Nuevo paso</button>
+              </div>
+              <div class="add-step-actions">
+                <button id="btnInsertCarrierStep" type="button" class="btn btn-ghost btn-sm">
+                  + Nuevo paso con portador actual
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="panelCelulas" class="deck-panel" role="tabpanel">
+          <div class="deck-section">
+            <div class="section-heading">
+              <span>Células del equipo</span>
+              <button id="btnAddCelula" type="button" class="btn btn-secondary btn-sm">
+                + Nueva célula
+              </button>
+            </div>
+            <p class="sequence-guide">
+              Tocá los números del #1 al #15 para asignar manualmente qué jugadores participan en cada célula y organizarlos en la cancha.
+            </p>
+            <div id="celulasList" class="celulas-list"></div>
+          </div>
+        </div>
+
+        <div id="panelPlaybook" class="deck-panel" role="tabpanel">
+          <div class="deck-section">
+            <div class="playbook-toolbar">
+              <button id="btnNewPlay" type="button" class="btn btn-secondary">Nueva jugada</button>
+              <button id="btnSaveAsNew" type="button" class="btn btn-ghost">Guardar como nueva</button>
+            </div>
+            <div class="playbook-toolbar">
+              <button id="btnExportJson" type="button" class="btn btn-ghost">Exportar JSON</button>
+              <button id="btnImportJson" type="button" class="btn btn-ghost">Importar JSON</button>
+              <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden-input" />
+            </div>
+          </div>
+
+          <div class="deck-section">
+            <div class="section-heading">
+              <span>Jugadas guardadas</span>
+              <span id="playbookMetaCount" class="play-item-meta">0 guardadas</span>
+            </div>
+            <div id="playbookList" class="playbook-list"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        // Logical canvas geometry (1000 x 620)
+        const W = 1000;
+        const H = 620;
+
+        // Line-Out geometry
+        const TOUCH_X = 95;
+        const LINE_5M_X = 245;
+        const LINE_15M_X = 545;
+        const LINE_25M_X = 845;
+        const LINE_OF_TOUCH_Y = 250;
+        const BLUE_BASE_Y = 290;
+        const RED_BASE_Y = 210;
+        const LINEOUT_MIN_X = LINE_5M_X + 35;
+        const LINEOUT_MAX_X = LINE_15M_X - 35;
+
+        // Full-Team pitch geometry
+        const TEAM_LEFT_X = 65;
+        const TEAM_RIGHT_X = 935;
+        const TEAM_TRY_Y = 66;
+        const TEAM_22_Y = 246;
+        const TEAM_10M_Y = 436;
+        const TEAM_50M_Y = 564;
+
+        const TOKEN_RADIUS = 19;
+        const TEAM_TOKEN_RADIUS = 17;
+        const SNAP_THRESHOLD = 10;
+
+        const STORAGE_KEY = 'rugby_lineout_playbook_v3';
+        const STORAGE_INIT_KEY = 'rugby_lineout_playbook_v3_init';
+
+        const LINEOUT_NUMBERS = {
+          3: ['1', '4', '3'],
+          4: ['1', '4', '5', '3'],
+          5: ['1', '4', '5', '6', '3'],
+          6: ['1', '4', '5', '6', '7', '3'],
+          7: ['1', '4', '5', '6', '7', '8', '3']
+        };
+
+        const CELULA_COLORS = [
+          { hex: '#2563EB', name: 'Azul' },
+          { hex: '#10B981', name: 'Esmeralda' },
+          { hex: '#F59E0B', name: 'Ámbar' },
+          { hex: '#06B6D4', name: 'Cian' },
+          { hex: '#8B5CF6', name: 'Violeta' },
+          { hex: '#F43F5E', name: 'Coral' }
+        ];
+
+        // DOM references
+        const canvas = document.getElementById('pitchCanvas');
+        const ctx = canvas.getContext('2d');
+        const headerPlayName = document.getElementById('headerPlayName');
+        const headerModeMeta = document.getElementById('headerModeMeta');
+        const headerRivalMeta = document.getElementById('headerRivalMeta');
+        const lineoutToolbar = document.getElementById('lineoutToolbar');
+        const teamToolbar = document.getElementById('teamToolbar');
+        const lineCountGroup = document.getElementById('lineCountGroup');
+        const btnDistributeEven = document.getElementById('btnDistributeEven');
+        const btnResetFormation = document.getElementById('btnResetFormation');
+        const btnTeamFilterMode = document.getElementById('btnTeamFilterMode');
+        const btnTeamResetXV = document.getElementById('btnTeamResetXV');
+        const btnToggleRival = document.getElementById('btnToggleRival');
+        const carrierButtons = document.getElementById('carrierButtons');
+        const playNameInput = document.getElementById('playNameInput');
+        const playNotesInput = document.getElementById('playNotesInput');
+        const stepsList = document.getElementById('stepsList');
+        const stepsCountLabel = document.getElementById('stepsCountLabel');
+        const stepCounter = document.getElementById('stepCounter');
+        const btnPrevStep = document.getElementById('btnPrevStep');
+        const btnNextStep = document.getElementById('btnNextStep');
+        const btnPlaySequence = document.getElementById('btnPlaySequence');
+        const btnExportGif = document.getElementById('btnExportGif');
+        const newStepInput = document.getElementById('newStepInput');
+        const btnAddStep = document.getElementById('btnAddStep');
+        const btnInsertCarrierStep = document.getElementById('btnInsertCarrierStep');
+        const tabCelulasBtn = document.getElementById('tabCelulasBtn');
+        const celulasList = document.getElementById('celulasList');
+        const btnAddCelula = document.getElementById('btnAddCelula');
+        const btnSavePlay = document.getElementById('btnSavePlay');
+        const btnSaveAsNew = document.getElementById('btnSaveAsNew');
+        const btnNewPlay = document.getElementById('btnNewPlay');
+        const btnExportPng = document.getElementById('btnExportPng');
+        const btnExportJson = document.getElementById('btnExportJson');
+        const btnImportJson = document.getElementById('btnImportJson');
+        const importJsonInput = document.getElementById('importJsonInput');
+        const playbookList = document.getElementById('playbookList');
+        const playbookMetaCount = document.getElementById('playbookMetaCount');
+        const tabPlaybookBtn = document.getElementById('tabPlaybookBtn');
+        const toastEl = document.getElementById('toast');
+
+        // Application state
+        let state = {
+          mode: 'lineout', // 'lineout' | 'team'
+          activePlayId: null,
+          name: 'LO-01 · Salto 4 + Maul',
+          notes: '',
+          lineCount: 5,
+          showRival: true,
+          onlyCelulas: false,
+          celulas: [],
+          bluePlayers: [],
+          redPlayers: [],
+          ball: {
+            mode: 'player',
+            playerId: '2',
+            x: 60,
+            y: LINE_OF_TOUCH_Y
+          },
+          steps: [],
+          activeStepIndex: 0
+        };
+
+        let interaction = {
+          active: false,
+          pointerId: null,
+          type: null,
+          targetId: null,
+          offsetX: 0,
+          offsetY: 0,
+          snapGuide: null
+        };
+
+        let playback = {
+          isPlaying: false,
+          rafId: null,
+          fromIndex: 0,
+          toIndex: 0,
+          startTime: 0,
+          stepDurationMs: 1100,
+          renderPlayers: null,
+          renderBall: null
+        };
+
+        let pendingDeleteId = null;
+        let toastTimer = null;
+
+        function uid() {
+          return 'id_' + Math.random().toString(36).slice(2, 9) + '_' + Date.now().toString(36);
+        }
+
+        function clone(obj) {
+          return JSON.parse(JSON.stringify(obj));
+        }
+
+        function showToast(message) {
+          toastEl.textContent = message;
+          toastEl.classList.add('visible');
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            toastEl.classList.remove('visible');
+          }, 2600);
+        }
+
+        // Formation Builders
+        function buildBlueFormation(count) {
+          const nums = LINEOUT_NUMBERS[count] || LINEOUT_NUMBERS[5];
+          const stepX = nums.length > 1 ? (LINEOUT_MAX_X - LINEOUT_MIN_X) / (nums.length - 1) : 0;
+          const players = [{ id: '2', num: '2', role: 'Lanzador', x: 60, y: LINE_OF_TOUCH_Y }];
+
+          for (let i = 0; i < nums.length; i++) {
+            const x = nums.length > 1 ? Math.round(LINEOUT_MIN_X + i * stepX) : 395;
+            players.push({ id: nums[i], num: nums[i], role: 'Hilera', x: x, y: BLUE_BASE_Y });
+          }
+
+          players.push({ id: '9', num: '9', role: 'Medio', x: 395, y: 395 });
+          players.push({ id: '10', num: '10', role: 'Apertura', x: 660, y: 490 });
+          return players;
+        }
+
+        function buildRedFormation(count) {
+          const nums = LINEOUT_NUMBERS[count] || LINEOUT_NUMBERS[5];
+          const stepX = nums.length > 1 ? (LINEOUT_MAX_X - LINEOUT_MIN_X) / (nums.length - 1) : 0;
+          const players = [{ id: 'r2', num: '2', role: 'Marca 5m', x: 165, y: RED_BASE_Y }];
+
+          for (let i = 0; i < nums.length; i++) {
+            const x = nums.length > 1 ? Math.round(LINEOUT_MIN_X + i * stepX) : 395;
+            players.push({ id: 'r' + nums[i], num: nums[i], role: 'Rival', x: x, y: RED_BASE_Y });
+          }
+
+          players.push({ id: 'r9', num: '9', role: 'Medio rival', x: 395, y: 120 });
+          return players;
+        }
+
+        function buildDefaultCelulas() {
+          return [
+            { id: 'cel_pod1', name: 'Pod Izquierdo', color: '#2563EB', visible: true, playerIds: ['1', '4', '6'] },
+            { id: 'cel_pod2', name: 'Pod Centro', color: '#10B981', visible: true, playerIds: ['2', '5', '8'] },
+            { id: 'cel_pod3', name: 'Pod Punta', color: '#F59E0B', visible: true, playerIds: ['3', '7'] },
+            { id: 'cel_eje', name: 'Eje 9–10', color: '#06B6D4', visible: true, playerIds: ['9', '10'] },
+            { id: 'cel_backs', name: 'Célula Backs', color: '#8B5CF6', visible: true, playerIds: ['12', '13', '11', '14', '15'] }
+          ];
+        }
+
+        function buildTeamXVFormation() {
+          return [
+            // Pod Izquierdo (between 15m and center-left)
+            { id: '1', num: '1', role: 'Pilar', x: 245, y: 365 },
+            { id: '4', num: '4', role: '2da Línea', x: 210, y: 395 },
+            { id: '6', num: '6', role: 'Ala', x: 280, y: 395 },
+            // Pod Centro
+            { id: '2', num: '2', role: 'Hooker', x: 475, y: 355 },
+            { id: '5', num: '5', role: '2da Línea', x: 440, y: 385 },
+            { id: '8', num: '8', role: 'Octavo', x: 510, y: 385 },
+            // Pod Punta
+            { id: '3', num: '3', role: 'Pilar', x: 755, y: 375 },
+            { id: '7', num: '7', role: 'Ala', x: 790, y: 405 },
+            // Conducción 9-10
+            { id: '9', num: '9', role: 'Medio', x: 380, y: 415 },
+            { id: '10', num: '10', role: 'Apertura', x: 545, y: 445 },
+            // Backs
+            { id: '12', num: '12', role: '1er Centro', x: 635, y: 465 },
+            { id: '13', num: '13', role: '2do Centro', x: 715, y: 485 },
+            { id: '11', num: '11', role: 'Wing Izq', x: 140, y: 445 },
+            { id: '14', num: '14', role: 'Wing Der', x: 865, y: 475 },
+            { id: '15', num: '15', role: 'Fullback', x: 560, y: 535 }
+          ];
+        }
+
+        function buildTeamRedDefense() {
+          const xs = [135, 200, 265, 330, 395, 460, 525, 590, 655, 720, 785, 850];
+          const players = xs.map(function (x, i) {
+            return {
+              id: 'rd' + (i + 1),
+              num: String(i + 1),
+              role: 'Defensa',
+              x: x,
+              y: 270
+            };
+          });
+          players.push({ id: 'rd13', num: '15', role: 'Fondo', x: 500, y: 155 });
+          return players;
+        }
+
+        function getPlayerCelula(playerId) {
+          for (let i = 0; i < state.celulas.length; i++) {
+            if (state.celulas[i].playerIds.indexOf(playerId) !== -1) {
+              return state.celulas[i];
+            }
+          }
+          return null;
+        }
+
+        function getVisibleBluePlayers(playerList) {
+          const list = playerList || state.bluePlayers;
+          if (state.mode !== 'team') return list;
+          return list.filter(function (p) {
+            const cel = getPlayerCelula(p.id);
+            if (!cel) return !state.onlyCelulas;
+            return cel.visible !== false;
+          });
+        }
+
+        function createStepSnapshot(text) {
+          return {
+            id: uid(),
+            text: text,
+            bluePlayers: clone(state.bluePlayers),
+            ball: clone(state.ball)
+          };
+        }
+
+        function syncActiveStepFromBoard() {
+          const step = state.steps[state.activeStepIndex];
+          if (!step) return;
+          step.bluePlayers = clone(state.bluePlayers);
+          step.ball = clone(state.ball);
+        }
+
+        function selectStep(index, silent) {
+          stopPlayback(true);
+          if (state.steps.length === 0) return;
+          const clampedIdx = Math.max(0, Math.min(state.steps.length - 1, index));
+          state.activeStepIndex = clampedIdx;
+          const step = state.steps[clampedIdx];
+          if (step && Array.isArray(step.bluePlayers) && step.bluePlayers.length > 0) {
+            state.bluePlayers = clone(step.bluePlayers);
+          }
+          if (step && step.ball) {
+            state.ball = clone(step.ball);
+          }
+          if (!silent) {
+            updateUI();
+            renderCanvas();
+          }
+        }
+
+        function applyFormation(count, resetSteps) {
+          stopPlayback(true);
+          state.lineCount = count;
+          state.bluePlayers = buildBlueFormation(count);
+          state.redPlayers = buildRedFormation(count);
+
+          if (state.ball.mode === 'player') {
+            const exists = state.bluePlayers.some(function (p) {
+              return p.id === state.ball.playerId;
+            });
+            if (!exists) state.ball.playerId = '2';
+          }
+
+          if (resetSteps || state.steps.length === 0) {
+            state.steps = [createStepSnapshot('Formación inicial: #2 listo para lanzar')];
+            state.activeStepIndex = 0;
+          } else {
+            state.steps.forEach(function (step, idx) {
+              if (idx === state.activeStepIndex) {
+                step.bluePlayers = clone(state.bluePlayers);
+                step.ball = clone(state.ball);
+              } else {
+                const fresh = buildBlueFormation(count);
+                const prevMap = {};
+                (step.bluePlayers || []).forEach(function (p) {
+                  prevMap[p.id] = p;
+                });
+                fresh.forEach(function (fp) {
+                  if (prevMap[fp.id]) {
+                    fp.x = prevMap[fp.id].x;
+                    fp.y = prevMap[fp.id].y;
+                  }
+                });
+                step.bluePlayers = fresh;
+                if (step.ball && step.ball.mode === 'player') {
+                  const hasCarrier = fresh.some(function (p) {
+                    return p.id === step.ball.playerId;
+                  });
+                  if (!hasCarrier) step.ball.playerId = '2';
+                }
+              }
+            });
+          }
+
+          updateUI();
+          renderCanvas();
+        }
+
+        function distributeLineOutEvenly() {
+          stopPlayback(true);
+          const forwards = state.bluePlayers.filter(function (p) {
+            return p.id !== '2' && p.id !== '9' && p.id !== '10';
+          });
+          if (forwards.length === 0) return;
+
+          forwards.sort(function (a, b) {
+            return a.x - b.x;
+          });
+
+          const stepX = forwards.length > 1 ? (LINEOUT_MAX_X - LINEOUT_MIN_X) / (forwards.length - 1) : 0;
+          for (let i = 0; i < forwards.length; i++) {
+            forwards[i].x = forwards.length > 1 ? Math.round(LINEOUT_MIN_X + i * stepX) : 395;
+            forwards[i].y = BLUE_BASE_Y;
+          }
+
+          state.redPlayers = buildRedFormation(state.lineCount);
+          syncActiveStepFromBoard();
+          renderSteps();
+          renderCanvas();
+          showToast('Jugadores distribuidos parejo entre 5m y 15m');
+        }
+
+        function switchBoardMode(newMode, skipReset) {
+          if (state.mode === newMode && !skipReset) return;
+          stopPlayback(true);
+          state.mode = newMode;
+
+          if (!skipReset) {
+            state.activePlayId = null;
+            if (newMode === 'team') {
+              state.name = 'XV-01 · Célula Centro + Salida a Punta';
+              state.notes = 'Pod Centro fija defensa, #9 conecta con #10 hacia Pod Punta.';
+              state.celulas = buildDefaultCelulas();
+              state.bluePlayers = buildTeamXVFormation();
+              state.redPlayers = buildTeamRedDefense();
+              state.ball = { mode: 'player', playerId: '9', x: 380, y: 415 };
+              state.steps = [createStepSnapshot('Inicio: formación 1-3-3-1 lista con pelota en #9')];
+              state.activeStepIndex = 0;
+            } else {
+              state.name = 'Nueva jugada Line-Out';
+              state.notes = '';
+              state.bluePlayers = buildBlueFormation(state.lineCount);
+              state.redPlayers = buildRedFormation(state.lineCount);
+              state.ball = { mode: 'player', playerId: '2', x: 60, y: LINE_OF_TOUCH_Y };
+              state.steps = [createStepSnapshot('Formación inicial: #2 listo para lanzar')];
+              state.activeStepIndex = 0;
+            }
+          }
+
+          // Ensure right deck tab is valid when leaving team mode
+          const activeDeckTab = document.querySelector('.deck-tab.active');
+          if (newMode === 'lineout' && activeDeckTab && activeDeckTab.dataset.tab === 'celulas') {
+            activateDeckTab('play');
+          }
+
+          updateUI();
+          renderCanvas();
+        }
+
+        // Starter Playbook
+        function setPos(list, id, x, y) {
+          const item = list.find(function (p) {
+            return p.id === id;
+          });
+          if (item) {
+            item.x = x;
+            item.y = y;
+          }
+        }
+
+        function getStarterPlays() {
+          // 1. Line-Out Maul
+          const p1s1 = buildBlueFormation(5);
+          const p1s2 = clone(p1s1);
+          setPos(p1s2, '1', 310, 266);
+          setPos(p1s2, '4', 338, 255);
+          setPos(p1s2, '5', 366, 266);
+          setPos(p1s2, '9', 365, 360);
+
+          const p1s3 = clone(p1s2);
+          setPos(p1s3, '1', 318, 198);
+          setPos(p1s3, '4', 340, 184);
+          setPos(p1s3, '5', 362, 198);
+          setPos(p1s3, '6', 355, 224);
+          setPos(p1s3, '3', 325, 224);
+          setPos(p1s3, '9', 340, 254);
+
+          // 2. Line-Out Corta 4 + Salida 9-10
+          const p2s1 = buildBlueFormation(4);
+          const p2s2 = clone(p2s1);
+          setPos(p2s2, '1', 282, 256);
+          setPos(p2s2, '4', 320, 272);
+          setPos(p2s2, '9', 340, 358);
+
+          const p2s3 = clone(p2s2);
+          setPos(p2s3, '9', 375, 345);
+          setPos(p2s3, '10', 610, 420);
+
+          const p2s4 = clone(p2s3);
+          setPos(p2s4, '10', 665, 315);
+
+          // 3. Team Play by Células
+          const t1s1 = buildTeamXVFormation();
+          const t1s2 = clone(t1s1);
+          setPos(t1s2, '2', 455, 305);
+          setPos(t1s2, '5', 425, 330);
+          setPos(t1s2, '8', 485, 330);
+          setPos(t1s2, '9', 440, 375);
+
+          const t1s3 = clone(t1s2);
+          setPos(t1s3, '10', 555, 365);
+          setPos(t1s3, '12', 645, 385);
+          setPos(t1s3, '13', 725, 400);
+          setPos(t1s3, '14', 860, 350);
+
+          return [
+            {
+              id: 'starter_maul_5',
+              mode: 'lineout',
+              name: 'LO-01 · Salto 4 + Maul',
+              notes: 'Lanzamiento tenso al 4 en zona media. #1 y #5 levantan y cierran rápido para empujar el maul.',
+              lineCount: 5,
+              showRival: true,
+              steps: [
+                {
+                  id: uid(),
+                  text: 'Inicio: #2 listo en el touch con pelota',
+                  bluePlayers: p1s1,
+                  ball: { mode: 'player', playerId: '2', x: 60, y: LINE_OF_TOUCH_Y }
+                },
+                {
+                  id: uid(),
+                  text: '#2 lanza al #4 arriba con lift de #1 y #5',
+                  bluePlayers: p1s2,
+                  ball: { mode: 'player', playerId: '4', x: 338, y: 255 }
+                },
+                {
+                  id: uid(),
+                  text: 'Cierre de maul y avance; #9 controla la base',
+                  bluePlayers: p1s3,
+                  ball: { mode: 'player', playerId: '4', x: 340, y: 184 }
+                }
+              ],
+              updatedAt: new Date().toISOString()
+            },
+            {
+              id: 'starter_corta_4',
+              mode: 'lineout',
+              name: 'LO-02 · Corta al 1 + Salida 9-10',
+              notes: 'Hilera de 4 compacta. #1 salta adelante, descarga en el aire a #9 y salida rápida hacia #10.',
+              lineCount: 4,
+              showRival: true,
+              steps: [
+                {
+                  id: uid(),
+                  text: 'Inicio: hilera de 4 formada entre 5m y 15m',
+                  bluePlayers: p2s1,
+                  ball: { mode: 'player', playerId: '2', x: 60, y: LINE_OF_TOUCH_Y }
+                },
+                {
+                  id: uid(),
+                  text: '#2 lanza corto al #1 que salta adelante',
+                  bluePlayers: p2s2,
+                  ball: { mode: 'player', playerId: '1', x: 282, y: 256 }
+                },
+                {
+                  id: uid(),
+                  text: '#1 descarga limpio hacia #9 que recibe en carrera',
+                  bluePlayers: p2s3,
+                  ball: { mode: 'player', playerId: '9', x: 375, y: 345 }
+                },
+                {
+                  id: uid(),
+                  text: '#9 abre pase largo a #10 por fuera de 15m',
+                  bluePlayers: p2s4,
+                  ball: { mode: 'player', playerId: '10', x: 665, y: 315 }
+                }
+              ],
+              updatedAt: new Date().toISOString()
+            },
+            {
+              id: 'starter_team_celulas',
+              mode: 'team',
+              name: 'XV-01 · Pod Centro + Ataque Backs',
+              notes: 'Pod Centro fija la marca sobre 22m. #9 conecta rápido con #10 y los backs atacan el canal exterior.',
+              lineCount: 5,
+              showRival: true,
+              onlyCelulas: false,
+              celulas: buildDefaultCelulas(),
+              steps: [
+                {
+                  id: uid(),
+                  text: 'Inicio: estructura 1-3-3-1 con pelota en #9',
+                  bluePlayers: t1s1,
+                  ball: { mode: 'player', playerId: '9', x: 380, y: 415 }
+                },
+                {
+                  id: uid(),
+                  text: 'Pod Centro (2-5-8) ataca canal medio y fija defensa',
+                  bluePlayers: t1s2,
+                  ball: { mode: 'player', playerId: '2', x: 455, y: 305 }
+                },
+                {
+                  id: uid(),
+                  text: 'Limpieza rápida de #9 hacia #10 y salida por afuera',
+                  bluePlayers: t1s3,
+                  ball: { mode: 'player', playerId: '13', x: 725, y: 400 }
+                }
+              ],
+              updatedAt: new Date().toISOString()
+            }
+          ];
+        }
+
+        function loadPlaybookFromStorage() {
+          try {
+            if (!localStorage.getItem(STORAGE_INIT_KEY)) {
+              const starters = getStarterPlays();
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(starters));
+              localStorage.setItem(STORAGE_INIT_KEY, '1');
+              return starters;
+            }
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : [];
+          } catch (err) {
+            return [];
+          }
+        }
+
+        function savePlaybookToStorage(plays) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(plays));
+            localStorage.setItem(STORAGE_INIT_KEY, '1');
+          } catch (err) {
+            showToast('No se pudo guardar en el navegador');
+          }
+        }
+
+        // Canvas Sizing
+        function resizeCanvasForDPR() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+          const targetW = Math.round(W * dpr);
+          const targetH = Math.round(H * dpr);
+          if (canvas.width !== targetW || canvas.height !== targetH) {
+            canvas.width = targetW;
+            canvas.height = targetH;
+          }
+        }
+
+        function getBallCoords(players, ball) {
+          if (ball.mode === 'player') {
+            const p = players.find(function (pl) {
+              return pl.id === ball.playerId;
+            });
+            if (p) return { x: p.x, y: p.y };
+          }
+          return { x: ball.x, y: ball.y };
+        }
+
+        // Pitch Renderers
+        function drawPitchScene(targetCtx, options) {
+          const isExport = Boolean(options && options.exportMode);
+          const offsetY = (options && options.offsetY) || 0;
+          const scale = (options && options.scale) || 1;
+          const activePlayers = (options && options.overridePlayers) ||
+            (playback.isPlaying && playback.renderPlayers ? playback.renderPlayers : state.bluePlayers);
+          const activeBall = (options && options.overrideBall) ||
+            (playback.isPlaying && playback.renderBall ? playback.renderBall : state.ball);
+          const stepIndex =
+            options && typeof options.overrideStepIndex === 'number'
+              ? options.overrideStepIndex
+              : playback.isPlaying
+                ? playback.toIndex
+                : state.activeStepIndex;
+          const stepFrac = options && typeof options.overrideFrac === 'number' ? options.overrideFrac : 1;
+
+          targetCtx.save();
+          targetCtx.translate(0, offsetY);
+          targetCtx.scale(scale, scale);
+
+          if (state.mode === 'team') {
+            drawTeamPitchBackground(targetCtx);
+          } else {
+            drawLineOutPitchBackground(targetCtx);
+          }
+
+          // 1. Cumulative Ball Path Arrows across ALL steps up to current step!
+          if (stepIndex > 0 && state.steps.length > 1) {
+            for (let s = 1; s <= stepIndex; s++) {
+              const prevS = state.steps[s - 1];
+              const currS = state.steps[s];
+              if (!prevS || !currS || !prevS.ball || !currS.ball) continue;
+
+              const pStart = getBallCoords(prevS.bluePlayers || [], prevS.ball);
+              const isCurrentTransition = s === stepIndex;
+              const pEnd = isCurrentTransition
+                ? getBallCoords(activePlayers, activeBall)
+                : getBallCoords(currS.bluePlayers || [], currS.ball);
+
+              const dist = Math.hypot(pEnd.x - pStart.x, pEnd.y - pStart.y);
+              const targetBallObj = isCurrentTransition ? activeBall : currS.ball;
+              const carrierChanged =
+                prevS.ball.mode !== targetBallObj.mode ||
+                prevS.ball.playerId !== targetBallObj.playerId;
+
+              if (dist > 14 || carrierChanged) {
+                const trim = isCurrentTransition && stepFrac < 0.85 ? 6 : targetBallObj.mode === 'player' ? TOKEN_RADIUS + 6 : 12;
+                drawStepArrow(
+                  targetCtx,
+                  pStart.x,
+                  pStart.y,
+                  pEnd.x,
+                  pEnd.y,
+                  isCurrentTransition ? '#38BDF8' : 'rgba(56, 189, 248, 0.52)',
+                  true,
+                  trim,
+                  isCurrentTransition ? 2.8 : 2.2
+                );
+              }
+            }
+          }
+
+          // 2. Player movement arrows for the active step transition
+          if (stepIndex > 0 && state.steps[stepIndex - 1]) {
+            const prevStep = state.steps[stepIndex - 1];
+            const visibleSet = new Set(
+              getVisibleBluePlayers(activePlayers).map(function (p) {
+                return p.id;
+              })
+            );
+
+            (prevStep.bluePlayers || []).forEach(function (prevP) {
+              if (!visibleSet.has(prevP.id)) return;
+              const currP = activePlayers.find(function (p) {
+                return p.id === prevP.id;
+              });
+              if (!currP) return;
+              const dist = Math.hypot(currP.x - prevP.x, currP.y - prevP.y);
+              if (dist > 10) {
+                if (!isExport) {
+                  targetCtx.save();
+                  targetCtx.beginPath();
+                  targetCtx.arc(prevP.x, prevP.y, (state.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS) - 3, 0, Math.PI * 2);
+                  targetCtx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+                  targetCtx.lineWidth = 1.5;
+                  targetCtx.setLineDash([4, 4]);
+                  targetCtx.stroke();
+                  targetCtx.restore();
+                }
+                const rad = state.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS;
+                drawStepArrow(targetCtx, prevP.x, prevP.y, currP.x, currP.y, '#FACC15', false, rad + 4, 2.6);
+              }
+            });
+          }
+
+          // 3. Snap Guide (interactive only)
+          if (!isExport && interaction.snapGuide) {
+            const g = interaction.snapGuide;
+            targetCtx.save();
+            targetCtx.strokeStyle = '#38BDF8';
+            targetCtx.lineWidth = 1.75;
+            targetCtx.setLineDash([6, 4]);
+            targetCtx.beginPath();
+            if (g.axis === 'x') {
+              targetCtx.moveTo(g.x, g.y1);
+              targetCtx.lineTo(g.x, g.y2);
+            } else {
+              targetCtx.moveTo(g.x1, g.y);
+              targetCtx.lineTo(g.x2, g.y);
+            }
+            targetCtx.stroke();
+
+            targetCtx.setLineDash([]);
+            targetCtx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+            const tw = targetCtx.measureText(g.label).width;
+            const lx = g.axis === 'x' ? Math.min(Math.max(g.x + 14 + tw / 2, 100), W - 100) : Math.min(Math.max((g.x1 + g.x2) / 2, 140), W - 100);
+            const ly = g.axis === 'x' ? Math.min(Math.max((g.y1 + g.y2) / 2, 40), H - 40) : Math.max(30, g.y - 26);
+            targetCtx.fillStyle = 'rgba(12, 19, 32, 0.88)';
+            roundRect(targetCtx, lx - tw / 2 - 8, ly - 10, tw + 16, 20, 5);
+            targetCtx.fill();
+            targetCtx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+            targetCtx.lineWidth = 1;
+            targetCtx.stroke();
+            targetCtx.fillStyle = '#BAE6FD';
+            targetCtx.textAlign = 'center';
+            targetCtx.textBaseline = 'middle';
+            targetCtx.fillText(g.label, lx, ly);
+            targetCtx.restore();
+          }
+
+          // 4. Red Rival Team
+          if (state.showRival) {
+            state.redPlayers.forEach(function (p) {
+              drawPlayerToken(targetCtx, p, '#DC2626', '#FEE2E2', false, state.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS);
+            });
+          }
+
+          // 5. Blue Team (or Células in Team mode)
+          const visibleBlue = getVisibleBluePlayers(activePlayers);
+          visibleBlue.forEach(function (p) {
+            const hasBall = activeBall.mode === 'player' && activeBall.playerId === p.id;
+            let fillColor = '#1D4ED8';
+            let ringColor = '#EFF6FF';
+            if (state.mode === 'team') {
+              const cel = getPlayerCelula(p.id);
+              fillColor = cel ? cel.color : '#475569';
+              ringColor = cel ? '#F8FAFC' : '#CBD5E1';
+            }
+            drawPlayerToken(
+              targetCtx,
+              p,
+              fillColor,
+              ringColor,
+              hasBall,
+              state.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS
+            );
+          });
+
+          // 6. Rugby Ball
+          if (activeBall.mode === 'free') {
+            drawRugbyBall(targetCtx, activeBall.x, activeBall.y, 1.1);
+          } else {
+            const carrier = activePlayers.find(function (p) {
+              return p.id === activeBall.playerId;
+            });
+            if (carrier) {
+              const offset = state.mode === 'team' ? 14 : 16;
+              drawRugbyBall(targetCtx, carrier.x + offset, carrier.y - 14, 0.86);
+            }
+          }
+
+          targetCtx.restore();
+        }
+
+        function drawLineOutPitchBackground(targetCtx) {
+          targetCtx.fillStyle = '#246B38';
+          targetCtx.fillRect(0, 0, W, H);
+
+          for (let i = 0; i < 10; i++) {
+            if (i % 2 === 1) {
+              targetCtx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+              targetCtx.fillRect(TOUCH_X + i * 90, 0, 90, H);
+            }
+          }
+
+          targetCtx.fillStyle = '#1B522B';
+          targetCtx.fillRect(0, 0, TOUCH_X, H);
+
+          targetCtx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+          targetCtx.fillRect(LINE_5M_X, 0, LINE_15M_X - LINE_5M_X, H);
+
+          targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+          targetCtx.lineWidth = 3.5;
+          targetCtx.beginPath();
+          targetCtx.moveTo(TOUCH_X, 0);
+          targetCtx.lineTo(TOUCH_X, H);
+          targetCtx.stroke();
+
+          targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+          targetCtx.lineWidth = 1.5;
+          targetCtx.strokeRect(TOUCH_X, 18, W - TOUCH_X - 18, H - 36);
+
+          targetCtx.save();
+          targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+          targetCtx.lineWidth = 2;
+          targetCtx.setLineDash([10, 8]);
+          targetCtx.beginPath();
+          targetCtx.moveTo(LINE_5M_X, 18);
+          targetCtx.lineTo(LINE_5M_X, H - 18);
+          targetCtx.stroke();
+
+          targetCtx.beginPath();
+          targetCtx.moveTo(LINE_15M_X, 18);
+          targetCtx.lineTo(LINE_15M_X, H - 18);
+          targetCtx.stroke();
+
+          targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
+          targetCtx.setLineDash([6, 10]);
+          targetCtx.beginPath();
+          targetCtx.moveTo(LINE_25M_X, 18);
+          targetCtx.lineTo(LINE_25M_X, H - 18);
+          targetCtx.stroke();
+          targetCtx.restore();
+
+          targetCtx.save();
+          targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+          targetCtx.lineWidth = 1.5;
+          targetCtx.setLineDash([5, 6]);
+          targetCtx.beginPath();
+          targetCtx.moveTo(TOUCH_X, LINE_OF_TOUCH_Y);
+          targetCtx.lineTo(W - 22, LINE_OF_TOUCH_Y);
+          targetCtx.stroke();
+
+          targetCtx.strokeStyle = 'rgba(147, 197, 253, 0.24)';
+          targetCtx.setLineDash([3, 6]);
+          targetCtx.beginPath();
+          targetCtx.moveTo(LINE_5M_X, BLUE_BASE_Y);
+          targetCtx.lineTo(LINE_15M_X, BLUE_BASE_Y);
+          targetCtx.stroke();
+          targetCtx.restore();
+
+          targetCtx.save();
+          targetCtx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          targetCtx.font = '700 13px "JetBrains Mono", monospace';
+          targetCtx.textAlign = 'center';
+          targetCtx.textBaseline = 'middle';
+
+          targetCtx.fillText('5m', LINE_5M_X, 34);
+          targetCtx.fillText('5m', LINE_5M_X, H - 34);
+          targetCtx.fillText('15m', LINE_15M_X, 34);
+          targetCtx.fillText('15m', LINE_15M_X, H - 34);
+
+          targetCtx.fillStyle = 'rgba(255, 255, 255, 0.48)';
+          targetCtx.font = '600 11px "JetBrains Mono", monospace';
+          targetCtx.fillText('25m', LINE_25M_X, 34);
+          targetCtx.fillText('ZONA LINE-OUT (5m – 15m)', (LINE_5M_X + LINE_15M_X) / 2, 34);
+
+          targetCtx.save();
+          targetCtx.translate(28, H / 2);
+          targetCtx.rotate(-Math.PI / 2);
+          targetCtx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+          targetCtx.font = '700 13px "Barlow Condensed", sans-serif';
+          targetCtx.fillText('ZONA DE TOUCH', 0, 0);
+          targetCtx.restore();
+
+          drawAttackIndicator(targetCtx, W - 46, 128);
+          targetCtx.restore();
+        }
+
+        function drawTeamPitchBackground(targetCtx) {
+          targetCtx.fillStyle = '#246B38';
+          targetCtx.fillRect(0, 0, W, H);
+
+          // Horizontal turf bands
+          for (let i = 0; i < 10; i++) {
+            if (i % 2 === 1) {
+              targetCtx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+              targetCtx.fillRect(0, i * 62, W, 62);
+            }
+          }
+
+          // Out-of-bounds touch strips
+          targetCtx.fillStyle = '#1B522B';
+          targetCtx.fillRect(0, 0, TEAM_LEFT_X, H);
+          targetCtx.fillRect(TEAM_RIGHT_X, 0, W - TEAM_RIGHT_X, H);
+
+          // In-goal area at top
+          targetCtx.fillStyle = 'rgba(0, 0, 0, 0.12)';
+          targetCtx.fillRect(TEAM_LEFT_X, 0, TEAM_RIGHT_X - TEAM_LEFT_X, TEAM_TRY_Y);
+
+          // Touchlines & Try line
+          targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+          targetCtx.lineWidth = 3;
+          targetCtx.beginPath();
+          targetCtx.moveTo(TEAM_LEFT_X, 0);
+          targetCtx.lineTo(TEAM_LEFT_X, H);
+          targetCtx.moveTo(TEAM_RIGHT_X, 0);
+          targetCtx.lineTo(TEAM_RIGHT_X, H);
+          targetCtx.moveTo(TEAM_LEFT_X, TEAM_TRY_Y);
+          targetCtx.lineTo(TEAM_RIGHT_X, TEAM_TRY_Y);
+          targetCtx.stroke();
+
+          // 22m & 50m solid lines
+          targetCtx.lineWidth = 2;
+          targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+          targetCtx.beginPath();
+          targetCtx.moveTo(TEAM_LEFT_X, TEAM_22_Y);
+          targetCtx.lineTo(TEAM_RIGHT_X, TEAM_22_Y);
+          targetCtx.moveTo(TEAM_LEFT_X, TEAM_50M_Y);
+          targetCtx.lineTo(TEAM_RIGHT_X, TEAM_50M_Y);
+          targetCtx.stroke();
+
+          // 10m & 5m try-zone dashed lines + 5m/15m vertical channel guides
+          targetCtx.save();
+          targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+          targetCtx.lineWidth = 1.6;
+          targetCtx.setLineDash([10, 8]);
+          targetCtx.beginPath();
+          targetCtx.moveTo(TEAM_LEFT_X, TEAM_10M_Y);
+          targetCtx.lineTo(TEAM_RIGHT_X, TEAM_10M_Y);
+          targetCtx.moveTo(TEAM_LEFT_X, 110);
+          targetCtx.lineTo(TEAM_RIGHT_X, 110);
+          targetCtx.stroke();
+
+          // Vertical 5m & 15m dashed lines inside width
+          targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+          targetCtx.setLineDash([6, 10]);
+          const l5 = TEAM_LEFT_X + 62;
+          const l15 = TEAM_LEFT_X + 185;
+          const r5 = TEAM_RIGHT_X - 62;
+          const r15 = TEAM_RIGHT_X - 185;
+          [l5, l15, r15, r5].forEach(function (vx) {
+            targetCtx.beginPath();
+            targetCtx.moveTo(vx, TEAM_TRY_Y);
+            targetCtx.lineTo(vx, H - 16);
+            targetCtx.stroke();
+          });
+          targetCtx.restore();
+
+          // Labels
+          targetCtx.save();
+          targetCtx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+          targetCtx.font = '700 12px "JetBrains Mono", monospace';
+          targetCtx.textAlign = 'center';
+          targetCtx.textBaseline = 'middle';
+          targetCtx.fillText('INGOAL / TRY', W / 2, 36);
+          targetCtx.fillText('22m', TEAM_LEFT_X - 28, TEAM_22_Y);
+          targetCtx.fillText('10m', TEAM_LEFT_X - 28, TEAM_10M_Y);
+          targetCtx.fillText('50m', TEAM_LEFT_X - 28, TEAM_50M_Y);
+          targetCtx.fillText('22m', TEAM_RIGHT_X + 28, TEAM_22_Y);
+          targetCtx.fillText('10m', TEAM_RIGHT_X + 28, TEAM_10M_Y);
+          targetCtx.fillText('50m', TEAM_RIGHT_X + 28, TEAM_50M_Y);
+
+          targetCtx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+          targetCtx.font = '600 11px "JetBrains Mono", monospace';
+          targetCtx.fillText('5m', l5, H - 16);
+          targetCtx.fillText('15m', l15, H - 16);
+          targetCtx.fillText('15m', r15, H - 16);
+          targetCtx.fillText('5m', r5, H - 16);
+
+          drawAttackIndicator(targetCtx, TEAM_RIGHT_X - 36, 165);
+          targetCtx.restore();
+        }
+
+        function drawAttackIndicator(c, ax, bottomY) {
+          c.fillStyle = 'rgba(255, 255, 255, 0.62)';
+          c.strokeStyle = 'rgba(255, 255, 255, 0.62)';
+          c.lineWidth = 2;
+          c.beginPath();
+          c.moveTo(ax, bottomY);
+          c.lineTo(ax, bottomY - 58);
+          c.stroke();
+          c.beginPath();
+          c.moveTo(ax, bottomY - 64);
+          c.lineTo(ax - 6, bottomY - 52);
+          c.lineTo(ax + 6, bottomY - 52);
+          c.closePath();
+          c.fill();
+          c.font = '700 11px "Plus Jakarta Sans", sans-serif';
+          c.textAlign = 'center';
+          c.fillText('ATAQUE', ax, bottomY + 14);
+        }
+
+        function roundRect(c, x, y, w, h, r) {
+          c.beginPath();
+          c.moveTo(x + r, y);
+          c.arcTo(x + w, y, x + w, y + h, r);
+          c.arcTo(x + w, y + h, x, y + h, r);
+          c.arcTo(x, y + h, x, y, r);
+          c.arcTo(x, y, x + w, y, r);
+          c.closePath();
+        }
+
+        function drawStepArrow(c, x1, y1, x2, y2, color, dashed, trimEnd, width) {
+          const dx = x2 - x1;
+          const dy = y2 - y1;
+          const len = Math.hypot(dx, dy);
+          if (len < 12) return;
+
+          const angle = Math.atan2(dy, dx);
+          const endDist = Math.max(8, len - (trimEnd || 0));
+          const startTrim = Math.min(12, len * 0.2);
+          const sx = x1 + Math.cos(angle) * startTrim;
+          const sy = y1 + Math.sin(angle) * startTrim;
+          const ex = x1 + Math.cos(angle) * endDist;
+          const ey = y1 + Math.sin(angle) * endDist;
+
+          c.save();
+          c.strokeStyle = color;
+          c.fillStyle = color;
+          c.lineWidth = width || 2.6;
+          c.lineCap = 'round';
+          if (dashed) {
+            c.setLineDash([7, 6]);
+          }
+
+          c.beginPath();
+          c.moveTo(sx, sy);
+          c.lineTo(ex, ey);
+          c.stroke();
+
+          const headLen = 11;
+          c.setLineDash([]);
+          c.beginPath();
+          c.moveTo(ex, ey);
+          c.lineTo(ex - headLen * Math.cos(angle - Math.PI / 6), ey - headLen * Math.sin(angle - Math.PI / 6));
+          c.lineTo(ex - headLen * Math.cos(angle + Math.PI / 6), ey - headLen * Math.sin(angle + Math.PI / 6));
+          c.closePath();
+          c.fill();
+          c.restore();
+        }
+
+        function drawPlayerToken(c, player, fillColor, strokeColor, hasBall, radius) {
+          c.save();
+
+          if (hasBall) {
+            c.beginPath();
+            c.arc(player.x, player.y, radius + 5, 0, Math.PI * 2);
+            c.strokeStyle = 'rgba(251, 191, 36, 0.92)';
+            c.lineWidth = 2.5;
+            c.stroke();
+          }
+
+          c.shadowColor = 'rgba(0, 0, 0, 0.36)';
+          c.shadowBlur = 7;
+          c.shadowOffsetY = 3;
+
+          c.beginPath();
+          c.arc(player.x, player.y, radius, 0, Math.PI * 2);
+          c.fillStyle = fillColor;
+          c.fill();
+
+          c.shadowColor = 'transparent';
+          c.lineWidth = 2.4;
+          c.strokeStyle = strokeColor;
+          c.stroke();
+
+          c.fillStyle = '#FFFFFF';
+          c.font = '700 ' + (radius < 18 ? '13.5' : '15') + 'px "JetBrains Mono", monospace';
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillText(player.num, player.x, player.y + 0.5);
+          c.restore();
+        }
+
+        function drawRugbyBall(c, x, y, scaleFactor) {
+          c.save();
+          c.translate(x, y);
+          c.rotate(-0.48);
+          c.scale(scaleFactor, scaleFactor);
+
+          c.shadowColor = 'rgba(0, 0, 0, 0.42)';
+          c.shadowBlur = 5;
+          c.shadowOffsetY = 2;
+
+          c.beginPath();
+          c.ellipse(0, 0, 12.5, 7.6, 0, 0, Math.PI * 2);
+          c.fillStyle = '#FEF3C7';
+          c.fill();
+
+          c.shadowColor = 'transparent';
+          c.lineWidth = 1.8;
+          c.strokeStyle = '#92400E';
+          c.stroke();
+
+          c.beginPath();
+          c.moveTo(-7.5, 0);
+          c.lineTo(7.5, 0);
+          for (let lx = -4; lx <= 4; lx += 2.6) {
+            c.moveTo(lx, -2.2);
+            c.lineTo(lx, 2.2);
+          }
+          c.strokeStyle = '#B45309';
+          c.lineWidth = 1.2;
+          c.stroke();
+
+          c.restore();
+        }
+
+        function renderCanvas() {
+          resizeCanvasForDPR();
+          const dpr = canvas.width / W;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, W, H);
+          drawPitchScene(ctx, { exportMode: false });
+        }
+
+        // Frame Interpolation Helper (shared by Playback & GIF Export)
+        function computeInterpolatedState(fromStep, toStep, rawT) {
+          const t = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+          const players = (toStep.bluePlayers || []).map(function (tp) {
+            const fp = (fromStep.bluePlayers || []).find(function (p) {
+              return p.id === tp.id;
+            }) || tp;
+            return {
+              id: tp.id,
+              num: tp.num,
+              role: tp.role,
+              x: fp.x + (tp.x - fp.x) * t,
+              y: fp.y + (tp.y - fp.y) * t
+            };
+          });
+
+          const fromBallPos = getBallCoords(fromStep.bluePlayers || [], fromStep.ball || state.ball);
+          const toBallPos = getBallCoords(toStep.bluePlayers || [], toStep.ball || state.ball);
+          let ball;
+          if (rawT >= 0.85 && toStep.ball && toStep.ball.mode === 'player') {
+            ball = clone(toStep.ball);
+          } else {
+            ball = {
+              mode: 'free',
+              playerId: null,
+              x: fromBallPos.x + (toBallPos.x - fromBallPos.x) * t,
+              y: fromBallPos.y + (toBallPos.y - fromBallPos.y) * t
+            };
+          }
+          return { players: players, ball: ball };
+        }
+
+        // Sequence Playback
+        function stopPlayback(silent) {
+          if (playback.rafId) {
+            cancelAnimationFrame(playback.rafId);
+            playback.rafId = null;
+          }
+          const wasPlaying = playback.isPlaying;
+          playback.isPlaying = false;
+          playback.renderPlayers = null;
+          playback.renderBall = null;
+          if (wasPlaying && !silent) {
+            updatePlaybackUI();
+            renderCanvas();
+          }
+        }
+
+        function startPlayback() {
+          if (state.steps.length < 2) {
+            showToast('Agregá al menos 2 pasos para reproducir la jugada');
+            return;
+          }
+          if (playback.isPlaying) {
+            stopPlayback(false);
+            return;
+          }
+
+          playback.isPlaying = true;
+          playback.fromIndex = 0;
+          playback.toIndex = 1;
+          playback.startTime = performance.now();
+          state.activeStepIndex = 0;
+          updatePlaybackUI();
+          renderSteps();
+
+          function tick(now) {
+            if (!playback.isPlaying) return;
+            const elapsed = now - playback.startTime;
+            const rawT = Math.min(1, elapsed / playback.stepDurationMs);
+
+            const fromStep = state.steps[playback.fromIndex];
+            const toStep = state.steps[playback.toIndex];
+            if (!fromStep || !toStep) {
+              stopPlayback(false);
+              return;
+            }
+
+            const interp = computeInterpolatedState(fromStep, toStep, rawT);
+            playback.renderPlayers = interp.players;
+            playback.renderBall = interp.ball;
+            renderCanvas();
+
+            if (rawT >= 1) {
+              state.activeStepIndex = playback.toIndex;
+              renderSteps();
+              updatePlaybackUI();
+
+              if (playback.toIndex < state.steps.length - 1) {
+                playback.fromIndex = playback.toIndex;
+                playback.toIndex = playback.toIndex + 1;
+                playback.startTime = now;
+              } else {
+                playback.isPlaying = false;
+                playback.renderPlayers = null;
+                playback.renderBall = null;
+                selectStep(state.steps.length - 1, false);
+                return;
+              }
+            }
+
+            playback.rafId = requestAnimationFrame(tick);
+          }
+
+          playback.rafId = requestAnimationFrame(tick);
+        }
+
+        // Fast Self-Contained Pure-JS GIF89a Encoder
+        let cachedPalette = null;
+        let cachedLut = null;
+
+        function buildGifPaletteAndLut() {
+          if (cachedPalette && cachedLut) {
+            return { palette: cachedPalette, lut: cachedLut };
+          }
+          const exactHex = [
+            '#0F172A', '#131D2F', '#1E293B', '#334155', '#475569', '#64748B', '#94A3B8', '#CBD5E1', '#F8FAFC', '#FFFFFF',
+            '#164927', '#1B522B', '#216334', '#246B38', '#29763F', '#2E8046',
+            '#1D4ED8', '#2563EB', '#EFF6FF', '#DC2626', '#FEE2E2',
+            '#FEF3C7', '#92400E', '#B45309', '#FACC15', '#FBBF24', '#F59E0B',
+            '#38BDF8', '#7DD3FC', '#10B981', '#8B5CF6', '#06B6D4', '#F43F5E',
+            '#D1FAE5', '#DBEAFE', '#EDE9FE', '#CFFAFE', '#FFE4E6', '#000000', '#0C1320'
+          ];
+
+          const colors = [];
+          const seen = new Set();
+
+          exactHex.forEach(function (hex) {
+            const r = parseInt(hex.slice(1, 3), 16);
+            const g = parseInt(hex.slice(3, 5), 16);
+            const b = parseInt(hex.slice(5, 7), 16);
+            const key = r + ',' + g + ',' + b;
+            if (!seen.has(key)) {
+              seen.add(key);
+              colors.push([r, g, b]);
+            }
+          });
+
+          // Fill up to 256 with 6x6x6 RGB cube
+          const levels = [0, 51, 102, 153, 204, 255];
+          for (let ri = 0; ri < 6; ri++) {
+            for (let gi = 0; gi < 6; gi++) {
+              for (let bi = 0; bi < 6; bi++) {
+                if (colors.length >= 256) break;
+                const r = levels[ri];
+                const g = levels[gi];
+                const b = levels[bi];
+                const key = r + ',' + g + ',' + b;
+                if (!seen.has(key)) {
+                  seen.add(key);
+                  colors.push([r, g, b]);
+                }
+              }
+            }
+          }
+          while (colors.length < 256) {
+            colors.push([0, 0, 0]);
+          }
+
+          const lut = new Uint8Array(32768);
+          for (let r5 = 0; r5 < 32; r5++) {
+            const r = (r5 << 3) | (r5 >> 2);
+            for (let g5 = 0; g5 < 32; g5++) {
+              const g = (g5 << 3) | (g5 >> 2);
+              for (let b5 = 0; b5 < 32; b5++) {
+                const b = (b5 << 3) | (b5 >> 2);
+                let bestIdx = 0;
+                let bestDist = 1e9;
+                for (let k = 0; k < 256; k++) {
+                  const dr = r - colors[k][0];
+                  const dg = g - colors[k][1];
+                  const db = b - colors[k][2];
+                  const dist = dr * dr + dg * dg + db * db;
+                  if (dist < bestDist) {
+                    bestDist = dist;
+                    bestIdx = k;
+                    if (dist === 0) break;
+                  }
+                }
+                lut[(r5 << 10) | (g5 << 5) | b5] = bestIdx;
+              }
+            }
+          }
+
+          cachedPalette = colors;
+          cachedLut = lut;
+          return { palette: colors, lut: lut };
+        }
+
+        function encodeGifFrames(frames, width, height) {
+          const info = buildGifPaletteAndLut();
+          const palette = info.palette;
+          const out = [];
+
+          function pushStr(str) {
+            for (let i = 0; i < str.length; i++) {
+              out.push(str.charCodeAt(i));
+            }
+          }
+          function pushU16(v) {
+            out.push(v & 0xff, (v >> 8) & 0xff);
+          }
+
+          // Header + LSD + 256-color Global Palette
+          pushStr('GIF89a');
+          pushU16(width);
+          pushU16(height);
+          out.push(0xf7, 0x00, 0x00);
+          for (let i = 0; i < 256; i++) {
+            out.push(palette[i][0], palette[i][1], palette[i][2]);
+          }
+
+          // Netscape loop block
+          out.push(0x21, 0xff, 0x0b);
+          pushStr('NETSCAPE2.0');
+          out.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+          const HSIZE = 5003;
+          const htab = new Int32Array(HSIZE);
+          const codetab = new Uint16Array(HSIZE);
+
+          frames.forEach(function (frame) {
+            // GCE
+            out.push(0x21, 0xf9, 0x04, 0x00);
+            pushU16(frame.delayCs);
+            out.push(0x00, 0x00);
+
+            // Image Descriptor
+            out.push(0x2c);
+            pushU16(0);
+            pushU16(0);
+            pushU16(width);
+            pushU16(height);
+            out.push(0x00);
+
+            // LZW minimum code size = 8
+            out.push(8);
+
+            const pixels = frame.pixels;
+            const subBuf = [];
+            let bitAcc = 0;
+            let bitCount = 0;
+
+            function flushSubBlock() {
+              if (subBuf.length > 0) {
+                out.push(subBuf.length);
+                for (let j = 0; j < subBuf.length; j++) out.push(subBuf[j]);
+                subBuf.length = 0;
+              }
+            }
+
+            function emitBits(code, bits) {
+              bitAcc |= code << bitCount;
+              bitCount += bits;
+              while (bitCount >= 8) {
+                subBuf.push(bitAcc & 0xff);
+                if (subBuf.length === 255) flushSubBlock();
+                bitAcc >>= 8;
+                bitCount -= 8;
+              }
+            }
+
+            const CLEAR_CODE = 256;
+            const EOI_CODE = 257;
+            let freeEnt = 258;
+            let codeSize = 9;
+            let maxCode = 511;
+            htab.fill(-1);
+
+            emitBits(CLEAR_CODE, codeSize);
+            let ent = pixels[0];
+
+            for (let i = 1; i < pixels.length; i++) {
+              const c = pixels[i];
+              const fcode = (ent << 8) | c;
+              let h = ((c << 4) ^ ent) % HSIZE;
+              let found = false;
+
+              if (htab[h] === fcode) {
+                ent = codetab[h];
+                found = true;
+              } else if (htab[h] >= 0) {
+                const disp = h === 0 ? 1 : HSIZE - h;
+                while (true) {
+                  h -= disp;
+                  if (h < 0) h += HSIZE;
+                  if (htab[h] === fcode) {
+                    ent = codetab[h];
+                    found = true;
+                    break;
+                  }
+                  if (htab[h] < 0) break;
+                }
+              }
+
+              if (!found) {
+                emitBits(ent, codeSize);
+                ent = c;
+                if (freeEnt < 4096) {
+                  codetab[h] = freeEnt++;
+                  htab[h] = fcode;
+                  if (freeEnt > maxCode && codeSize < 12) {
+                    codeSize++;
+                    maxCode = (1 << codeSize) - 1;
+                  }
+                } else {
+                  emitBits(CLEAR_CODE, codeSize);
+                  htab.fill(-1);
+                  freeEnt = 258;
+                  codeSize = 9;
+                  maxCode = 511;
+                }
+              }
+            }
+
+            emitBits(ent, codeSize);
+            emitBits(EOI_CODE, codeSize);
+            if (bitCount > 0) {
+              subBuf.push(bitAcc & 0xff);
+            }
+            flushSubBlock();
+            out.push(0x00); // block terminator
+          });
+
+          out.push(0x3b); // GIF trailer
+          return new Uint8Array(out);
+        }
+
+        function exportSequenceAsGif() {
+          if (state.steps.length < 2) {
+            showToast('Necesitás al menos 2 pasos en la secuencia para exportar GIF');
+            return;
+          }
+          stopPlayback(true);
+          syncActiveStepFromBoard();
+          btnExportGif.disabled = true;
+          btnExportGif.textContent = 'Generando...';
+          showToast('Generando GIF animado...');
+
+          setTimeout(function () {
+            try {
+              const scale = 0.76;
+              const headerH = 44;
+              const gifW = Math.round(W * scale);
+              const gifH = headerH + Math.round(H * scale);
+              const off = document.createElement('canvas');
+              off.width = gifW;
+              off.height = gifH;
+              const octx = off.getContext('2d', { willReadFrequently: true });
+              const lut = buildGifPaletteAndLut().lut;
+              const titleText = (state.name || '').trim() || 'Jugada de Rugby';
+
+              function captureFrame(players, ball, stepIdx, frac, delayCs) {
+                octx.fillStyle = '#0F172A';
+                octx.fillRect(0, 0, gifW, headerH);
+
+                octx.fillStyle = '#F8FAFC';
+                octx.font = '700 18px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+                octx.textAlign = 'left';
+                octx.textBaseline = 'middle';
+                octx.fillText(titleText, 16, headerH / 2);
+
+                octx.fillStyle = '#94A3B8';
+                octx.font = '600 13px "Plus Jakarta Sans", sans-serif';
+                octx.textAlign = 'right';
+                octx.fillText('Paso ' + (stepIdx + 1) + ' / ' + state.steps.length, gifW - 16, headerH / 2);
+
+                drawPitchScene(octx, {
+                  exportMode: true,
+                  offsetY: headerH,
+                  scale: scale,
+                  overridePlayers: players,
+                  overrideBall: ball,
+                  overrideStepIndex: stepIdx,
+                  overrideFrac: frac
+                });
+
+                const imgData = octx.getImageData(0, 0, gifW, gifH).data;
+                const pixels = new Uint8Array(gifW * gifH);
+                for (let p = 0, q = 0; p < pixels.length; p++, q += 4) {
+                  const idx = ((imgData[q] >> 3) << 10) | ((imgData[q + 1] >> 3) << 5) | (imgData[q + 2] >> 3);
+                  pixels[p] = lut[idx];
+                }
+                return { pixels: pixels, delayCs: delayCs };
+              }
+
+              const frames = [];
+              // Initial pause on Step 1
+              frames.push(captureFrame(state.steps[0].bluePlayers, state.steps[0].ball, 0, 1, 65));
+
+              const subSteps = 10;
+              for (let s = 1; s < state.steps.length; s++) {
+                const fromStep = state.steps[s - 1];
+                const toStep = state.steps[s];
+                for (let f = 1; f <= subSteps; f++) {
+                  const frac = f / subSteps;
+                  const interp = computeInterpolatedState(fromStep, toStep, frac);
+                  const isLastOfStep = f === subSteps;
+                  const delay = isLastOfStep ? (s === state.steps.length - 1 ? 110 : 50) : 8;
+                  frames.push(captureFrame(interp.players, interp.ball, s, frac, delay));
+                }
+              }
+
+              const bytes = encodeGifFrames(frames, gifW, gifH);
+              const blob = new Blob([bytes], { type: 'image/gif' });
+              const url = URL.createObjectURL(blob);
+              const slug = titleText
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '') || 'jugada-rugby';
+
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = slug + '-secuencia.gif';
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              setTimeout(function () {
+                URL.revokeObjectURL(url);
+              }, 2000);
+              showToast('GIF animado descargado (' + Math.round(bytes.length / 1024) + ' KB)');
+            } catch (err) {
+              showToast('No se pudo generar el GIF');
+            } finally {
+              btnExportGif.disabled = false;
+              btnExportGif.textContent = 'Descargar GIF';
+            }
+          }, 40);
+        }
+
+        // Pointer Coordinates & Dragging
+        function getPointerPos(e) {
+          const rect = canvas.getBoundingClientRect();
+          return {
+            x: ((e.clientX - rect.left) / rect.width) * W,
+            y: ((e.clientY - rect.top) / rect.height) * H
+          };
+        }
+
+        function clampPos(x, y) {
+          return {
+            x: Math.max(22, Math.min(W - 22, x)),
+            y: Math.max(22, Math.min(H - 22, y))
+          };
+        }
+
+        function findBluePlayerAt(x, y) {
+          const visible = getVisibleBluePlayers(state.bluePlayers);
+          const rad = (state.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS) + 6;
+          for (let i = visible.length - 1; i >= 0; i--) {
+            const p = visible[i];
+            if (Math.hypot(x - p.x, y - p.y) <= rad) {
+              return p;
+            }
+          }
+          return null;
+        }
+
+        function isFreeBallAt(x, y) {
+          if (state.ball.mode !== 'free') return false;
+          return Math.hypot(x - state.ball.x, y - state.ball.y) <= 22;
+        }
+
+        function computeSnapPos(draggedPlayer, rawX, rawY) {
+          const visible = getVisibleBluePlayers(state.bluePlayers);
+          const yCandidates = [];
+          if (state.mode === 'lineout') {
+            yCandidates.push({
+              y: BLUE_BASE_Y,
+              x1: LINE_5M_X,
+              x2: LINE_15M_X,
+              label: 'Alineado · Línea base'
+            });
+          }
+
+          visible.forEach(function (other) {
+            if (other.id !== draggedPlayer.id) {
+              yCandidates.push({
+                y: other.y,
+                x1: Math.min(rawX, other.x),
+                x2: Math.max(rawX, other.x),
+                label: 'Alineado · Fila #' + other.num
+              });
+            }
+          });
+
+          let bestY = null;
+          let minDiffY = SNAP_THRESHOLD + 1;
+          for (let i = 0; i < yCandidates.length; i++) {
+            const diff = Math.abs(rawY - yCandidates[i].y);
+            if (diff < minDiffY) {
+              minDiffY = diff;
+              bestY = yCandidates[i];
+            }
+          }
+
+          if (bestY && minDiffY <= SNAP_THRESHOLD) {
+            return {
+              x: rawX,
+              y: bestY.y,
+              guide: {
+                axis: 'y',
+                y: bestY.y,
+                x1: Math.min(bestY.x1, rawX) - 18,
+                x2: Math.max(bestY.x2, rawX) + 18,
+                label: bestY.label
+              }
+            };
+          }
+
+          // Vertical snap in Team mode
+          if (state.mode === 'team') {
+            let bestX = null;
+            let minDiffX = SNAP_THRESHOLD + 1;
+            visible.forEach(function (other) {
+              if (other.id !== draggedPlayer.id) {
+                const diff = Math.abs(rawX - other.x);
+                if (diff < minDiffX) {
+                  minDiffX = diff;
+                  bestX = other;
+                }
+              }
+            });
+            if (bestX && minDiffX <= SNAP_THRESHOLD) {
+              return {
+                x: bestX.x,
+                y: rawY,
+                guide: {
+                  axis: 'x',
+                  x: bestX.x,
+                  y1: Math.min(bestX.y, rawY) - 18,
+                  y2: Math.max(bestX.y, rawY) + 18,
+                  label: 'Columna #' + bestX.num
+                }
+              };
+            }
+          }
+
+          return { x: rawX, y: rawY, guide: null };
+        }
+
+        canvas.addEventListener('pointerdown', function (e) {
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
+          stopPlayback(false);
+          const pos = getPointerPos(e);
+
+          if (isFreeBallAt(pos.x, pos.y)) {
+            interaction.active = true;
+            interaction.pointerId = e.pointerId;
+            interaction.type = 'ball';
+            interaction.offsetX = pos.x - state.ball.x;
+            interaction.offsetY = pos.y - state.ball.y;
+            canvas.setPointerCapture(e.pointerId);
+            updateCursor(pos);
+            return;
+          }
+
+          const player = findBluePlayerAt(pos.x, pos.y);
+          if (player) {
+            interaction.active = true;
+            interaction.pointerId = e.pointerId;
+            interaction.type = 'player';
+            interaction.targetId = player.id;
+            interaction.offsetX = pos.x - player.x;
+            interaction.offsetY = pos.y - player.y;
+            canvas.setPointerCapture(e.pointerId);
+            updateCursor(pos);
+          }
+        });
+
+        canvas.addEventListener('pointermove', function (e) {
+          const pos = getPointerPos(e);
+          if (!interaction.active) {
+            updateCursor(pos);
+            return;
+          }
+          if (e.pointerId !== interaction.pointerId) return;
+
+          if (interaction.type === 'player') {
+            const player = state.bluePlayers.find(function (p) {
+              return p.id === interaction.targetId;
+            });
+            if (!player) return;
+            const clamped = clampPos(pos.x - interaction.offsetX, pos.y - interaction.offsetY);
+            const snapped = computeSnapPos(player, clamped.x, clamped.y);
+            player.x = snapped.x;
+            player.y = snapped.y;
+            interaction.snapGuide = snapped.guide;
+            renderCanvas();
+          } else if (interaction.type === 'ball') {
+            const clamped = clampPos(pos.x - interaction.offsetX, pos.y - interaction.offsetY);
+            state.ball.x = clamped.x;
+            state.ball.y = clamped.y;
+            renderCanvas();
+          }
+        });
+
+        function finishPointer(e) {
+          if (!interaction.active || e.pointerId !== interaction.pointerId) return;
+          try {
+            canvas.releasePointerCapture(e.pointerId);
+          } catch (err) {
+            // ignore
+          }
+          interaction.active = false;
+          interaction.pointerId = null;
+          interaction.type = null;
+          interaction.targetId = null;
+          interaction.snapGuide = null;
+
+          syncActiveStepFromBoard();
+          renderSteps();
+          updateCursor(getPointerPos(e));
+          renderCanvas();
+        }
+
+        canvas.addEventListener('pointerup', finishPointer);
+        canvas.addEventListener('pointercancel', finishPointer);
+
+        function updateCursor(pos) {
+          if (interaction.active) {
+            canvas.style.cursor = 'grabbing';
+            return;
+          }
+          if (isFreeBallAt(pos.x, pos.y) || findBluePlayerAt(pos.x, pos.y)) {
+            canvas.style.cursor = 'grab';
+          } else {
+            canvas.style.cursor = 'default';
+          }
+        }
+
+        // UI Renderers
+        function activateDeckTab(target) {
+          document.querySelectorAll('.deck-tab').forEach(function (t) {
+            const active = t.dataset.tab === target;
+            t.classList.toggle('active', active);
+            t.setAttribute('aria-selected', String(active));
+          });
+          document.getElementById('panelPlay').classList.toggle('active', target === 'play');
+          document.getElementById('panelCelulas').classList.toggle('active', target === 'celulas');
+          document.getElementById('panelPlaybook').classList.toggle('active', target === 'playbook');
+        }
+
+        function updateHeaderMeta() {
+          const cleanName = (state.name || '').trim() || 'Jugada sin título';
+          headerPlayName.textContent = cleanName;
+          headerModeMeta.textContent =
+            state.mode === 'team' ? 'Equipo completo · Células' : 'Line-Out (' + state.lineCount + ')';
+          headerRivalMeta.textContent = state.showRival ? 'Rival visible' : 'Rival oculto';
+        }
+
+        function renderModeAndToolbar() {
+          document.querySelectorAll('.mode-tab').forEach(function (tab) {
+            const active = tab.dataset.mode === state.mode;
+            tab.classList.toggle('active', active);
+            tab.setAttribute('aria-selected', String(active));
+          });
+
+          const isTeam = state.mode === 'team';
+          lineoutToolbar.classList.toggle('is-hidden', isTeam);
+          teamToolbar.classList.toggle('is-hidden', !isTeam);
+          tabCelulasBtn.classList.toggle('is-hidden', !isTeam);
+
+          const countBtns = lineCountGroup.querySelectorAll('.seg-btn');
+          countBtns.forEach(function (btn) {
+            btn.classList.toggle('active', Number(btn.dataset.count) === state.lineCount);
+          });
+
+          btnToggleRival.textContent = state.showRival ? 'Ocultar rival' : 'Mostrar rival';
+          btnToggleRival.setAttribute('aria-pressed', String(state.showRival));
+
+          btnTeamFilterMode.textContent = state.onlyCelulas ? 'Solo en células' : 'Mostrar todos (15)';
+          btnTeamFilterMode.setAttribute('aria-pressed', String(state.onlyCelulas));
+        }
+
+        function renderCarrierButtons() {
+          carrierButtons.innerHTML = '';
+
+          const freeBtn = document.createElement('button');
+          freeBtn.type = 'button';
+          freeBtn.className = 'carrier-btn label-sans' + (state.ball.mode === 'free' ? ' active' : '');
+          freeBtn.textContent = 'Libre';
+          freeBtn.addEventListener('click', function () {
+            stopPlayback(false);
+            if (state.ball.mode === 'player') {
+              const carrier = state.bluePlayers.find(function (p) {
+                return p.id === state.ball.playerId;
+              });
+              if (carrier) {
+                state.ball.x = Math.min(W - 30, carrier.x + 28);
+                state.ball.y = Math.max(30, carrier.y - 24);
+              }
+            }
+            state.ball.mode = 'free';
+            state.ball.playerId = null;
+            syncActiveStepFromBoard();
+            renderCarrierButtons();
+            renderSteps();
+            renderCanvas();
+          });
+          carrierButtons.appendChild(freeBtn);
+
+          const list = getVisibleBluePlayers(state.bluePlayers);
+          list.forEach(function (p) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const isActive = state.ball.mode === 'player' && state.ball.playerId === p.id;
+            btn.className = 'carrier-btn' + (isActive ? ' active' : '');
+            btn.textContent = '#' + p.num;
+            btn.title = 'Asignar pelota a #' + p.num;
+            btn.addEventListener('click', function () {
+              stopPlayback(false);
+              state.ball.mode = 'player';
+              state.ball.playerId = p.id;
+              syncActiveStepFromBoard();
+              renderCarrierButtons();
+              renderSteps();
+              renderCanvas();
+            });
+            carrierButtons.appendChild(btn);
+          });
+        }
+
+        function updatePlaybackUI() {
+          const total = state.steps.length;
+          const current = total > 0 ? state.activeStepIndex + 1 : 0;
+          stepCounter.textContent = 'Paso ' + current + ' / ' + total;
+          btnPrevStep.disabled = playback.isPlaying || state.activeStepIndex <= 0;
+          btnNextStep.disabled = playback.isPlaying || state.activeStepIndex >= total - 1;
+          btnPlaySequence.disabled = total < 2;
+          btnExportGif.disabled = total < 2;
+          btnPlaySequence.textContent = playback.isPlaying ? '■ Detener' : '▶ Reproducir';
+          btnPlaySequence.classList.toggle('is-playing', playback.isPlaying);
+        }
+
+        function renderSteps() {
+          stepsList.innerHTML = '';
+          stepsCountLabel.textContent =
+            state.steps.length === 1 ? '1 paso' : state.steps.length + ' pasos';
+          updatePlaybackUI();
+
+          if (state.steps.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'empty-state';
+            empty.textContent = 'Tocá «+ Nuevo paso» para empezar la secuencia.';
+            stepsList.appendChild(empty);
+            return;
+          }
+
+          state.steps.forEach(function (step, idx) {
+            const isActive = idx === state.activeStepIndex;
+            const row = document.createElement('div');
+            row.className = 'step-row' + (isActive ? ' is-active' : '');
+            row.addEventListener('click', function (e) {
+              if (e.target.closest('button') || e.target.closest('input')) return;
+              selectStep(idx, false);
+            });
+
+            const numSpan = document.createElement('span');
+            numSpan.className = 'step-index';
+            numSpan.textContent = String(idx + 1);
+
+            const body = document.createElement('div');
+            body.className = 'step-body';
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'step-input';
+            input.value = step.text;
+            input.setAttribute('aria-label', 'Paso ' + (idx + 1));
+            input.addEventListener('focus', function () {
+              if (state.activeStepIndex !== idx) {
+                selectStep(idx, false);
+              }
+            });
+            input.addEventListener('input', function () {
+              step.text = input.value;
+            });
+
+            const sub = document.createElement('span');
+            sub.className = 'step-sub';
+            const carrierText =
+              step.ball && step.ball.mode === 'player' && step.ball.playerId
+                ? 'Pelota en #' + step.ball.playerId
+                : 'Pelota libre';
+            sub.textContent = isActive ? 'Editando en cancha · ' + carrierText : carrierText;
+
+            body.appendChild(input);
+            body.appendChild(sub);
+
+            const actions = document.createElement('div');
+            actions.className = 'step-actions';
+
+            const upBtn = document.createElement('button');
+            upBtn.type = 'button';
+            upBtn.className = 'icon-btn';
+            upBtn.textContent = '↑';
+            upBtn.title = 'Subir paso';
+            upBtn.disabled = idx === 0;
+            upBtn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              if (idx === 0) return;
+              const tmp = state.steps[idx - 1];
+              state.steps[idx - 1] = state.steps[idx];
+              state.steps[idx] = tmp;
+              if (state.activeStepIndex === idx) state.activeStepIndex = idx - 1;
+              else if (state.activeStepIndex === idx - 1) state.activeStepIndex = idx;
+              selectStep(state.activeStepIndex, false);
+            });
+
+            const downBtn = document.createElement('button');
+            downBtn.type = 'button';
+            downBtn.className = 'icon-btn';
+            downBtn.textContent = '↓';
+            downBtn.title = 'Bajar paso';
+            downBtn.disabled = idx === state.steps.length - 1;
+            downBtn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              if (idx === state.steps.length - 1) return;
+              const tmp = state.steps[idx + 1];
+              state.steps[idx + 1] = state.steps[idx];
+              state.steps[idx] = tmp;
+              if (state.activeStepIndex === idx) state.activeStepIndex = idx + 1;
+              else if (state.activeStepIndex === idx + 1) state.activeStepIndex = idx;
+              selectStep(state.activeStepIndex, false);
+            });
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'icon-btn del';
+            delBtn.textContent = '×';
+            delBtn.title = 'Eliminar paso';
+            delBtn.disabled = state.steps.length <= 1;
+            delBtn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              if (state.steps.length <= 1) return;
+              state.steps.splice(idx, 1);
+              const nextIdx = Math.min(state.activeStepIndex, state.steps.length - 1);
+              selectStep(nextIdx, false);
+            });
+
+            actions.appendChild(upBtn);
+            actions.appendChild(downBtn);
+            actions.appendChild(delBtn);
+
+            row.appendChild(numSpan);
+            row.appendChild(body);
+            row.appendChild(actions);
+            stepsList.appendChild(row);
+          });
+        }
+
+        function renderCelulas() {
+          celulasList.innerHTML = '';
+          if (state.celulas.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'empty-state';
+            empty.textContent = 'No hay células configuradas. Creá una célula para agrupar jugadores.';
+            celulasList.appendChild(empty);
+            return;
+          }
+
+          state.celulas.forEach(function (cel, idx) {
+            const card = document.createElement('div');
+            card.className = 'celula-card';
+
+            const header = document.createElement('div');
+            header.className = 'celula-header';
+
+            const swatch = document.createElement('span');
+            swatch.className = 'celula-swatch';
+            swatch.style.backgroundColor = cel.color;
+
+            const nameInput = document.createElement('input');
+            nameInput.type = 'text';
+            nameInput.className = 'celula-name-input';
+            nameInput.value = cel.name;
+            nameInput.setAttribute('aria-label', 'Nombre de célula');
+            nameInput.addEventListener('input', function () {
+              cel.name = nameInput.value;
+            });
+
+            const visBtn = document.createElement('button');
+            visBtn.type = 'button';
+            visBtn.className = 'btn btn-ghost btn-sm';
+            visBtn.textContent = cel.visible === false ? 'Mostrar' : 'Ocultar';
+            visBtn.addEventListener('click', function () {
+              cel.visible = cel.visible === false ? true : false;
+              renderCelulas();
+              renderCarrierButtons();
+              renderCanvas();
+            });
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'icon-btn del';
+            delBtn.textContent = '×';
+            delBtn.title = 'Eliminar célula';
+            delBtn.addEventListener('click', function () {
+              state.celulas.splice(idx, 1);
+              renderCelulas();
+              renderCarrierButtons();
+              renderCanvas();
+            });
+
+            header.appendChild(swatch);
+            header.appendChild(nameInput);
+            header.appendChild(visBtn);
+            header.appendChild(delBtn);
+
+            const controls = document.createElement('div');
+            controls.className = 'celula-controls';
+
+            const palette = document.createElement('div');
+            palette.className = 'color-palette';
+            CELULA_COLORS.forEach(function (c) {
+              const dot = document.createElement('button');
+              dot.type = 'button';
+              dot.className = 'color-dot' + (cel.color === c.hex ? ' active' : '');
+              dot.style.backgroundColor = c.hex;
+              dot.title = c.name;
+              dot.addEventListener('click', function () {
+                cel.color = c.hex;
+                renderCelulas();
+                renderCanvas();
+              });
+              palette.appendChild(dot);
+            });
+
+            const groupBtn = document.createElement('button');
+            groupBtn.type = 'button';
+            groupBtn.className = 'btn btn-secondary btn-sm';
+            groupBtn.textContent = 'Agrupar pod';
+            groupBtn.title = 'Acomodar a los integrantes de esta célula en forma de pod en la cancha';
+            groupBtn.addEventListener('click', function () {
+              groupCelulaOnPitch(cel);
+            });
+
+            controls.appendChild(palette);
+            controls.appendChild(groupBtn);
+
+            const grid = document.createElement('div');
+            grid.className = 'jersey-grid';
+            for (let n = 1; n <= 15; n++) {
+              const idStr = String(n);
+              const inHere = cel.playerIds.indexOf(idStr) !== -1;
+              const owner = getPlayerCelula(idStr);
+              const inOther = owner && owner.id !== cel.id;
+
+              const chip = document.createElement('button');
+              chip.type = 'button';
+              chip.className =
+                'jersey-chip' +
+                (inHere ? ' assigned-here' : '') +
+                (inOther ? ' assigned-other' : '');
+              chip.textContent = '#' + idStr;
+              if (inHere) {
+                chip.style.backgroundColor = cel.color;
+              } else if (inOther) {
+                chip.title = 'Actualmente en: ' + owner.name + ' (clic para mover aquí)';
+              }
+
+              chip.addEventListener('click', function () {
+                if (inHere) {
+                  cel.playerIds = cel.playerIds.filter(function (pid) {
+                    return pid !== idStr;
+                  });
+                } else {
+                  state.celulas.forEach(function (otherCel) {
+                    otherCel.playerIds = otherCel.playerIds.filter(function (pid) {
+                      return pid !== idStr;
+                    });
+                  });
+                  cel.playerIds.push(idStr);
+                }
+                renderCelulas();
+                renderCarrierButtons();
+                renderCanvas();
+              });
+
+              grid.appendChild(chip);
+            }
+
+            card.appendChild(header);
+            card.appendChild(controls);
+            card.appendChild(grid);
+            celulasList.appendChild(card);
+          });
+        }
+
+        function groupCelulaOnPitch(cel) {
+          const members = state.bluePlayers.filter(function (p) {
+            return cel.playerIds.indexOf(p.id) !== -1;
+          });
+          if (members.length === 0) {
+            showToast('Asigná al menos 1 jugador a la célula primero');
+            return;
+          }
+          // Compute centroid and arrange cleanly in a compact rugby pod
+          let cx = 0;
+          let cy = 0;
+          members.forEach(function (m) {
+            cx += m.x;
+            cy += m.y;
+          });
+          cx = Math.max(120, Math.min(W - 120, cx / members.length));
+          cy = Math.max(110, Math.min(H - 90, cy / members.length));
+
+          if (members.length === 1) {
+            members[0].x = Math.round(cx);
+            members[0].y = Math.round(cy);
+          } else if (members.length <= 3) {
+            // Triangle / pod shape (1 point + supports)
+            members[0].x = Math.round(cx);
+            members[0].y = Math.round(cy - 18);
+            const span = (members.length - 1) * 56;
+            for (let i = 1; i < members.length; i++) {
+              members[i].x = Math.round(cx - span / 2 + (i - 1) * 56);
+              members[i].y = Math.round(cy + 16);
+            }
+          } else {
+            // Compact attacking line
+            const spacing = Math.min(54, 240 / (members.length - 1));
+            const startX = cx - ((members.length - 1) * spacing) / 2;
+            members.forEach(function (m, i) {
+              m.x = Math.round(Math.max(85, Math.min(W - 85, startX + i * spacing)));
+              m.y = Math.round(cy + (i % 2 === 0 ? 0 : 18));
+            });
+          }
+
+          syncActiveStepFromBoard();
+          renderSteps();
+          renderCanvas();
+          showToast('Célula «' + cel.name + '» agrupada en la cancha');
+        }
+
+        function renderPlaybookList() {
+          const plays = loadPlaybookFromStorage();
+          tabPlaybookBtn.textContent = 'Playbook (' + plays.length + ')';
+          playbookMetaCount.textContent =
+            plays.length === 1 ? '1 guardada' : plays.length + ' guardadas';
+
+          playbookList.innerHTML = '';
+
+          if (plays.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'empty-state';
+            empty.textContent = 'No hay jugadas guardadas. Guardá la jugada actual o importá un archivo JSON.';
+            playbookList.appendChild(empty);
+            return;
+          }
+
+          plays.forEach(function (play) {
+            const card = document.createElement('div');
+            card.className = 'play-item' + (state.activePlayId === play.id ? ' is-active' : '');
+
+            const title = document.createElement('div');
+            title.className = 'play-item-title';
+            title.textContent = play.name || 'Jugada sin título';
+
+            const meta = document.createElement('div');
+            meta.className = 'play-item-meta';
+            const stepCount = Array.isArray(play.steps) ? play.steps.length : 0;
+            const modeLabel = play.mode === 'team' ? 'Equipo · Células' : 'Hilera ' + (play.lineCount || 5);
+            const dateStr = play.updatedAt
+              ? new Date(play.updatedAt).toLocaleDateString('es-AR', {
+                  day: '2-digit',
+                  month: 'short'
+                })
+              : '';
+            meta.textContent =
+              modeLabel +
+              ' · ' +
+              stepCount +
+              (stepCount === 1 ? ' paso' : ' pasos') +
+              (dateStr ? ' · ' + dateStr : '');
+
+            const actions = document.createElement('div');
+            actions.className = 'play-item-actions';
+
+            const loadBtn = document.createElement('button');
+            loadBtn.type = 'button';
+            loadBtn.className = 'btn btn-secondary btn-sm';
+            loadBtn.textContent = state.activePlayId === play.id ? 'Recargar' : 'Cargar';
+            loadBtn.addEventListener('click', function () {
+              pendingDeleteId = null;
+              loadPlayIntoBoard(play);
+              showToast('Jugada cargada: ' + (play.name || 'Sin título'));
+            });
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            const isConfirming = pendingDeleteId === play.id;
+            delBtn.className = isConfirming ? 'btn btn-danger-ghost btn-sm' : 'btn btn-ghost btn-sm';
+            delBtn.textContent = isConfirming ? 'Confirmar borrado' : 'Borrar';
+            delBtn.addEventListener('click', function () {
+              if (pendingDeleteId !== play.id) {
+                pendingDeleteId = play.id;
+                renderPlaybookList();
+                return;
+              }
+              const updated = loadPlaybookFromStorage().filter(function (p) {
+                return p.id !== play.id;
+              });
+              savePlaybookToStorage(updated);
+              if (state.activePlayId === play.id) {
+                state.activePlayId = null;
+              }
+              pendingDeleteId = null;
+              renderPlaybookList();
+              showToast('Jugada eliminada del Playbook');
+            });
+
+            actions.appendChild(loadBtn);
+            actions.appendChild(delBtn);
+
+            if (isConfirming) {
+              const cancelBtn = document.createElement('button');
+              cancelBtn.type = 'button';
+              cancelBtn.className = 'btn btn-ghost btn-sm';
+              cancelBtn.textContent = 'Cancelar';
+              cancelBtn.addEventListener('click', function () {
+                pendingDeleteId = null;
+                renderPlaybookList();
+              });
+              actions.appendChild(cancelBtn);
+            }
+
+            card.appendChild(title);
+            card.appendChild(meta);
+            card.appendChild(actions);
+            playbookList.appendChild(card);
+          });
+        }
+
+        function updateUI() {
+          playNameInput.value = state.name;
+          playNotesInput.value = state.notes;
+          updateHeaderMeta();
+          renderModeAndToolbar();
+          renderCarrierButtons();
+          renderSteps();
+          if (state.mode === 'team') {
+            renderCelulas();
+          }
+          renderPlaybookList();
+        }
+
+        function loadPlayIntoBoard(play) {
+          stopPlayback(true);
+          state.mode = play.mode === 'team' ? 'team' : 'lineout';
+          state.activePlayId = play.id || null;
+          state.name = play.name || 'Jugada cargada';
+          state.notes = play.notes || '';
+          state.lineCount = Math.min(7, Math.max(3, Number(play.lineCount) || 5));
+          state.showRival = play.showRival !== false;
+          state.onlyCelulas = Boolean(play.onlyCelulas);
+
+          if (state.mode === 'team') {
+            state.celulas = Array.isArray(play.celulas) && play.celulas.length > 0 ? clone(play.celulas) : buildDefaultCelulas();
+            state.redPlayers = buildTeamRedDefense();
+          } else {
+            state.redPlayers = buildRedFormation(state.lineCount);
+          }
+
+          const fallbackPlayers =
+            Array.isArray(play.bluePlayers) && play.bluePlayers.length > 0
+              ? clone(play.bluePlayers)
+              : state.mode === 'team'
+                ? buildTeamXVFormation()
+                : buildBlueFormation(state.lineCount);
+
+          const fallbackBall =
+            play.ball && typeof play.ball === 'object'
+              ? clone(play.ball)
+              : state.mode === 'team'
+                ? { mode: 'player', playerId: '9', x: 380, y: 415 }
+                : { mode: 'player', playerId: '2', x: 60, y: LINE_OF_TOUCH_Y };
+
+          if (Array.isArray(play.steps) && play.steps.length > 0) {
+            state.steps = play.steps.map(function (s) {
+              return {
+                id: s.id || uid(),
+                text: String(s.text || ''),
+                bluePlayers:
+                  Array.isArray(s.bluePlayers) && s.bluePlayers.length > 0
+                    ? clone(s.bluePlayers)
+                    : clone(fallbackPlayers),
+                ball: s.ball && typeof s.ball === 'object' ? clone(s.ball) : clone(fallbackBall)
+              };
+            });
+          } else {
+            state.steps = [
+              {
+                id: uid(),
+                text: 'Formación inicial',
+                bluePlayers: fallbackPlayers,
+                ball: fallbackBall
+              }
+            ];
+          }
+
+          state.activeStepIndex = 0;
+          state.bluePlayers = clone(state.steps[0].bluePlayers);
+          state.ball = clone(state.steps[0].ball);
+
+          if (state.mode === 'lineout') {
+            const activeDeckTab = document.querySelector('.deck-tab.active');
+            if (activeDeckTab && activeDeckTab.dataset.tab === 'celulas') {
+              activateDeckTab('play');
+            }
+          }
+
+          updateUI();
+          renderCanvas();
+        }
+
+        function serializeCurrentPlay(forceNewId) {
+          syncActiveStepFromBoard();
+          const id = forceNewId || !state.activePlayId ? uid() : state.activePlayId;
+          return {
+            id: id,
+            mode: state.mode,
+            name: (state.name || '').trim() || (state.mode === 'team' ? 'Jugada Equipo XV' : 'Jugada Line-Out ' + state.lineCount),
+            notes: state.notes || '',
+            lineCount: state.lineCount,
+            showRival: state.showRival,
+            onlyCelulas: state.onlyCelulas,
+            celulas: state.mode === 'team' ? clone(state.celulas) : [],
+            bluePlayers: clone(state.bluePlayers),
+            ball: clone(state.ball),
+            steps: clone(state.steps),
+            updatedAt: new Date().toISOString()
+          };
+        }
+
+        function saveCurrentPlay(forceNew) {
+          const plays = loadPlaybookFromStorage();
+          const entry = serializeCurrentPlay(forceNew);
+          const idx = plays.findIndex(function (p) {
+            return p.id === entry.id;
+          });
+
+          if (idx >= 0 && !forceNew) {
+            plays[idx] = entry;
+          } else {
+            plays.unshift(entry);
+          }
+
+          state.activePlayId = entry.id;
+          state.name = entry.name;
+          savePlaybookToStorage(plays);
+          updateUI();
+          showToast(forceNew ? 'Guardada como nueva jugada' : 'Jugada guardada en Playbook');
+        }
+
+        // Event Listeners
+        document.querySelectorAll('.mode-tab').forEach(function (tab) {
+          tab.addEventListener('click', function () {
+            switchBoardMode(tab.dataset.mode, false);
+          });
+        });
+
+        lineCountGroup.addEventListener('click', function (e) {
+          const btn = e.target.closest('.seg-btn');
+          if (!btn || !btn.dataset.count) return;
+          const count = Number(btn.dataset.count);
+          applyFormation(count, false);
+          showToast('Formación ajustada a ' + count + ' jugadores en hilera');
+        });
+
+        btnDistributeEven.addEventListener('click', distributeLineOutEvenly);
+
+        btnResetFormation.addEventListener('click', function () {
+          applyFormation(state.lineCount, false);
+          showToast('Formación base acomodada');
+        });
+
+        btnTeamFilterMode.addEventListener('click', function () {
+          state.onlyCelulas = !state.onlyCelulas;
+          renderModeAndToolbar();
+          renderCarrierButtons();
+          renderCanvas();
+        });
+
+        btnTeamResetXV.addEventListener('click', function () {
+          stopPlayback(true);
+          state.bluePlayers = buildTeamXVFormation();
+          state.redPlayers = buildTeamRedDefense();
+          syncActiveStepFromBoard();
+          renderSteps();
+          renderCanvas();
+          showToast('Formación base XV acomodada');
+        });
+
+        btnToggleRival.addEventListener('click', function () {
+          state.showRival = !state.showRival;
+          updateHeaderMeta();
+          renderModeAndToolbar();
+          renderCanvas();
+        });
+
+        btnAddCelula.addEventListener('click', function () {
+          const colorObj = CELULA_COLORS[state.celulas.length % CELULA_COLORS.length];
+          state.celulas.push({
+            id: uid(),
+            name: 'Célula ' + (state.celulas.length + 1),
+            color: colorObj.hex,
+            visible: true,
+            playerIds: []
+          });
+          renderCelulas();
+        });
+
+        playNameInput.addEventListener('input', function () {
+          state.name = playNameInput.value;
+          updateHeaderMeta();
+        });
+
+        playNotesInput.addEventListener('input', function () {
+          state.notes = playNotesInput.value;
+        });
+
+        function addNewStepFromCurrent(text) {
+          stopPlayback(true);
+          syncActiveStepFromBoard();
+          const stepNumber = state.steps.length + 1;
+          const label = (text || '').trim() || 'Movimiento paso ' + stepNumber;
+          const newStep = createStepSnapshot(label);
+          state.steps.push(newStep);
+          newStepInput.value = '';
+          selectStep(state.steps.length - 1, false);
+          showToast('Paso ' + stepNumber + ' creado: mové las fichas en la cancha');
+        }
+
+        btnAddStep.addEventListener('click', function () {
+          addNewStepFromCurrent(newStepInput.value);
+        });
+
+        newStepInput.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            addNewStepFromCurrent(newStepInput.value);
+          }
+        });
+
+        btnInsertCarrierStep.addEventListener('click', function () {
+          let carrierLabel = 'Pelota libre en cancha';
+          if (state.ball.mode === 'player' && state.ball.playerId) {
+            carrierLabel = 'Pelota en #' + state.ball.playerId;
+          }
+          const existing = newStepInput.value.trim();
+          addNewStepFromCurrent(existing ? existing + ' (' + carrierLabel + ')' : carrierLabel);
+        });
+
+        btnPrevStep.addEventListener('click', function () {
+          if (state.activeStepIndex > 0) {
+            selectStep(state.activeStepIndex - 1, false);
+          }
+        });
+
+        btnNextStep.addEventListener('click', function () {
+          if (state.activeStepIndex < state.steps.length - 1) {
+            selectStep(state.activeStepIndex + 1, false);
+          }
+        });
+
+        btnPlaySequence.addEventListener('click', startPlayback);
+        btnExportGif.addEventListener('click', exportSequenceAsGif);
+
+        document.querySelectorAll('.deck-tab').forEach(function (tab) {
+          tab.addEventListener('click', function () {
+            activateDeckTab(tab.dataset.tab);
+          });
+        });
+
+        btnSavePlay.addEventListener('click', function () {
+          saveCurrentPlay(false);
+        });
+
+        btnSaveAsNew.addEventListener('click', function () {
+          saveCurrentPlay(true);
+        });
+
+        btnNewPlay.addEventListener('click', function () {
+          switchBoardMode(state.mode, false);
+          showToast('Pizarra lista para una nueva jugada');
+        });
+
+        btnExportJson.addEventListener('click', function () {
+          const plays = loadPlaybookFromStorage();
+          const payload = {
+            app: 'Pizarra Rugby Line-Out y Células',
+            version: 3,
+            exportedAt: new Date().toISOString(),
+            plays: plays
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'playbook-rugby.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Playbook exportado en JSON');
+        });
+
+        btnImportJson.addEventListener('click', function () {
+          importJsonInput.value = '';
+          importJsonInput.click();
+        });
+
+        importJsonInput.addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function (evt) {
+            try {
+              const raw = JSON.parse(String(evt.target.result || ''));
+              const incoming = Array.isArray(raw) ? raw : Array.isArray(raw.plays) ? raw.plays : null;
+              if (!incoming) {
+                showToast('El archivo JSON no contiene jugadas válidas');
+                return;
+              }
+              const current = loadPlaybookFromStorage();
+              const existingIds = new Set(
+                current.map(function (p) {
+                  return p.id;
+                })
+              );
+
+              let added = 0;
+              incoming.forEach(function (item) {
+                if (!item || typeof item !== 'object') return;
+                const clean = clone(item);
+                if (!clean.id || existingIds.has(clean.id)) {
+                  clean.id = uid();
+                }
+                existingIds.add(clean.id);
+                clean.name = String(clean.name || 'Jugada importada');
+                clean.lineCount = Math.min(7, Math.max(3, Number(clean.lineCount) || 5));
+                current.unshift(clean);
+                added++;
+              });
+
+              if (added === 0) {
+                showToast('No se encontraron jugadas importables');
+                return;
+              }
+              savePlaybookToStorage(current);
+              renderPlaybookList();
+              loadPlayIntoBoard(current[0]);
+              showToast(added + (added === 1 ? ' jugada importada' : ' jugadas importadas'));
+            } catch (err) {
+              showToast('Error al leer el archivo JSON');
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        // Clean PNG Export
+        btnExportPng.addEventListener('click', function () {
+          stopPlayback(true);
+          const scale = 1.6;
+          const headerH = 84;
+          const pitchW = Math.round(W * scale);
+          const pitchH = Math.round(H * scale);
+
+          const out = document.createElement('canvas');
+          out.width = pitchW;
+          out.height = headerH + pitchH;
+          const octx = out.getContext('2d');
+
+          octx.fillStyle = '#0F172A';
+          octx.fillRect(0, 0, out.width, headerH);
+
+          octx.fillStyle = '#F8FAFC';
+          octx.font = '700 30px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+          octx.textAlign = 'left';
+          octx.textBaseline = 'middle';
+          const titleText = (state.name || '').trim() || 'Jugada de Rugby';
+          const stepSuffix =
+            state.steps.length > 1
+              ? ' — Paso ' + (state.activeStepIndex + 1) + '/' + state.steps.length
+              : '';
+          octx.fillText(titleText + stepSuffix, 36, headerH / 2);
+
+          octx.fillStyle = '#94A3B8';
+          octx.font = '600 18px "Plus Jakarta Sans", sans-serif';
+          octx.textAlign = 'right';
+          const modeLabel =
+            state.mode === 'team' ? 'Equipo · Células' : 'Hilera de ' + state.lineCount + ' jugadores';
+          const metaText = modeLabel + ' · ' + (state.showRival ? 'Con rival' : 'Sin rival');
+          octx.fillText(metaText, out.width - 36, headerH / 2);
+
+          drawPitchScene(octx, {
+            exportMode: true,
+            offsetY: headerH,
+            scale: scale
+          });
+
+          const slug = titleText
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '') || 'jugada-rugby';
+
+          const link = document.createElement('a');
+          link.download = slug + '.png';
+          link.href = out.toDataURL('image/png');
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showToast('Imagen PNG limpia descargada');
+        });
+
+        window.addEventListener('resize', renderCanvas);
+
+        // Initial Boot
+        const initialPlays = loadPlaybookFromStorage();
+        if (initialPlays.length > 0) {
+          loadPlayIntoBoard(initialPlays[0]);
+        } else {
+          applyFormation(5, true);
+        }
+      })();
+    </script>
+  </body>
+</html>

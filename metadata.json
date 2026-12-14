@@ -1,0 +1,6 @@
+{
+  "name": "Pizarra Táctica de Rugby · Line-Out",
+  "description": "Pizarra táctica interactiva de Rugby para diseñar, secuenciar y exportar jugadas de Line-Out con formación ajustable, trazos tácticos, portador de pelota y playbook en JSON/PNG.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
