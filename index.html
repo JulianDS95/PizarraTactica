@@ -1793,6 +1793,16 @@
         color: #bae6fd;
       }
 
+      .cloud-auth-error {
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        border: 1px solid rgba(239, 68, 68, 0.45);
+        background-color: rgba(239, 68, 68, 0.12);
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: #fecaca;
+      }
+
       .live-collab-badge {
         display: inline-flex;
         align-items: center;
@@ -2358,6 +2368,17 @@
             <button id="btnGoogleSignIn" type="button" class="btn btn-primary">
               Iniciar sesión con Google
             </button>
+            <div id="cloudAuthErrorBox" class="cloud-auth-error is-hidden"></div>
+            <a
+              id="btnOpenNewTabForAuth"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-secondary btn-sm is-hidden"
+              style="text-decoration:none;justify-content:center;"
+            >
+              Abrir en nueva pestaña para iniciar sesión
+            </a>
           </div>
 
           <div id="cloudSignedInBox" class="is-hidden" style="display:flex;flex-direction:column;gap:12px;">
@@ -2607,6 +2628,8 @@
         const btnCloseCloudModal = document.getElementById('btnCloseCloudModal');
         const cloudSignedOutBox = document.getElementById('cloudSignedOutBox');
         const cloudPendingInviteBanner = document.getElementById('cloudPendingInviteBanner');
+        const cloudAuthErrorBox = document.getElementById('cloudAuthErrorBox');
+        const btnOpenNewTabForAuth = document.getElementById('btnOpenNewTabForAuth');
         const cloudSignedInBox = document.getElementById('cloudSignedInBox');
         const btnGoogleSignIn = document.getElementById('btnGoogleSignIn');
         const btnGoogleSignOut = document.getElementById('btnGoogleSignOut');
@@ -2776,8 +2799,10 @@
 
         // Cloud Sync Runtime State (populated by Firebase module bridge)
         let cloudSession = {
+          configChecked: false,
           available: false,
           authReady: false,
+          authError: '',
           user: null,
           profile: null,
           activeClubId: '',
@@ -8765,6 +8790,17 @@
           updateCollabUI();
         }
 
+        let isSigningIn = false;
+        let authUiError = null;
+
+        function isRunningInIframe() {
+          try {
+            return window.self !== window.top;
+          } catch (err) {
+            return true;
+          }
+        }
+
         function renderCloudModal() {
           if (!cloudModal) return;
           const user = cloudSession.user;
@@ -8782,12 +8818,45 @@
                 cloudPendingInviteBanner.classList.add('is-hidden');
               }
             }
-            btnGoogleSignIn.disabled = !cloudSession.available;
-            btnGoogleSignIn.textContent = cloudSession.available
-              ? 'Iniciar sesión con Google'
-              : 'Sincronización no disponible en modo local (archivo)';
+
+            if (!cloudSession.configChecked) {
+              btnGoogleSignIn.disabled = true;
+              btnGoogleSignIn.textContent = 'Conectando con Firebase...';
+            } else if (!cloudSession.available) {
+              btnGoogleSignIn.disabled = true;
+              btnGoogleSignIn.textContent = 'Sincronización no disponible en modo local (archivo)';
+            } else if (isSigningIn) {
+              btnGoogleSignIn.disabled = true;
+              btnGoogleSignIn.textContent = 'Abriendo Google...';
+            } else {
+              btnGoogleSignIn.disabled = false;
+              btnGoogleSignIn.textContent = 'Iniciar sesión con Google';
+            }
+
+            const activeErr = authUiError || (cloudSession.authError ? { message: cloudSession.authError, showNewTab: false } : null);
+            if (cloudAuthErrorBox) {
+              if (activeErr && activeErr.message) {
+                cloudAuthErrorBox.classList.remove('is-hidden');
+                cloudAuthErrorBox.textContent = activeErr.message;
+              } else {
+                cloudAuthErrorBox.classList.add('is-hidden');
+                cloudAuthErrorBox.textContent = '';
+              }
+            }
+            if (btnOpenNewTabForAuth) {
+              if (activeErr && activeErr.showNewTab) {
+                btnOpenNewTabForAuth.href = window.location.href;
+                btnOpenNewTabForAuth.classList.remove('is-hidden');
+              } else {
+                btnOpenNewTabForAuth.classList.add('is-hidden');
+              }
+            }
             return;
           }
+
+          authUiError = null;
+          if (cloudAuthErrorBox) cloudAuthErrorBox.classList.add('is-hidden');
+          if (btnOpenNewTabForAuth) btnOpenNewTabForAuth.classList.add('is-hidden');
 
           cloudSignedOutBox.classList.add('is-hidden');
           cloudSignedInBox.classList.remove('is-hidden');
@@ -9142,14 +9211,91 @@
 
         btnGoogleSignIn.addEventListener('click', function () {
           if (!window.PizarraCloud) {
-            showToast('La sincronización requiere Firebase configurado');
+            showToast('Todavía se está cargando Firebase, probá en un segundo');
             return;
           }
-          window.PizarraCloud.signIn().catch(function (err) {
-            if (err && err.code !== 'auth/popup-closed-by-user') {
+          if (isSigningIn) return;
+          isSigningIn = true;
+          authUiError = null;
+          const startedAt = Date.now();
+          renderCloudModal();
+
+          window.PizarraCloud
+            .signIn()
+            .then(function () {
+              authUiError = null;
+            })
+            .catch(function (err) {
+              const code = (err && err.code) || '';
+              const inIframe = isRunningInIframe();
+              const elapsed = Date.now() - startedAt;
+
+              if (code === 'auth/cancelled-popup-request') {
+                showToast('Ya hay una ventana de Google abierta');
+                return;
+              }
+              if (code === 'auth/popup-closed-by-user') {
+                if (elapsed < 1200) {
+                  authUiError = {
+                    message:
+                      'El navegador cerró o bloqueó la ventana de Google automáticamente' +
+                      (inIframe
+                        ? ' dentro del visor embebido. Abrí la app en una pestaña nueva para iniciar sesión.'
+                        : '. Permití las ventanas emergentes (popups) y cookies de Google para este sitio e intentá de nuevo.'),
+                    showNewTab: inIframe
+                  };
+                  showToast('Ventana de Google bloqueada por el navegador');
+                } else {
+                  showToast('Inicio de sesión cancelado');
+                }
+                return;
+              }
+              if (code === 'auth/unauthorized-domain') {
+                const host = window.location.hostname || window.location.origin;
+                authUiError = {
+                  message:
+                    'El dominio "' +
+                    host +
+                    '" no está autorizado en Firebase Authentication. Agregalo en Firebase Console → Authentication → Settings → Authorized domains.',
+                  showNewTab: false
+                };
+                showToast('Dominio no autorizado en Firebase Auth');
+                return;
+              }
+              if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+                authUiError = {
+                  message: inIframe
+                    ? 'El navegador bloqueó el popup de Google dentro del marco embebido. Abrí la pizarra en una pestaña nueva para continuar.'
+                    : 'El navegador bloqueó la ventana emergente de Google. Habilitá los popups para este sitio y volvé a intentar.',
+                  showNewTab: inIframe
+                };
+                showToast('Popup bloqueado por el navegador');
+                return;
+              }
+              if (code === 'auth/network-request-failed') {
+                authUiError = {
+                  message: 'Error de conexión con Google. Revisá tu internet o bloqueadores de contenido y volvé a intentar.',
+                  showNewTab: false
+                };
+                showToast('Error de red al conectar con Google');
+                return;
+              }
+
+              const detail = code || (err && err.message) || 'error desconocido';
+              authUiError = {
+                message:
+                  'No se pudo iniciar sesión con Google (' +
+                  detail +
+                  ').' +
+                  (inIframe ? ' Podés probar abriendo la aplicación en una pestaña nueva.' : ''),
+                showNewTab: inIframe
+              };
               showToast('No se pudo iniciar sesión con Google');
-            }
-          });
+            })
+            .finally(function () {
+              isSigningIn = false;
+              renderCloudModal();
+            });
         });
 
         btnGoogleSignOut.addEventListener('click', function () {
@@ -9441,8 +9587,16 @@
       import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
       import {
         getAuth,
+        initializeAuth,
+        indexedDBLocalPersistence,
+        browserLocalPersistence,
+        browserSessionPersistence,
+        inMemoryPersistence,
+        browserPopupRedirectResolver,
         GoogleAuthProvider,
         signInWithPopup,
+        signInWithRedirect,
+        getRedirectResult,
         signOut,
         onAuthStateChanged
       } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
@@ -9477,8 +9631,10 @@
       let db = null;
 
       let stateBridge = {
+        configChecked: false,
         available: false,
         authReady: false,
+        authError: '',
         user: null,
         profile: null,
         activeClubId: '',
@@ -9501,8 +9657,10 @@
       function emitToUI() {
         if (window.__PizarraCloudHook && typeof window.__PizarraCloudHook.onCloudSnapshot === 'function') {
           window.__PizarraCloudHook.onCloudSnapshot({
+            configChecked: stateBridge.configChecked,
             available: stateBridge.available,
             authReady: stateBridge.authReady,
+            authError: stateBridge.authError,
             user: stateBridge.user,
             profile: stateBridge.profile,
             activeClubId: stateBridge.activeClubId,
@@ -9886,9 +10044,9 @@
           const localLogoStr = String(localBrand.clubLogo || '');
           const payload = {
             uid: user.uid,
-            displayName: String(user.displayName || 'Entrenador').slice(0, 100),
-            clubName: String(localBrand.clubName || '').slice(0, 100),
-            clubLogo: localLogoStr.length <= 65000 ? localLogoStr : '',
+            displayName: String(user.displayName || 'Entrenador').slice(0, 80),
+            clubName: String(localBrand.clubName || '').slice(0, 80),
+            clubLogo: localLogoStr.length <= 60000 ? localLogoStr : '',
             activeClubId: '',
             joinedClubIds: [],
             createdAt: serverTimestamp(),
@@ -9904,18 +10062,21 @@
 
       async function bootFirebaseBridge() {
         let cfg = null;
-        try {
-          const resp = await fetch('./firebase-applet-config.json', { cache: 'no-store' });
-          if (!resp.ok) throw new Error('Config not found');
-          cfg = await resp.json();
-        } catch (err) {
-          stateBridge.available = false;
-          stateBridge.authReady = true;
-          emitToUI();
-          return;
+        const configUrls = ['./firebase-applet-config.json', '/firebase-applet-config.json'];
+        for (const cfgUrl of configUrls) {
+          try {
+            const resp = await fetch(cfgUrl, { cache: 'no-store' });
+            if (resp.ok) {
+              cfg = await resp.json();
+              if (cfg && cfg.apiKey) break;
+            }
+          } catch (err) {
+            // try next path
+          }
         }
 
         if (!cfg || !cfg.apiKey || !cfg.projectId || !cfg.firestoreDatabaseId) {
+          stateBridge.configChecked = true;
           stateBridge.available = false;
           stateBridge.authReady = true;
           emitToUI();
@@ -9924,16 +10085,40 @@
 
         try {
           app = initializeApp(cfg);
-          auth = getAuth(app);
+          try {
+            auth = initializeAuth(app, {
+              persistence: [
+                indexedDBLocalPersistence,
+                browserLocalPersistence,
+                browserSessionPersistence,
+                inMemoryPersistence
+              ],
+              popupRedirectResolver: browserPopupRedirectResolver
+            });
+          } catch (authInitErr) {
+            auth = getAuth(app);
+          }
           db = getFirestore(app, cfg.firestoreDatabaseId);
+          stateBridge.configChecked = true;
           stateBridge.available = true;
         } catch (err) {
           console.error('Firebase init error:', err);
+          stateBridge.configChecked = true;
           stateBridge.available = false;
           stateBridge.authReady = true;
+          stateBridge.authError = 'No se pudo inicializar Firebase (' + (err && err.message ? err.message : 'configuración') + ')';
           emitToUI();
           return;
         }
+
+        // Surface redirect sign-in errors cleanly when redirect fallback was used outside iframes
+        getRedirectResult(auth).catch((err) => {
+          if (err && err.code && err.code !== 'auth/no-auth-event') {
+            console.error('Redirect auth error:', err);
+            stateBridge.authError = 'Error al completar el inicio de sesión con Google (' + err.code + ').';
+            emitToUI();
+          }
+        });
 
         // Validate connection to Firestore on boot
         (async function testConnection() {
@@ -9970,8 +10155,17 @@
             email: user.email || ''
           };
           stateBridge.authReady = true;
+          stateBridge.authError = '';
+          emitToUI();
 
-          await ensureUserProfile(user);
+          try {
+            await ensureUserProfile(user);
+          } catch (err) {
+            console.error('ensureUserProfile error:', err);
+            stateBridge.authError = 'Sesión iniciada, pero no se pudo acceder al perfil en Firestore.';
+            emitToUI();
+            return;
+          }
 
           const profilePath = `users/${user.uid}`;
           let currentWorkspaceKey = null;
@@ -9999,7 +10193,27 @@
           signIn: async () => {
             const provider = new GoogleAuthProvider();
             provider.setCustomParameters({ prompt: 'select_account' });
-            return signInWithPopup(auth, provider);
+            let inIframe = false;
+            try {
+              inIframe = window.self !== window.top;
+            } catch (err) {
+              inIframe = true;
+            }
+            try {
+              return await signInWithPopup(auth, provider);
+            } catch (err) {
+              const code = err && err.code;
+              if (
+                !inIframe &&
+                (code === 'auth/popup-blocked' ||
+                  code === 'auth/operation-not-supported-in-this-environment' ||
+                  code === 'auth/web-storage-unsupported')
+              ) {
+                await signInWithRedirect(auth, provider);
+                return null;
+              }
+              throw err;
+            }
           },
           signOut: async () => {
             if (auth && auth.currentUser && stateBridge.activeClubId) {
