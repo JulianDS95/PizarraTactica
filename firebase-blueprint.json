@@ -1,0 +1,288 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user workspace settings and club references for tactical board sync.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "clubName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "clubLogo": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 65000
+        },
+        "activeClubId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "joinedClubIds": {
+          "type": "array",
+          "description": "Up to 10 club IDs the user belongs to."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "clubName", "clubLogo", "activeClubId", "joinedClubIds", "createdAt", "updatedAt"]
+    },
+    "PlayDocument": {
+      "title": "PlayDocument",
+      "description": "A rugby tactical play with steps, player coordinates, rival positions, and celulas.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["lineout", "team"]
+        },
+        "phase": {
+          "type": "string",
+          "enum": ["attack", "defense"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "lineCount": {
+          "type": "integer"
+        },
+        "showRival": {
+          "type": "boolean"
+        },
+        "onlyCelulas": {
+          "type": "boolean"
+        },
+        "order": {
+          "type": "number"
+        },
+        "celulas": {
+          "type": "array"
+        },
+        "redPlayers": {
+          "type": "array"
+        },
+        "steps": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "mode",
+        "phase",
+        "name",
+        "notes",
+        "lineCount",
+        "showRival",
+        "onlyCelulas",
+        "order",
+        "celulas",
+        "redPlayers",
+        "steps",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Club": {
+      "title": "Club",
+      "description": "Shared rugby club playbook container with club identity and invite code.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "logoData": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 65000
+        },
+        "inviteCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "name", "logoData", "inviteCode", "createdAt", "updatedAt"]
+    },
+    "ClubMember": {
+      "title": "ClubMember",
+      "description": "Membership record controlling coach (write) vs player (read-only) access in a club.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clubId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["coach", "player"]
+        },
+        "inviteCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "clubId", "displayName", "role", "inviteCode", "createdAt", "updatedAt"]
+    },
+    "ClubInvite": {
+      "title": "ClubInvite",
+      "description": "Invite lookup document mapping a club invite code to its clubId.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "clubId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clubName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "clubId", "clubName", "createdBy", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and active club settings."
+    },
+    "/users/{userId}/plays/{playId}": {
+      "schema": { "$ref": "#/entities/PlayDocument" },
+      "description": "Personal cloud plays synced across devices for the signed-in user."
+    },
+    "/clubs/{clubId}": {
+      "schema": { "$ref": "#/entities/Club" },
+      "description": "Shared club workspace metadata."
+    },
+    "/clubs/{clubId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/ClubMember" },
+      "description": "Club members and roles (coach vs player)."
+    },
+    "/clubs/{clubId}/plays/{playId}": {
+      "schema": { "$ref": "#/entities/PlayDocument" },
+      "description": "Shared club playbook plays synced across staff and players."
+    },
+    "/clubInvites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/ClubInvite" },
+      "description": "Invite code lookup for joining a shared club."
+    }
+  }
+}

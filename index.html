@@ -941,6 +941,12 @@
         border-radius: var(--radius-md);
       }
 
+      .pdf-export-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
       .pdf-scope-group {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -969,6 +975,122 @@
       .pdf-scope-btn.active {
         background-color: var(--accent-blue);
         color: #ffffff;
+      }
+
+      .field-label-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 5px;
+      }
+
+      .field-label-row .field-label {
+        margin-bottom: 0;
+      }
+
+      .phase-segmented {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        padding: 3px;
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+      }
+
+      .phase-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 10px;
+        border-radius: var(--radius-sm);
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--text-secondary);
+        transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+      }
+
+      .phase-btn:hover {
+        color: var(--text-primary);
+      }
+
+      .phase-btn.active[data-phase='attack'] {
+        background-color: rgba(16, 185, 129, 0.2);
+        color: #6ee7b7;
+        border: 1px solid rgba(16, 185, 129, 0.45);
+      }
+
+      .phase-btn.active[data-phase='defense'] {
+        background-color: rgba(244, 63, 94, 0.2);
+        color: #fda4af;
+        border: 1px solid rgba(244, 63, 94, 0.45);
+      }
+
+      .playbook-phase-filter {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+        padding: 3px;
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+      }
+
+      .phase-filter-btn {
+        height: 30px;
+        padding: 0 6px;
+        border-radius: var(--radius-sm);
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        transition: background-color 140ms ease, color 140ms ease;
+      }
+
+      .phase-filter-btn:hover {
+        color: var(--text-primary);
+      }
+
+      .phase-filter-btn.active {
+        background-color: var(--bg-elevated);
+        color: var(--text-primary);
+        border: 1px solid var(--border-strong);
+      }
+
+      .play-item-title-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .play-phase-tag {
+        display: inline-flex;
+        align-items: center;
+        height: 20px;
+        padding: 0 7px;
+        border-radius: 4px;
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        flex-shrink: 0;
+      }
+
+      .play-phase-tag.is-attack {
+        background-color: rgba(16, 185, 129, 0.16);
+        color: #6ee7b7;
+        border: 1px solid rgba(16, 185, 129, 0.35);
+      }
+
+      .play-phase-tag.is-defense {
+        background-color: rgba(244, 63, 94, 0.16);
+        color: #fda4af;
+        border: 1px solid rgba(244, 63, 94, 0.35);
       }
 
       .playbook-subtabs {
@@ -1258,23 +1380,67 @@
           min-height: 42px;
           height: auto;
         }
+        .carrier-bar {
+          padding: 10px 12px;
+          gap: 8px;
+        }
+        .carrier-bar .toolbar-group {
+          width: 100%;
+          flex-wrap: nowrap;
+          min-width: 0;
+        }
+        .carrier-buttons {
+          flex: 1 1 auto;
+          min-width: 0;
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+          scrollbar-width: none;
+          padding: 2px 0;
+        }
+        .carrier-buttons::-webkit-scrollbar {
+          display: none;
+        }
         .carrier-btn {
           min-height: 42px;
-          min-width: 44px;
+          min-width: 46px;
           height: auto;
+          flex-shrink: 0;
+        }
+        .steps-list,
+        .celulas-list,
+        .playbook-list {
+          max-height: none;
+          overflow-y: visible;
+          padding-right: 0;
+        }
+        .step-row {
+          padding: 9px 10px;
         }
         .icon-btn {
-          width: 36px;
-          height: 36px;
+          width: 38px;
+          height: 38px;
         }
         .drag-handle {
-          width: 36px;
+          width: 38px;
           min-height: 44px;
         }
+        .color-palette {
+          gap: 8px;
+        }
+        .color-dot {
+          width: 26px;
+          height: 26px;
+        }
         .pdf-scope-btn,
-        .playbook-subtab {
+        .playbook-subtab,
+        .phase-btn,
+        .phase-filter-btn {
           min-height: 40px;
           height: auto;
+        }
+        .play-item-actions .btn-sm {
+          flex: 1 1 auto;
         }
         .jersey-grid {
           grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1300,7 +1466,8 @@
         .topbar-actions .btn .icon {
           display: none;
         }
-        .playbook-toolbar {
+        .playbook-toolbar,
+        .pdf-export-actions {
           grid-template-columns: 1fr;
         }
       }
@@ -1308,6 +1475,342 @@
       @media (prefers-reduced-motion: reduce) {
         * {
           transition: none !important;
+        }
+      }
+
+      /* Undo / Redo & Stage Actions */
+      .stage-head-right {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .history-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .btn-live {
+        background-color: rgba(245, 158, 11, 0.14);
+        color: #fcd34d;
+        border: 1px solid rgba(245, 158, 11, 0.36);
+      }
+
+      .btn-live:hover:not(:disabled) {
+        background-color: rgba(245, 158, 11, 0.24);
+        color: #ffffff;
+      }
+
+      .btn-cloud {
+        border: 1px solid var(--border-strong);
+        background-color: var(--bg-elevated);
+        color: var(--text-primary);
+      }
+
+      .btn-cloud.is-synced {
+        border-color: rgba(16, 185, 129, 0.48);
+        background-color: rgba(16, 185, 129, 0.14);
+        color: #6ee7b7;
+      }
+
+      /* Cloud Status Banner in Playbook */
+      .cloud-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-canvas);
+      }
+
+      .cloud-banner.is-synced {
+        border-color: rgba(16, 185, 129, 0.35);
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.09), rgba(15, 23, 42, 0.92));
+      }
+
+      .cloud-banner-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+
+      .cloud-banner-title {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .cloud-banner-sub {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      /* Cloud & Club Sync Modal */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 1100;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background-color: rgba(7, 12, 20, 0.78);
+        backdrop-filter: blur(4px);
+      }
+
+      .modal-backdrop.open {
+        display: flex;
+      }
+
+      .modal-card {
+        width: 100%;
+        max-width: 520px;
+        max-height: 90vh;
+        overflow-y: auto;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-lg);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .modal-title {
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+      }
+
+      .modal-body {
+        padding: 16px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .cloud-card-box {
+        padding: 12px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-canvas);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .cloud-user-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .cloud-inline-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .cloud-inline-row .input {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .cloud-members-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 190px;
+        overflow-y: auto;
+      }
+
+      .club-member-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-surface);
+        font-size: 12.5px;
+      }
+
+      .club-member-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .club-invite-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: var(--radius-sm);
+        border: 1px dashed rgba(56, 189, 248, 0.45);
+        background-color: rgba(56, 189, 248, 0.08);
+      }
+
+      .club-invite-code {
+        font-family: var(--font-mono);
+        font-size: 14px;
+        font-weight: 700;
+        color: #7dd3fc;
+        letter-spacing: 0.06em;
+      }
+
+      /* Live Presentation / Telestrator Overlay */
+      .live-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1200;
+        display: none;
+        flex-direction: column;
+        background-color: #070c14;
+      }
+
+      .live-overlay.open {
+        display: flex;
+      }
+
+      .live-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 16px;
+        background-color: var(--bg-surface);
+        border-bottom: 1px solid var(--border-hairline);
+        flex-wrap: wrap;
+      }
+
+      .live-play-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+
+      .live-play-title {
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .live-step-caption {
+        font-size: 12.5px;
+        color: #bae6fd;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .live-stage {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 14px;
+      }
+
+      .live-canvas-wrap {
+        position: relative;
+        width: min(100%, calc((100vh - 150px) * 1000 / 620));
+        max-width: 100%;
+        aspect-ratio: 1000 / 620;
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border-strong);
+        overflow: hidden;
+        background-color: #164927;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      }
+
+      .live-canvas-wrap canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      #liveDrawCanvas {
+        touch-action: none;
+        cursor: crosshair;
+      }
+
+      .live-dock {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 16px;
+        background-color: var(--bg-surface);
+        border-top: 1px solid var(--border-hairline);
+        flex-wrap: wrap;
+      }
+
+      .live-dock-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .live-color-dot {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        border: 2px solid transparent;
+        transition: transform 120ms ease, border-color 120ms ease;
+      }
+
+      .live-color-dot.active {
+        border-color: #ffffff;
+        transform: scale(1.12);
+      }
+
+      @media (max-width: 640px) {
+        .live-topbar {
+          padding: 8px 10px;
+        }
+        .live-stage {
+          padding: 6px;
+        }
+        .live-canvas-wrap {
+          width: min(100%, calc((100dvh - 175px) * 1000 / 620));
+        }
+        .live-dock {
+          padding: 8px 10px;
+        }
+        .cloud-inline-row {
+          flex-direction: column;
+          align-items: stretch;
         }
       }
     </style>
@@ -1320,9 +1823,25 @@
         <span aria-hidden="true">·</span>
         <span id="headerModeMeta">Line-Out (5)</span>
         <span aria-hidden="true">·</span>
+        <span id="headerPhaseMeta">Ataque</span>
+        <span aria-hidden="true">·</span>
         <span id="headerRivalMeta">Rival visible</span>
       </div>
       <div class="topbar-actions">
+        <button id="btnCloudSync" type="button" class="btn btn-cloud" title="Sincronizar Playbook en la nube y compartir con el club">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
+          </svg>
+          <span id="btnCloudSyncLabel">Nube</span>
+        </button>
+        <button id="btnLiveMode" type="button" class="btn btn-live" title="Abrir pizarra en pantalla completa para charla técnica y dibujo libre">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          <span><span class="hide-xs">Modo </span>vivo</span>
+        </button>
         <button id="btnShareLink" type="button" class="btn btn-ghost" title="Copiar enlace web con esta jugada para compartir">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
@@ -1360,9 +1879,19 @@
               Equipo completo · Células
             </button>
           </div>
-          <button id="btnToggleRival" type="button" class="btn btn-secondary btn-sm" aria-pressed="true">
-            Ocultar rival
-          </button>
+          <div class="stage-head-right">
+            <div class="history-group" role="group" aria-label="Historial de cambios">
+              <button id="btnUndo" type="button" class="btn btn-ghost btn-sm" title="Deshacer último cambio (Ctrl+Z)" disabled>
+                ↶ Deshacer
+              </button>
+              <button id="btnRedo" type="button" class="btn btn-ghost btn-sm" title="Rehacer cambio (Ctrl+Y)" disabled>
+                ↷ Rehacer
+              </button>
+            </div>
+            <button id="btnToggleRival" type="button" class="btn btn-secondary btn-sm" aria-pressed="true">
+              Ocultar rival
+            </button>
+          </div>
         </div>
 
         <!-- Toolbar for Line-Out -->
@@ -1430,7 +1959,7 @@
             <div class="carrier-buttons" id="carrierButtons" role="group" aria-label="Selector rápido de portador de pelota"></div>
           </div>
           <span class="pitch-hint">
-            Arrastrá las fichas en la cancha · Guías automáticas de alineación
+            Arrastrá fichas azules, rojas o pelota · Guías automáticas
           </span>
         </div>
       </section>
@@ -1450,6 +1979,18 @@
 
         <div id="panelPlay" class="deck-panel active" role="tabpanel">
           <div class="deck-section">
+            <div>
+              <div class="field-label-row">
+                <span class="field-label">Fase de juego</span>
+                <button id="btnQuickNewPlay" type="button" class="btn btn-ghost btn-sm" title="Limpiar la pizarra y empezar una jugada desde cero">
+                  + Nueva de cero
+                </button>
+              </div>
+              <div id="playPhaseGroup" class="phase-segmented" role="group" aria-label="Separación entre ataque y defensa">
+                <button type="button" class="phase-btn active" data-phase="attack">Ataque</button>
+                <button type="button" class="phase-btn" data-phase="defense">Defensa</button>
+              </div>
+            </div>
             <div>
               <label for="playNameInput" class="field-label">Nombre o código de jugada</label>
               <input
@@ -1537,6 +2078,13 @@
 
         <div id="panelPlaybook" class="deck-panel" role="tabpanel">
           <div class="deck-section">
+            <div id="cloudStatusBanner" class="cloud-banner">
+              <div class="cloud-banner-info">
+                <span id="cloudBannerTitle" class="cloud-banner-title">Almacenamiento local (este dispositivo)</span>
+                <span id="cloudBannerSub" class="cloud-banner-sub">Conectá tu cuenta Google para ver y compartir el Playbook en cualquier dispositivo</span>
+              </div>
+              <button id="btnOpenCloudModal" type="button" class="btn btn-secondary btn-sm">Nube / Club</button>
+            </div>
             <div class="club-brand-grid">
               <div>
                 <label for="clubNameInput" class="field-label">Club o equipo</label>
@@ -1574,22 +2122,35 @@
 
             <div class="pdf-export-card">
               <div class="section-heading">
-                <span>Exportar Playbook PDF</span>
+                <span>Exportar Playbook</span>
               </div>
-              <div id="pdfScopeGroup" class="pdf-scope-group" role="group" aria-label="Contenido a incluir en el PDF">
+              <div id="pdfScopeGroup" class="pdf-scope-group" role="group" aria-label="Contenido a incluir al exportar">
                 <button type="button" class="pdf-scope-btn active" data-scope="lineout">Line-Out</button>
                 <button type="button" class="pdf-scope-btn" data-scope="team">Equipo</button>
                 <button type="button" class="pdf-scope-btn" data-scope="both">Unificado</button>
               </div>
-              <button id="btnExportPdf" type="button" class="btn btn-primary" title="Descargar Playbook en PDF con portada, notas e imágenes">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                  <line x1="16" y1="13" x2="8" y2="13"></line>
-                  <line x1="16" y1="17" x2="8" y2="17"></line>
-                </svg>
-                <span>Descargar Playbook PDF</span>
-              </button>
+              <div id="exportPhaseGroup" class="pdf-scope-group" role="group" aria-label="Filtrar ataque o defensa al exportar">
+                <button type="button" class="pdf-scope-btn active" data-export-phase="all">Todas</button>
+                <button type="button" class="pdf-scope-btn" data-export-phase="attack">Ataque</button>
+                <button type="button" class="pdf-scope-btn" data-export-phase="defense">Defensa</button>
+              </div>
+              <div class="pdf-export-actions">
+                <button id="btnExportPdf" type="button" class="btn btn-primary" title="Descargar Playbook en PDF con una jugada por hoja">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                  </svg>
+                  <span>Descargar PDF</span>
+                </button>
+                <button id="btnExportPlaybookGif" type="button" class="btn btn-secondary" title="Descargar un GIF animado con todas las jugadas del alcance elegido">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  </svg>
+                  <span>GIF de todas</span>
+                </button>
+              </div>
             </div>
 
             <div class="playbook-toolbar">
@@ -1598,7 +2159,7 @@
               <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden-input" />
             </div>
             <p class="sequence-guide">
-              Los playbooks de Line-Out y Equipo se guardan por separado en este navegador (localStorage). Podés unificarlos al exportar en PDF.
+              Los playbooks de Line-Out y Equipo (con su separación de Ataque y Defensa) se guardan en este navegador. Podés unificarlos al exportar en PDF o pasar el JSON a otro dispositivo.
             </p>
           </div>
 
@@ -1615,11 +2176,128 @@
                 Equipo (0)
               </button>
             </div>
+            <div id="playbookPhaseFilter" class="playbook-phase-filter" role="group" aria-label="Filtrar jugadas por Ataque o Defensa">
+              <button type="button" class="phase-filter-btn active" data-filter-phase="all" id="filterPhaseAllBtn">Todas (0)</button>
+              <button type="button" class="phase-filter-btn" data-filter-phase="attack" id="filterPhaseAttackBtn">Ataque (0)</button>
+              <button type="button" class="phase-filter-btn" data-filter-phase="defense" id="filterPhaseDefenseBtn">Defensa (0)</button>
+            </div>
             <div id="playbookList" class="playbook-list"></div>
           </div>
         </div>
       </aside>
     </main>
+
+    <!-- Cloud & Club Sync Modal -->
+    <div id="cloudModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cloudModalTitle">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="cloudModalTitle" class="modal-title">Sincronización en la Nube y Club</h2>
+          <button id="btnCloseCloudModal" type="button" class="icon-btn" aria-label="Cerrar">×</button>
+        </div>
+        <div class="modal-body">
+          <div id="cloudSignedOutBox" class="cloud-card-box">
+            <p class="sequence-guide">
+              Iniciá sesión con Google para guardar automáticamente tu Playbook en la nube y abrirlo desde tu celular, tablet o PC. También podés crear un espacio compartido para tu club.
+            </p>
+            <button id="btnGoogleSignIn" type="button" class="btn btn-primary">
+              Iniciar sesión con Google
+            </button>
+          </div>
+
+          <div id="cloudSignedInBox" class="is-hidden" style="display:flex;flex-direction:column;gap:12px;">
+            <div class="cloud-card-box">
+              <div class="cloud-user-row">
+                <div class="cloud-banner-info">
+                  <span id="cloudUserName" class="cloud-banner-title">Entrenador</span>
+                  <span id="cloudUserEmail" class="cloud-banner-sub">Sincronizado</span>
+                </div>
+                <button id="btnGoogleSignOut" type="button" class="btn btn-ghost btn-sm">Cerrar sesión</button>
+              </div>
+              <div class="cloud-banner-info">
+                <span class="field-label">Espacio activo</span>
+                <div id="cloudWorkspaceList" style="display:flex;flex-direction:column;gap:6px;"></div>
+              </div>
+              <button id="btnPushLocalToCloud" type="button" class="btn btn-secondary btn-sm">
+                Subir jugadas locales de este dispositivo a la nube
+              </button>
+            </div>
+
+            <div class="cloud-card-box">
+              <span class="field-label">Crear espacio compartido del Club</span>
+              <div class="cloud-inline-row">
+                <input id="newClubNameInput" type="text" class="input" maxlength="80" placeholder="Nombre del club (ej: Los Teros RC)" />
+                <button id="btnCreateClub" type="button" class="btn btn-primary btn-sm">Crear club</button>
+              </div>
+            </div>
+
+            <div class="cloud-card-box">
+              <span class="field-label">Unirse a un Club con código</span>
+              <div class="cloud-inline-row">
+                <input id="joinClubCodeInput" type="text" class="input" maxlength="32" placeholder="Código (ej: RUGBY-4821)" style="text-transform:uppercase;" />
+                <button id="btnJoinClub" type="button" class="btn btn-secondary btn-sm">Unirme</button>
+              </div>
+            </div>
+
+            <div id="cloudActiveClubAdminBox" class="cloud-card-box is-hidden">
+              <div class="section-heading">
+                <span id="cloudActiveClubTitle">Club</span>
+                <span id="cloudActiveClubRole" class="play-phase-tag is-attack">Entrenador</span>
+              </div>
+              <div class="club-invite-box">
+                <div>
+                  <div class="logo-uploader-sub">Código de invitación para staff/jugadores</div>
+                  <div id="cloudClubInviteCode" class="club-invite-code">---</div>
+                </div>
+                <button id="btnCopyClubCode" type="button" class="btn btn-secondary btn-sm">Copiar</button>
+              </div>
+              <div class="field-label">Miembros del club</div>
+              <div id="cloudMembersList" class="cloud-members-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Presentation / Telestrator Overlay -->
+    <div id="liveBoardOverlay" class="live-overlay" role="dialog" aria-modal="true" aria-label="Modo pizarra en vivo para charla técnica">
+      <div class="live-topbar">
+        <div class="live-play-info">
+          <div id="livePlayTitle" class="live-play-title">Pizarra en vivo</div>
+          <div id="liveStepCaption" class="live-step-caption">Paso 1 / 1</div>
+        </div>
+        <div class="live-dock-group">
+          <button id="btnLivePrevStep" type="button" class="btn btn-secondary btn-sm">◀ Paso</button>
+          <button id="btnLivePlaySeq" type="button" class="btn btn-play btn-sm">▶ Reproducir</button>
+          <button id="btnLiveNextStep" type="button" class="btn btn-secondary btn-sm">Paso ▶</button>
+          <button id="btnCloseLiveMode" type="button" class="btn btn-danger-ghost btn-sm">✕ Salir</button>
+        </div>
+      </div>
+
+      <div class="live-stage">
+        <div class="live-canvas-wrap">
+          <canvas id="livePitchCanvas" width="1000" height="620"></canvas>
+          <canvas id="liveDrawCanvas" width="1000" height="620"></canvas>
+        </div>
+      </div>
+
+      <div class="live-dock">
+        <div class="live-dock-group" id="liveToolGroup" role="group" aria-label="Herramientas de charla">
+          <button type="button" class="btn btn-secondary btn-sm" data-live-tool="move">✋ Mover fichas</button>
+          <button type="button" class="btn btn-primary btn-sm" data-live-tool="pen">✏️ Lápiz libre</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-live-tool="arrow">↗ Flecha táctica</button>
+        </div>
+        <div class="live-dock-group" id="liveColorGroup" role="group" aria-label="Color de trazo">
+          <button type="button" class="live-color-dot active" data-live-color="#FACC15" style="background:#FACC15;" title="Amarillo"></button>
+          <button type="button" class="live-color-dot" data-live-color="#38BDF8" style="background:#38BDF8;" title="Celeste"></button>
+          <button type="button" class="live-color-dot" data-live-color="#F43F5E" style="background:#F43F5E;" title="Rojo"></button>
+          <button type="button" class="live-color-dot" data-live-color="#F8FAFC" style="background:#F8FAFC;" title="Blanco"></button>
+        </div>
+        <div class="live-dock-group">
+          <button id="btnLiveUndoStroke" type="button" class="btn btn-ghost btn-sm">↶ Deshacer trazo</button>
+          <button id="btnLiveClearStrokes" type="button" class="btn btn-danger-ghost btn-sm">🗑 Limpiar trazos</button>
+        </div>
+      </div>
+    </div>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -1681,6 +2359,7 @@
         const ctx = canvas.getContext('2d');
         const headerPlayName = document.getElementById('headerPlayName');
         const headerModeMeta = document.getElementById('headerModeMeta');
+        const headerPhaseMeta = document.getElementById('headerPhaseMeta');
         const headerRivalMeta = document.getElementById('headerRivalMeta');
         const lineoutToolbar = document.getElementById('lineoutToolbar');
         const teamToolbar = document.getElementById('teamToolbar');
@@ -1691,6 +2370,8 @@
         const btnTeamResetXV = document.getElementById('btnTeamResetXV');
         const btnToggleRival = document.getElementById('btnToggleRival');
         const carrierButtons = document.getElementById('carrierButtons');
+        const playPhaseGroup = document.getElementById('playPhaseGroup');
+        const btnQuickNewPlay = document.getElementById('btnQuickNewPlay');
         const playNameInput = document.getElementById('playNameInput');
         const playNotesInput = document.getElementById('playNotesInput');
         const stepsList = document.getElementById('stepsList');
@@ -1721,14 +2402,64 @@
         const btnRemoveLogo = document.getElementById('btnRemoveLogo');
         const clubLogoInput = document.getElementById('clubLogoInput');
         const pdfScopeGroup = document.getElementById('pdfScopeGroup');
+        const exportPhaseGroup = document.getElementById('exportPhaseGroup');
         const btnExportPdf = document.getElementById('btnExportPdf');
+        const btnExportPlaybookGif = document.getElementById('btnExportPlaybookGif');
         const playbookSubtabs = document.getElementById('playbookSubtabs');
         const subtabLineoutBtn = document.getElementById('subtabLineoutBtn');
         const subtabTeamBtn = document.getElementById('subtabTeamBtn');
+        const playbookPhaseFilter = document.getElementById('playbookPhaseFilter');
+        const filterPhaseAllBtn = document.getElementById('filterPhaseAllBtn');
+        const filterPhaseAttackBtn = document.getElementById('filterPhaseAttackBtn');
+        const filterPhaseDefenseBtn = document.getElementById('filterPhaseDefenseBtn');
         const playbookList = document.getElementById('playbookList');
         const playbookMetaCount = document.getElementById('playbookMetaCount');
         const tabPlaybookBtn = document.getElementById('tabPlaybookBtn');
         const toastEl = document.getElementById('toast');
+        const btnUndo = document.getElementById('btnUndo');
+        const btnRedo = document.getElementById('btnRedo');
+        const btnLiveMode = document.getElementById('btnLiveMode');
+        const btnCloudSync = document.getElementById('btnCloudSync');
+        const btnCloudSyncLabel = document.getElementById('btnCloudSyncLabel');
+        const cloudStatusBanner = document.getElementById('cloudStatusBanner');
+        const cloudBannerTitle = document.getElementById('cloudBannerTitle');
+        const cloudBannerSub = document.getElementById('cloudBannerSub');
+        const btnOpenCloudModal = document.getElementById('btnOpenCloudModal');
+        const cloudModal = document.getElementById('cloudModal');
+        const btnCloseCloudModal = document.getElementById('btnCloseCloudModal');
+        const cloudSignedOutBox = document.getElementById('cloudSignedOutBox');
+        const cloudSignedInBox = document.getElementById('cloudSignedInBox');
+        const btnGoogleSignIn = document.getElementById('btnGoogleSignIn');
+        const btnGoogleSignOut = document.getElementById('btnGoogleSignOut');
+        const cloudUserName = document.getElementById('cloudUserName');
+        const cloudUserEmail = document.getElementById('cloudUserEmail');
+        const cloudWorkspaceList = document.getElementById('cloudWorkspaceList');
+        const btnPushLocalToCloud = document.getElementById('btnPushLocalToCloud');
+        const newClubNameInput = document.getElementById('newClubNameInput');
+        const btnCreateClub = document.getElementById('btnCreateClub');
+        const joinClubCodeInput = document.getElementById('joinClubCodeInput');
+        const btnJoinClub = document.getElementById('btnJoinClub');
+        const cloudActiveClubAdminBox = document.getElementById('cloudActiveClubAdminBox');
+        const cloudActiveClubTitle = document.getElementById('cloudActiveClubTitle');
+        const cloudActiveClubRole = document.getElementById('cloudActiveClubRole');
+        const cloudClubInviteCode = document.getElementById('cloudClubInviteCode');
+        const btnCopyClubCode = document.getElementById('btnCopyClubCode');
+        const cloudMembersList = document.getElementById('cloudMembersList');
+        const liveBoardOverlay = document.getElementById('liveBoardOverlay');
+        const livePitchCanvas = document.getElementById('livePitchCanvas');
+        const livePitchCtx = livePitchCanvas.getContext('2d');
+        const liveDrawCanvas = document.getElementById('liveDrawCanvas');
+        const liveDrawCtx = liveDrawCanvas.getContext('2d');
+        const livePlayTitle = document.getElementById('livePlayTitle');
+        const liveStepCaption = document.getElementById('liveStepCaption');
+        const btnLivePrevStep = document.getElementById('btnLivePrevStep');
+        const btnLivePlaySeq = document.getElementById('btnLivePlaySeq');
+        const btnLiveNextStep = document.getElementById('btnLiveNextStep');
+        const btnCloseLiveMode = document.getElementById('btnCloseLiveMode');
+        const liveToolGroup = document.getElementById('liveToolGroup');
+        const liveColorGroup = document.getElementById('liveColorGroup');
+        const btnLiveUndoStroke = document.getElementById('btnLiveUndoStroke');
+        const btnLiveClearStrokes = document.getElementById('btnLiveClearStrokes');
 
         function loadClubNameFromStorage() {
           try {
@@ -1814,7 +2545,7 @@
             if (!rawUrl) return;
             const img = new Image();
             img.onload = function () {
-              const maxSide = 300;
+              const maxSide = 160;
               const ratio = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
               const w = Math.max(1, Math.round((img.width || maxSide) * ratio));
               const h = Math.max(1, Math.round((img.height || maxSide) * ratio));
@@ -1825,7 +2556,7 @@
               g.clearRect(0, 0, w, h);
               g.drawImage(img, 0, 0, w, h);
               let dataUrl = off.toDataURL('image/png');
-              if (dataUrl.length > 260000) {
+              if (dataUrl.length > 56000) {
                 const bg = document.createElement('canvas');
                 bg.width = w;
                 bg.height = h;
@@ -1833,11 +2564,12 @@
                 bgCtx.fillStyle = '#FFFFFF';
                 bgCtx.fillRect(0, 0, w, h);
                 bgCtx.drawImage(off, 0, 0);
-                dataUrl = bg.toDataURL('image/jpeg', 0.88);
+                dataUrl = bg.toDataURL('image/jpeg', 0.84);
               }
               state.clubLogo = dataUrl;
               saveClubLogoToStorage(dataUrl);
               renderClubLogoPreview();
+              scheduleCloudClubSettingsSync();
               showToast('Logo del equipo guardado');
             };
             img.onerror = function () {
@@ -1852,18 +2584,72 @@
           return play && play.mode === 'team' ? 'team' : 'lineout';
         }
 
-        function reorderPlaybookSubset(mode, fromIdx, toIdx) {
-          const all = loadPlaybookFromStorage();
+        function getPlayPhase(play) {
+          return play && play.phase === 'defense' ? 'defense' : 'attack';
+        }
+
+        // Cloud Sync Runtime State (populated by Firebase module bridge)
+        let cloudSession = {
+          available: false,
+          authReady: false,
+          user: null,
+          profile: null,
+          activeClubId: '',
+          activeClub: null,
+          activeClubRole: '',
+          joinedClubs: [],
+          members: [],
+          cloudPlays: null
+        };
+
+        let clubSettingsSyncTimer = null;
+
+        function isCloudSyncActive() {
+          return Boolean(cloudSession.user && Array.isArray(cloudSession.cloudPlays));
+        }
+
+        function canEditActivePlaybook() {
+          if (!isCloudSyncActive()) return true;
+          if (!cloudSession.activeClubId) return true;
+          if (cloudSession.activeClub && cloudSession.activeClub.ownerId === cloudSession.user.uid) return true;
+          return cloudSession.activeClubRole === 'coach';
+        }
+
+        function getActivePlaybookPlays() {
+          if (isCloudSyncActive()) {
+            return clone(cloudSession.cloudPlays);
+          }
+          return loadPlaybookFromStorage();
+        }
+
+        function scheduleCloudClubSettingsSync() {
+          if (!isCloudSyncActive() || !window.PizarraCloud) return;
+          if (cloudSession.activeClubId && !canEditActivePlaybook()) return;
+          if (clubSettingsSyncTimer) clearTimeout(clubSettingsSyncTimer);
+          clubSettingsSyncTimer = setTimeout(function () {
+            window.PizarraCloud.updateClubSettings(state.clubName || '', state.clubLogo || '').catch(function () {
+              // handled by bridge
+            });
+          }, 900);
+        }
+
+        function reorderPlaybookSubsetByIds(mode, movedId, targetId) {
+          if (!movedId || !targetId || movedId === targetId) return false;
+          if (!canEditActivePlaybook()) {
+            showToast('Tenés acceso solo lectura como jugador en este club');
+            return false;
+          }
+          const all = getActivePlaybookPlays();
           const subset = all.filter(function (p) {
             return getPlayMode(p) === mode;
           });
-          if (
-            fromIdx < 0 ||
-            toIdx < 0 ||
-            fromIdx >= subset.length ||
-            toIdx >= subset.length ||
-            fromIdx === toIdx
-          ) {
+          const fromIdx = subset.findIndex(function (p) {
+            return p.id === movedId;
+          });
+          const toIdx = subset.findIndex(function (p) {
+            return p.id === targetId;
+          });
+          if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) {
             return false;
           }
           const moved = subset.splice(fromIdx, 1)[0];
@@ -1872,7 +2658,17 @@
             return getPlayMode(p) !== mode;
           });
           const merged = mode === 'lineout' ? subset.concat(others) : others.concat(subset);
-          savePlaybookToStorage(merged);
+          if (isCloudSyncActive() && window.PizarraCloud) {
+            cloudSession.cloudPlays = merged.map(function (item, idx) {
+              item.order = idx;
+              return item;
+            });
+            window.PizarraCloud.savePlayOrders(cloudSession.cloudPlays).catch(function () {
+              showToast('No se pudo sincronizar el orden en la nube');
+            });
+          } else {
+            savePlaybookToStorage(merged);
+          }
           return true;
         }
 
@@ -1881,8 +2677,11 @@
           clubName: loadClubNameFromStorage(),
           clubLogo: loadClubLogoFromStorage(),
           playbookTab: 'lineout', // 'lineout' | 'team'
+          playbookPhaseFilter: 'all', // 'all' | 'attack' | 'defense'
           pdfScope: 'lineout', // 'lineout' | 'team' | 'both'
+          exportPhaseFilter: 'all', // 'all' | 'attack' | 'defense'
           mode: 'lineout', // 'lineout' | 'team'
+          phase: 'attack', // 'attack' | 'defense'
           activePlayId: null,
           name: 'LO-01 · Salto 4 + Maul',
           notes: '',
@@ -1905,11 +2704,13 @@
         let interaction = {
           active: false,
           pointerId: null,
+          isTouch: false,
           type: null,
           targetId: null,
           offsetX: 0,
           offsetY: 0,
-          snapGuide: null
+          snapGuide: null,
+          preDragSnap: null
         };
 
         let playback = {
@@ -1920,7 +2721,14 @@
           startTime: 0,
           stepDurationMs: 1100,
           renderPlayers: null,
+          renderReds: null,
           renderBall: null
+        };
+
+        let historyStack = {
+          undo: [],
+          redo: [],
+          max: 40
         };
 
         let pendingDeleteId = null;
@@ -1943,26 +2751,124 @@
           }, 2600);
         }
 
+        function captureHistorySnapshot() {
+          syncActiveStepFromBoard();
+          return JSON.stringify({
+            mode: state.mode,
+            phase: state.phase,
+            lineCount: state.lineCount,
+            showRival: state.showRival,
+            onlyCelulas: state.onlyCelulas,
+            celulas: state.celulas,
+            bluePlayers: state.bluePlayers,
+            redPlayers: state.redPlayers,
+            ball: state.ball,
+            steps: state.steps,
+            activeStepIndex: state.activeStepIndex
+          });
+        }
+
+        function updateHistoryButtons() {
+          if (btnUndo) btnUndo.disabled = historyStack.undo.length === 0;
+          if (btnRedo) btnRedo.disabled = historyStack.redo.length === 0;
+        }
+
+        function resetHistoryStack() {
+          historyStack.undo = [];
+          historyStack.redo = [];
+          updateHistoryButtons();
+        }
+
+        function pushUndoSnapshot(prevSnap) {
+          const snap = prevSnap || captureHistorySnapshot();
+          if (historyStack.undo.length > 0 && historyStack.undo[historyStack.undo.length - 1] === snap) {
+            return;
+          }
+          historyStack.undo.push(snap);
+          if (historyStack.undo.length > historyStack.max) {
+            historyStack.undo.shift();
+          }
+          historyStack.redo = [];
+          updateHistoryButtons();
+        }
+
+        function applyHistorySnapshot(snapStr) {
+          try {
+            const snap = JSON.parse(snapStr);
+            stopPlayback(true);
+            state.mode = snap.mode === 'team' ? 'team' : 'lineout';
+            state.phase = snap.phase === 'defense' ? 'defense' : 'attack';
+            state.lineCount = Math.min(7, Math.max(3, Number(snap.lineCount) || 5));
+            state.showRival = snap.showRival !== false;
+            state.onlyCelulas = Boolean(snap.onlyCelulas);
+            state.celulas = Array.isArray(snap.celulas) ? snap.celulas : [];
+            state.bluePlayers = Array.isArray(snap.bluePlayers) ? snap.bluePlayers : [];
+            state.redPlayers = Array.isArray(snap.redPlayers) ? snap.redPlayers : [];
+            state.ball = snap.ball || state.ball;
+            state.steps = Array.isArray(snap.steps) ? snap.steps : [];
+            state.activeStepIndex = Math.max(0, Math.min(state.steps.length - 1, Number(snap.activeStepIndex) || 0));
+            updateUI();
+            renderCanvas();
+          } catch (err) {
+            // ignore corrupted snapshot
+          }
+        }
+
+        function undoAction() {
+          if (historyStack.undo.length === 0) return;
+          const current = captureHistorySnapshot();
+          const prev = historyStack.undo.pop();
+          historyStack.redo.push(current);
+          applyHistorySnapshot(prev);
+          updateHistoryButtons();
+          showToast('Cambio deshecho');
+        }
+
+        function redoAction() {
+          if (historyStack.redo.length === 0) return;
+          const current = captureHistorySnapshot();
+          const next = historyStack.redo.pop();
+          historyStack.undo.push(current);
+          applyHistorySnapshot(next);
+          updateHistoryButtons();
+          showToast('Cambio rehecho');
+        }
+
         // Formation Builders
-        function buildBlueFormation(count) {
+        function buildBlueFormation(count, phase) {
+          const isDef = phase === 'defense';
           const nums = LINEOUT_NUMBERS[count] || LINEOUT_NUMBERS[5];
           const stepX = nums.length > 1 ? (LINEOUT_MAX_X - LINEOUT_MIN_X) / (nums.length - 1) : 0;
-          const players = [{ id: '2', num: '2', role: 'Lanzador', x: 60, y: LINE_OF_TOUCH_Y }];
+          const players = [
+            isDef
+              ? { id: '2', num: '2', role: 'Marca 5m', x: 165, y: BLUE_BASE_Y }
+              : { id: '2', num: '2', role: 'Lanzador', x: 60, y: LINE_OF_TOUCH_Y }
+          ];
 
           for (let i = 0; i < nums.length; i++) {
             const x = nums.length > 1 ? Math.round(LINEOUT_MIN_X + i * stepX) : 395;
             players.push({ id: nums[i], num: nums[i], role: 'Hilera', x: x, y: BLUE_BASE_Y });
           }
 
-          players.push({ id: '9', num: '9', role: 'Medio', x: 395, y: 395 });
-          players.push({ id: '10', num: '10', role: 'Apertura', x: 660, y: 490 });
+          if (isDef) {
+            players.push({ id: '9', num: '9', role: 'Cola / Medio', x: 590, y: 345 });
+            players.push({ id: '10', num: '10', role: 'Canal 10', x: 685, y: 425 });
+          } else {
+            players.push({ id: '9', num: '9', role: 'Medio', x: 395, y: 395 });
+            players.push({ id: '10', num: '10', role: 'Apertura', x: 660, y: 490 });
+          }
           return players;
         }
 
-        function buildRedFormation(count) {
+        function buildRedFormation(count, phase) {
+          const isDef = phase === 'defense';
           const nums = LINEOUT_NUMBERS[count] || LINEOUT_NUMBERS[5];
           const stepX = nums.length > 1 ? (LINEOUT_MAX_X - LINEOUT_MIN_X) / (nums.length - 1) : 0;
-          const players = [{ id: 'r2', num: '2', role: 'Marca 5m', x: 165, y: RED_BASE_Y }];
+          const players = [
+            isDef
+              ? { id: 'r2', num: '2', role: 'Lanzador rival', x: 60, y: LINE_OF_TOUCH_Y }
+              : { id: 'r2', num: '2', role: 'Marca 5m', x: 165, y: RED_BASE_Y }
+          ];
 
           for (let i = 0; i < nums.length; i++) {
             const x = nums.length > 1 ? Math.round(LINEOUT_MIN_X + i * stepX) : 395;
@@ -1983,7 +2889,26 @@
           ];
         }
 
-        function buildTeamXVFormation() {
+        function buildTeamXVFormation(phase) {
+          if (phase === 'defense') {
+            return [
+              { id: '11', num: '11', role: 'Wing Izq', x: 125, y: 345 },
+              { id: '1', num: '1', role: 'Pilar', x: 190, y: 340 },
+              { id: '4', num: '4', role: '2da Línea', x: 252, y: 340 },
+              { id: '6', num: '6', role: 'Ala', x: 314, y: 340 },
+              { id: '2', num: '2', role: 'Hooker', x: 376, y: 340 },
+              { id: '5', num: '5', role: '2da Línea', x: 438, y: 340 },
+              { id: '8', num: '8', role: 'Octavo', x: 500, y: 340 },
+              { id: '3', num: '3', role: 'Pilar', x: 562, y: 340 },
+              { id: '7', num: '7', role: 'Ala', x: 624, y: 340 },
+              { id: '10', num: '10', role: 'Apertura', x: 686, y: 342 },
+              { id: '12', num: '12', role: '1er Centro', x: 748, y: 342 },
+              { id: '13', num: '13', role: '2do Centro', x: 810, y: 342 },
+              { id: '14', num: '14', role: 'Wing Der', x: 875, y: 345 },
+              { id: '9', num: '9', role: 'Medio / Sweep', x: 490, y: 395 },
+              { id: '15', num: '15', role: 'Fullback', x: 500, y: 505 }
+            ];
+          }
           return [
             // Pod Izquierdo (between 15m and center-left)
             { id: '1', num: '1', role: 'Pilar', x: 245, y: 365 },
@@ -2008,7 +2933,21 @@
           ];
         }
 
-        function buildTeamRedDefense() {
+        function buildTeamRedDefense(phase) {
+          if (phase === 'defense') {
+            const xs = [165, 235, 305, 385, 455, 525, 600, 675, 750, 825];
+            const players = xs.map(function (x, i) {
+              return {
+                id: 'rd' + (i + 1),
+                num: String(i + 1),
+                role: 'Ataque rival',
+                x: x,
+                y: 245 - (i > 4 ? (i - 4) * 14 : 0)
+              };
+            });
+            players.push({ id: 'rd11', num: '15', role: 'Fondo rival', x: 500, y: 140 });
+            return players;
+          }
           const xs = [135, 200, 265, 330, 395, 460, 525, 590, 655, 720, 785, 850];
           const players = xs.map(function (x, i) {
             return {
@@ -2046,6 +2985,7 @@
 
         function normalizePlayContext(play) {
           const mode = play && play.mode === 'team' ? 'team' : 'lineout';
+          const phase = getPlayPhase(play);
           const lineCount = Math.min(7, Math.max(3, Number(play && play.lineCount) || 5));
           const showRival = !play || play.showRival !== false;
           const onlyCelulas = Boolean(play && play.onlyCelulas);
@@ -2055,19 +2995,27 @@
                 ? clone(play.celulas)
                 : buildDefaultCelulas()
               : [];
-          const redPlayers = mode === 'team' ? buildTeamRedDefense() : buildRedFormation(lineCount);
+          const defaultRedPlayers = mode === 'team' ? buildTeamRedDefense(phase) : buildRedFormation(lineCount, phase);
+          const fallbackRedPlayers =
+            play && Array.isArray(play.redPlayers) && play.redPlayers.length > 0
+              ? clone(play.redPlayers)
+              : defaultRedPlayers;
           const fallbackPlayers =
             play && Array.isArray(play.bluePlayers) && play.bluePlayers.length > 0
               ? clone(play.bluePlayers)
               : mode === 'team'
-                ? buildTeamXVFormation()
-                : buildBlueFormation(lineCount);
+                ? buildTeamXVFormation(phase)
+                : buildBlueFormation(lineCount, phase);
           const fallbackBall =
             play && play.ball && typeof play.ball === 'object'
               ? clone(play.ball)
               : mode === 'team'
-                ? { mode: 'player', playerId: '9', x: 380, y: 415 }
-                : { mode: 'player', playerId: '2', x: 60, y: LINE_OF_TOUCH_Y };
+                ? phase === 'defense'
+                  ? { mode: 'free', playerId: null, x: 385, y: 245 }
+                  : { mode: 'player', playerId: '9', x: 380, y: 415 }
+                : phase === 'defense'
+                  ? { mode: 'free', playerId: null, x: 60, y: LINE_OF_TOUCH_Y }
+                  : { mode: 'player', playerId: '2', x: 60, y: LINE_OF_TOUCH_Y };
 
           const steps =
             play && Array.isArray(play.steps) && play.steps.length > 0
@@ -2079,6 +3027,10 @@
                       Array.isArray(s.bluePlayers) && s.bluePlayers.length > 0
                         ? clone(s.bluePlayers)
                         : clone(fallbackPlayers),
+                    redPlayers:
+                      Array.isArray(s.redPlayers) && s.redPlayers.length > 0
+                        ? clone(s.redPlayers)
+                        : clone(fallbackRedPlayers),
                     ball: s.ball && typeof s.ball === 'object' ? clone(s.ball) : clone(fallbackBall)
                   };
                 })
@@ -2087,6 +3039,7 @@
                     id: uid(),
                     text: 'Formación inicial',
                     bluePlayers: fallbackPlayers,
+                    redPlayers: fallbackRedPlayers,
                     ball: fallbackBall
                   }
                 ];
@@ -2095,11 +3048,12 @@
             name: (play && play.name ? String(play.name) : '').trim() || 'Jugada de Rugby',
             notes: play && play.notes ? String(play.notes).trim() : '',
             mode: mode,
+            phase: phase,
             lineCount: lineCount,
             showRival: showRival,
             onlyCelulas: onlyCelulas,
             celulas: celulas,
-            redPlayers: redPlayers,
+            redPlayers: steps[0].redPlayers,
             steps: steps,
             bluePlayers: steps[0].bluePlayers,
             ball: steps[0].ball
@@ -2111,6 +3065,7 @@
             id: uid(),
             text: text,
             bluePlayers: clone(state.bluePlayers),
+            redPlayers: clone(state.redPlayers),
             ball: clone(state.ball)
           };
         }
@@ -2119,6 +3074,7 @@
           const step = state.steps[state.activeStepIndex];
           if (!step) return;
           step.bluePlayers = clone(state.bluePlayers);
+          step.redPlayers = clone(state.redPlayers);
           step.ball = clone(state.ball);
         }
 
@@ -2130,6 +3086,9 @@
           const step = state.steps[clampedIdx];
           if (step && Array.isArray(step.bluePlayers) && step.bluePlayers.length > 0) {
             state.bluePlayers = clone(step.bluePlayers);
+          }
+          if (step && Array.isArray(step.redPlayers) && step.redPlayers.length > 0) {
+            state.redPlayers = clone(step.redPlayers);
           }
           if (step && step.ball) {
             state.ball = clone(step.ball);
@@ -2143,8 +3102,8 @@
         function applyFormation(count, resetSteps) {
           stopPlayback(true);
           state.lineCount = count;
-          state.bluePlayers = buildBlueFormation(count);
-          state.redPlayers = buildRedFormation(count);
+          state.bluePlayers = buildBlueFormation(count, state.phase);
+          state.redPlayers = buildRedFormation(count, state.phase);
 
           if (state.ball.mode === 'player') {
             const exists = state.bluePlayers.some(function (p) {
@@ -2154,15 +3113,22 @@
           }
 
           if (resetSteps || state.steps.length === 0) {
-            state.steps = [createStepSnapshot('Formación inicial: #2 listo para lanzar')];
+            state.steps = [
+              createStepSnapshot(
+                state.phase === 'defense'
+                  ? 'Formación defensiva inicial'
+                  : 'Formación inicial: #2 listo para lanzar'
+              )
+            ];
             state.activeStepIndex = 0;
           } else {
             state.steps.forEach(function (step, idx) {
               if (idx === state.activeStepIndex) {
                 step.bluePlayers = clone(state.bluePlayers);
+                step.redPlayers = clone(state.redPlayers);
                 step.ball = clone(state.ball);
               } else {
-                const fresh = buildBlueFormation(count);
+                const fresh = buildBlueFormation(count, state.phase);
                 const prevMap = {};
                 (step.bluePlayers || []).forEach(function (p) {
                   prevMap[p.id] = p;
@@ -2174,6 +3140,20 @@
                   }
                 });
                 step.bluePlayers = fresh;
+
+                const freshReds = buildRedFormation(count, state.phase);
+                const prevRedMap = {};
+                (step.redPlayers || []).forEach(function (rp) {
+                  prevRedMap[rp.id] = rp;
+                });
+                freshReds.forEach(function (fr) {
+                  if (prevRedMap[fr.id]) {
+                    fr.x = prevRedMap[fr.id].x;
+                    fr.y = prevRedMap[fr.id].y;
+                  }
+                });
+                step.redPlayers = freshReds;
+
                 if (step.ball && step.ball.mode === 'player') {
                   const hasCarrier = fresh.some(function (p) {
                     return p.id === step.ball.playerId;
@@ -2190,6 +3170,7 @@
 
         function distributeLineOutEvenly() {
           stopPlayback(true);
+          pushUndoSnapshot();
           const forwards = state.bluePlayers.filter(function (p) {
             return p.id !== '2' && p.id !== '9' && p.id !== '10';
           });
@@ -2205,41 +3186,77 @@
             forwards[i].y = BLUE_BASE_Y;
           }
 
-          state.redPlayers = buildRedFormation(state.lineCount);
+          state.redPlayers = buildRedFormation(state.lineCount, state.phase);
           syncActiveStepFromBoard();
           renderSteps();
           renderCanvas();
           showToast('Jugadores distribuidos parejo entre 5m y 15m');
         }
 
+        function createBlankPlay(targetMode, targetPhase) {
+          stopPlayback(true);
+          const nextMode = targetMode === 'team' ? 'team' : 'lineout';
+          const nextPhase = targetPhase === 'defense' ? 'defense' : 'attack';
+
+          state.mode = nextMode;
+          state.phase = nextPhase;
+          state.activePlayId = null;
+          state.name = '';
+          state.notes = '';
+          state.onlyCelulas = false;
+          state.activeStepIndex = 0;
+
+          if (nextMode === 'team') {
+            state.celulas = buildDefaultCelulas();
+            state.bluePlayers = buildTeamXVFormation(nextPhase);
+            state.redPlayers = buildTeamRedDefense(nextPhase);
+            state.ball =
+              nextPhase === 'defense'
+                ? { mode: 'free', playerId: null, x: 385, y: 245 }
+                : { mode: 'player', playerId: '9', x: 380, y: 415 };
+            state.steps = [
+              createStepSnapshot(
+                nextPhase === 'defense' ? 'Formación defensiva inicial' : 'Formación inicial'
+              )
+            ];
+          } else {
+            state.bluePlayers = buildBlueFormation(state.lineCount, nextPhase);
+            state.redPlayers = buildRedFormation(state.lineCount, nextPhase);
+            state.ball =
+              nextPhase === 'defense'
+                ? { mode: 'free', playerId: null, x: 60, y: LINE_OF_TOUCH_Y }
+                : { mode: 'player', playerId: '2', x: 60, y: LINE_OF_TOUCH_Y };
+            state.steps = [
+              createStepSnapshot(
+                nextPhase === 'defense' ? 'Formación defensiva inicial' : 'Formación inicial'
+              )
+            ];
+          }
+
+          const activeDeckTab = document.querySelector('.deck-tab.active');
+          if (nextMode === 'lineout' && activeDeckTab && activeDeckTab.dataset.tab === 'celulas') {
+            activateDeckTab('play');
+          }
+
+          state.playbookTab = nextMode;
+          if (state.pdfScope !== 'both') {
+            state.pdfScope = nextMode;
+          }
+
+          resetHistoryStack();
+          updateUI();
+          renderCanvas();
+        }
+
         function switchBoardMode(newMode, skipReset) {
           if (state.mode === newMode && !skipReset) return;
+          if (!skipReset) {
+            createBlankPlay(newMode, state.phase);
+            return;
+          }
           stopPlayback(true);
           state.mode = newMode;
 
-          if (!skipReset) {
-            state.activePlayId = null;
-            if (newMode === 'team') {
-              state.name = 'XV-01 · Célula Centro + Salida a Punta';
-              state.notes = 'Pod Centro fija defensa, #9 conecta con #10 hacia Pod Punta.';
-              state.celulas = buildDefaultCelulas();
-              state.bluePlayers = buildTeamXVFormation();
-              state.redPlayers = buildTeamRedDefense();
-              state.ball = { mode: 'player', playerId: '9', x: 380, y: 415 };
-              state.steps = [createStepSnapshot('Inicio: formación 1-3-3-1 lista con pelota en #9')];
-              state.activeStepIndex = 0;
-            } else {
-              state.name = 'Nueva jugada Line-Out';
-              state.notes = '';
-              state.bluePlayers = buildBlueFormation(state.lineCount);
-              state.redPlayers = buildRedFormation(state.lineCount);
-              state.ball = { mode: 'player', playerId: '2', x: 60, y: LINE_OF_TOUCH_Y };
-              state.steps = [createStepSnapshot('Formación inicial: #2 listo para lanzar')];
-              state.activeStepIndex = 0;
-            }
-          }
-
-          // Ensure right deck tab is valid when leaving team mode
           const activeDeckTab = document.querySelector('.deck-tab.active');
           if (newMode === 'lineout' && activeDeckTab && activeDeckTab.dataset.tab === 'celulas') {
             activateDeckTab('play');
@@ -2266,8 +3283,8 @@
         }
 
         function getStarterPlays() {
-          // 1. Line-Out Maul
-          const p1s1 = buildBlueFormation(5);
+          // 1. Line-Out Maul (Ataque)
+          const p1s1 = buildBlueFormation(5, 'attack');
           const p1s2 = clone(p1s1);
           setPos(p1s2, '1', 310, 266);
           setPos(p1s2, '4', 338, 255);
@@ -2282,8 +3299,8 @@
           setPos(p1s3, '3', 325, 224);
           setPos(p1s3, '9', 340, 254);
 
-          // 2. Line-Out Corta 4 + Salida 9-10
-          const p2s1 = buildBlueFormation(4);
+          // 2. Line-Out Corta 4 + Salida 9-10 (Ataque)
+          const p2s1 = buildBlueFormation(4, 'attack');
           const p2s2 = clone(p2s1);
           setPos(p2s2, '1', 282, 256);
           setPos(p2s2, '4', 320, 272);
@@ -2296,8 +3313,16 @@
           const p2s4 = clone(p2s3);
           setPos(p2s4, '10', 665, 315);
 
-          // 3. Team Play by Células
-          const t1s1 = buildTeamXVFormation();
+          // 3. Line-Out Defensa Presión al 4
+          const pd1 = buildBlueFormation(5, 'defense');
+          const pd2 = clone(pd1);
+          setPos(pd2, '1', 310, 265);
+          setPos(pd2, '4', 340, 250);
+          setPos(pd2, '5', 370, 265);
+          setPos(pd2, '9', 540, 310);
+
+          // 4. Team Play by Células (Ataque)
+          const t1s1 = buildTeamXVFormation('attack');
           const t1s2 = clone(t1s1);
           setPos(t1s2, '2', 455, 305);
           setPos(t1s2, '5', 425, 330);
@@ -2310,10 +3335,23 @@
           setPos(t1s3, '13', 725, 400);
           setPos(t1s3, '14', 860, 350);
 
+          // 5. Team Play Defensa (Subida ordenada)
+          const td1 = buildTeamXVFormation('defense');
+          const td2 = clone(td1);
+          ['11', '1', '4', '6', '2', '5', '8', '3', '7', '10', '12', '13', '14'].forEach(function (id) {
+            const p = td2.find(function (item) {
+              return item.id === id;
+            });
+            if (p) p.y -= 52;
+          });
+          setPos(td2, '9', 475, 335);
+          setPos(td2, '15', 500, 445);
+
           return [
             {
               id: 'starter_maul_5',
               mode: 'lineout',
+              phase: 'attack',
               name: 'LO-01 · Salto 4 + Maul',
               notes: 'Lanzamiento tenso al 4 en zona media. #1 y #5 levantan y cierran rápido para empujar el maul.',
               lineCount: 5,
@@ -2343,6 +3381,7 @@
             {
               id: 'starter_corta_4',
               mode: 'lineout',
+              phase: 'attack',
               name: 'LO-02 · Corta al 1 + Salida 9-10',
               notes: 'Hilera de 4 compacta. #1 salta adelante, descarga en el aire a #9 y salida rápida hacia #10.',
               lineCount: 4,
@@ -2376,8 +3415,33 @@
               updatedAt: new Date().toISOString()
             },
             {
+              id: 'starter_def_lineout',
+              mode: 'lineout',
+              phase: 'defense',
+              name: 'LO-D1 · Disputa al 4 y cierre de cola',
+              notes: 'Defensa en espejo: #4 disputa arriba con lift de #1 y #5; #9 cierra la cola si bajan rápido.',
+              lineCount: 5,
+              showRival: true,
+              steps: [
+                {
+                  id: uid(),
+                  text: 'Marca defensiva en hilera de 5 y #2 en 5m',
+                  bluePlayers: pd1,
+                  ball: { mode: 'free', playerId: null, x: 60, y: LINE_OF_TOUCH_Y }
+                },
+                {
+                  id: uid(),
+                  text: 'Salto de #4 a disputar lanzamiento medio; #9 cierra cola',
+                  bluePlayers: pd2,
+                  ball: { mode: 'free', playerId: null, x: 340, y: 230 }
+                }
+              ],
+              updatedAt: new Date().toISOString()
+            },
+            {
               id: 'starter_team_celulas',
               mode: 'team',
+              phase: 'attack',
               name: 'XV-01 · Pod Centro + Ataque Backs',
               notes: 'Pod Centro fija la marca sobre 22m. #9 conecta rápido con #10 y los backs atacan el canal exterior.',
               lineCount: 5,
@@ -2402,6 +3466,32 @@
                   text: 'Limpieza rápida de #9 hacia #10 y salida por afuera',
                   bluePlayers: t1s3,
                   ball: { mode: 'player', playerId: '13', x: 725, y: 400 }
+                }
+              ],
+              updatedAt: new Date().toISOString()
+            },
+            {
+              id: 'starter_team_defense',
+              mode: 'team',
+              phase: 'defense',
+              name: 'XV-D1 · Subida en línea y cobertura #15',
+              notes: 'Línea defensiva conectada en bloque; #9 barre detrás del ruck y #15 cubre el fondo.',
+              lineCount: 5,
+              showRival: true,
+              onlyCelulas: false,
+              celulas: buildDefaultCelulas(),
+              steps: [
+                {
+                  id: uid(),
+                  text: 'Línea defensiva plantada y conectada antes del pase rival',
+                  bluePlayers: td1,
+                  ball: { mode: 'free', playerId: null, x: 385, y: 245 }
+                },
+                {
+                  id: uid(),
+                  text: 'Subida rápida en bloque cortando espacio exterior',
+                  bluePlayers: td2,
+                  ball: { mode: 'free', playerId: null, x: 525, y: 235 }
                 }
               ],
               updatedAt: new Date().toISOString()
@@ -2465,14 +3555,21 @@
           const scale = (options && options.scale) || 1;
           const activePlayers = (options && options.overridePlayers) ||
             (playback.isPlaying && playback.renderPlayers ? playback.renderPlayers : pctx.bluePlayers);
-          const activeBall = (options && options.overrideBall) ||
-            (playback.isPlaying && playback.renderBall ? playback.renderBall : pctx.ball);
           const stepIndex =
             options && typeof options.overrideStepIndex === 'number'
               ? options.overrideStepIndex
               : playback.isPlaying
                 ? playback.toIndex
                 : pctx.activeStepIndex;
+          const activeReds =
+            (options && options.overrideReds) ||
+            (playback.isPlaying && playback.renderReds
+              ? playback.renderReds
+              : isExport && pctx.steps && pctx.steps[stepIndex] && Array.isArray(pctx.steps[stepIndex].redPlayers)
+                ? pctx.steps[stepIndex].redPlayers
+                : pctx.redPlayers);
+          const activeBall = (options && options.overrideBall) ||
+            (playback.isPlaying && playback.renderBall ? playback.renderBall : pctx.ball);
           const stepFrac = options && typeof options.overrideFrac === 'number' ? options.overrideFrac : 1;
 
           targetCtx.save();
@@ -2483,9 +3580,9 @@
           targetCtx.scale(scale, scale);
 
           if (pctx.mode === 'team') {
-            drawTeamPitchBackground(targetCtx);
+            drawTeamPitchBackground(targetCtx, pctx.phase);
           } else {
-            drawLineOutPitchBackground(targetCtx);
+            drawLineOutPitchBackground(targetCtx, pctx.phase);
           }
 
           // 1. Cumulative Ball Path Arrows across ALL steps up to current step
@@ -2524,7 +3621,7 @@
             }
           }
 
-          // 2. Player movement arrows for the active step transition
+          // 2. Player movement arrows for the active step transition (Blue & Rival)
           if (stepIndex > 0 && pctx.steps[stepIndex - 1]) {
             const prevStep = pctx.steps[stepIndex - 1];
             const visibleSet = new Set(
@@ -2555,6 +3652,31 @@
                 drawStepArrow(targetCtx, prevP.x, prevP.y, currP.x, currP.y, '#FACC15', false, rad + 4, 2.6);
               }
             });
+
+            if (pctx.showRival) {
+              const prevReds = Array.isArray(prevStep.redPlayers) && prevStep.redPlayers.length > 0 ? prevStep.redPlayers : pctx.redPlayers || [];
+              prevReds.forEach(function (prevR) {
+                const currR = (activeReds || []).find(function (r) {
+                  return r.id === prevR.id;
+                });
+                if (!currR) return;
+                const dist = Math.hypot(currR.x - prevR.x, currR.y - prevR.y);
+                if (dist > 10) {
+                  if (!isExport) {
+                    targetCtx.save();
+                    targetCtx.beginPath();
+                    targetCtx.arc(prevR.x, prevR.y, (pctx.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS) - 3, 0, Math.PI * 2);
+                    targetCtx.strokeStyle = 'rgba(251, 113, 133, 0.35)';
+                    targetCtx.lineWidth = 1.5;
+                    targetCtx.setLineDash([4, 4]);
+                    targetCtx.stroke();
+                    targetCtx.restore();
+                  }
+                  const rad = pctx.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS;
+                  drawStepArrow(targetCtx, prevR.x, prevR.y, currR.x, currR.y, '#FB7185', false, rad + 4, 2.4);
+                }
+              });
+            }
           }
 
           // 3. Snap Guide (interactive only)
@@ -2594,7 +3716,7 @@
 
           // 4. Red Rival Team
           if (pctx.showRival) {
-            pctx.redPlayers.forEach(function (p) {
+            (activeReds || []).forEach(function (p) {
               drawPlayerToken(targetCtx, p, '#DC2626', '#FEE2E2', false, pctx.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS);
             });
           }
@@ -2620,6 +3742,46 @@
             );
           });
 
+          // Touch drag halo for ergonomic visibility under finger
+          if (!isExport && interaction.active && interaction.isTouch) {
+            const haloRad = (pctx.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS) + 12;
+            let hx = null;
+            let hy = null;
+            let haloIsRival = false;
+            if (interaction.type === 'player') {
+              const draggedP = activePlayers.find(function (p) {
+                return p.id === interaction.targetId;
+              });
+              if (draggedP) {
+                hx = draggedP.x;
+                hy = draggedP.y;
+              }
+            } else if (interaction.type === 'redPlayer') {
+              const draggedR = (activeReds || []).find(function (p) {
+                return p.id === interaction.targetId;
+              });
+              if (draggedR) {
+                hx = draggedR.x;
+                hy = draggedR.y;
+                haloIsRival = true;
+              }
+            } else if (interaction.type === 'ball' && activeBall.mode === 'free') {
+              hx = activeBall.x;
+              hy = activeBall.y;
+            }
+            if (hx !== null && hy !== null) {
+              targetCtx.save();
+              targetCtx.beginPath();
+              targetCtx.arc(hx, hy, haloRad, 0, Math.PI * 2);
+              targetCtx.fillStyle = haloIsRival ? 'rgba(244, 63, 94, 0.22)' : 'rgba(56, 189, 248, 0.18)';
+              targetCtx.fill();
+              targetCtx.strokeStyle = haloIsRival ? 'rgba(251, 113, 133, 0.8)' : 'rgba(56, 189, 248, 0.72)';
+              targetCtx.lineWidth = 2;
+              targetCtx.stroke();
+              targetCtx.restore();
+            }
+          }
+
           // 6. Rugby Ball
           if (activeBall.mode === 'free') {
             drawRugbyBall(targetCtx, activeBall.x, activeBall.y, 1.1);
@@ -2636,7 +3798,7 @@
           targetCtx.restore();
         }
 
-        function drawLineOutPitchBackground(targetCtx) {
+        function drawLineOutPitchBackground(targetCtx, phase) {
           targetCtx.fillStyle = '#246B38';
           targetCtx.fillRect(0, 0, W, H);
 
@@ -2727,11 +3889,11 @@
           targetCtx.fillText('ZONA DE TOUCH', 0, 0);
           targetCtx.restore();
 
-          drawAttackIndicator(targetCtx, W - 46, 128);
+          drawAttackIndicator(targetCtx, W - 46, 128, phase);
           targetCtx.restore();
         }
 
-        function drawTeamPitchBackground(targetCtx) {
+        function drawTeamPitchBackground(targetCtx, phase) {
           targetCtx.fillStyle = '#246B38';
           targetCtx.fillRect(0, 0, W, H);
 
@@ -2822,27 +3984,39 @@
           targetCtx.fillText('15m', r15, H - 16);
           targetCtx.fillText('5m', r5, H - 16);
 
-          drawAttackIndicator(targetCtx, TEAM_RIGHT_X - 36, 165);
+          drawAttackIndicator(targetCtx, TEAM_RIGHT_X - 36, 165, phase);
           targetCtx.restore();
         }
 
-        function drawAttackIndicator(c, ax, bottomY) {
-          c.fillStyle = 'rgba(255, 255, 255, 0.62)';
-          c.strokeStyle = 'rgba(255, 255, 255, 0.62)';
+        function drawAttackIndicator(c, ax, bottomY, phase) {
+          const isDef = phase === 'defense';
+          const tint = isDef ? 'rgba(253, 164, 175, 0.78)' : 'rgba(255, 255, 255, 0.62)';
+          c.fillStyle = tint;
+          c.strokeStyle = tint;
           c.lineWidth = 2;
           c.beginPath();
-          c.moveTo(ax, bottomY);
-          c.lineTo(ax, bottomY - 58);
-          c.stroke();
-          c.beginPath();
-          c.moveTo(ax, bottomY - 64);
-          c.lineTo(ax - 6, bottomY - 52);
-          c.lineTo(ax + 6, bottomY - 52);
+          if (isDef) {
+            c.moveTo(ax, bottomY - 62);
+            c.lineTo(ax, bottomY - 6);
+            c.stroke();
+            c.beginPath();
+            c.moveTo(ax, bottomY);
+            c.lineTo(ax - 6, bottomY - 12);
+            c.lineTo(ax + 6, bottomY - 12);
+          } else {
+            c.moveTo(ax, bottomY);
+            c.lineTo(ax, bottomY - 58);
+            c.stroke();
+            c.beginPath();
+            c.moveTo(ax, bottomY - 64);
+            c.lineTo(ax - 6, bottomY - 52);
+            c.lineTo(ax + 6, bottomY - 52);
+          }
           c.closePath();
           c.fill();
           c.font = '700 11px "Plus Jakarta Sans", sans-serif';
           c.textAlign = 'center';
-          c.fillText('ATAQUE', ax, bottomY + 14);
+          c.fillText(isDef ? 'DEFENSA' : 'ATAQUE', ax, bottomY + 14);
         }
 
         function roundRect(c, x, y, w, h, r) {
@@ -2967,10 +4141,13 @@
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           ctx.clearRect(0, 0, W, H);
           drawPitchScene(ctx, { exportMode: false });
+          if (liveBoardOverlay && liveBoardOverlay.classList.contains('open')) {
+            renderLivePitchAndOverlay();
+          }
         }
 
         // Frame Interpolation Helper (shared by Playback & GIF Export)
-        function computeInterpolatedState(fromStep, toStep, rawT) {
+        function computeInterpolatedState(fromStep, toStep, rawT, fallbackReds) {
           const t = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
           const players = (toStep.bluePlayers || []).map(function (tp) {
             const fp = (fromStep.bluePlayers || []).find(function (p) {
@@ -2982,6 +4159,21 @@
               role: tp.role,
               x: fp.x + (tp.x - fp.x) * t,
               y: fp.y + (tp.y - fp.y) * t
+            };
+          });
+
+          const toRedsSrc = Array.isArray(toStep.redPlayers) && toStep.redPlayers.length > 0 ? toStep.redPlayers : fallbackReds || [];
+          const fromRedsSrc = Array.isArray(fromStep.redPlayers) && fromStep.redPlayers.length > 0 ? fromStep.redPlayers : fallbackReds || [];
+          const redPlayers = toRedsSrc.map(function (tr) {
+            const fr = fromRedsSrc.find(function (r) {
+              return r.id === tr.id;
+            }) || tr;
+            return {
+              id: tr.id,
+              num: tr.num,
+              role: tr.role,
+              x: fr.x + (tr.x - fr.x) * t,
+              y: fr.y + (tr.y - fr.y) * t
             };
           });
 
@@ -2998,7 +4190,7 @@
               y: fromBallPos.y + (toBallPos.y - fromBallPos.y) * t
             };
           }
-          return { players: players, ball: ball };
+          return { players: players, redPlayers: redPlayers, ball: ball };
         }
 
         // Sequence Playback
@@ -3010,6 +4202,7 @@
           const wasPlaying = playback.isPlaying;
           playback.isPlaying = false;
           playback.renderPlayers = null;
+          playback.renderReds = null;
           playback.renderBall = null;
           if (wasPlaying && !silent) {
             updatePlaybackUI();
@@ -3047,8 +4240,9 @@
               return;
             }
 
-            const interp = computeInterpolatedState(fromStep, toStep, rawT);
+            const interp = computeInterpolatedState(fromStep, toStep, rawT, state.redPlayers);
             playback.renderPlayers = interp.players;
+            playback.renderReds = interp.redPlayers;
             playback.renderBall = interp.ball;
             renderCanvas();
 
@@ -3064,6 +4258,7 @@
               } else {
                 playback.isPlaying = false;
                 playback.renderPlayers = null;
+                playback.renderReds = null;
                 playback.renderBall = null;
                 selectStep(state.steps.length - 1, false);
                 return;
@@ -3446,7 +4641,7 @@
               const lut = buildGifPaletteAndLut().lut;
               const titleText = pctx.name;
 
-              function captureFrame(players, ball, stepIdx, frac, delayCs) {
+              function captureFrame(players, reds, ball, stepIdx, frac, delayCs) {
                 octx.fillStyle = '#0F172A';
                 octx.fillRect(0, 0, gifW, headerH);
 
@@ -3463,6 +4658,7 @@
                   offsetY: headerH,
                   scale: scale,
                   overridePlayers: players,
+                  overrideReds: reds,
                   overrideBall: ball,
                   overrideStepIndex: stepIdx,
                   overrideFrac: frac
@@ -3478,7 +4674,7 @@
               }
 
               const frames = [];
-              frames.push(captureFrame(pctx.steps[0].bluePlayers, pctx.steps[0].ball, 0, 1, 65));
+              frames.push(captureFrame(pctx.steps[0].bluePlayers, pctx.steps[0].redPlayers || pctx.redPlayers, pctx.steps[0].ball, 0, 1, 65));
 
               const subSteps = 10;
               for (let s = 1; s < pctx.steps.length; s++) {
@@ -3486,10 +4682,10 @@
                 const toStep = pctx.steps[s];
                 for (let f = 1; f <= subSteps; f++) {
                   const frac = f / subSteps;
-                  const interp = computeInterpolatedState(fromStep, toStep, frac);
+                  const interp = computeInterpolatedState(fromStep, toStep, frac, pctx.redPlayers);
                   const isLastOfStep = f === subSteps;
                   const delay = isLastOfStep ? (s === pctx.steps.length - 1 ? 110 : 50) : 8;
-                  frames.push(captureFrame(interp.players, interp.ball, s, frac, delay));
+                  frames.push(captureFrame(interp.players, interp.redPlayers, interp.ball, s, frac, delay));
                 }
               }
 
@@ -3670,28 +4866,30 @@
           return new Blob(chunks, { type: 'application/pdf' });
         }
 
-        function exportPlaybookAsPdf(triggerBtn) {
-          const savedPlays = loadPlaybookFromStorage();
+        function resolvePlaybookExportSections() {
+          const savedPlays = getActivePlaybookPlays();
+          const phaseFilter = state.exportPhaseFilter || 'all';
+          const matchesPhase = function (p) {
+            return phaseFilter === 'all' || getPlayPhase(p) === phaseFilter;
+          };
           const lineoutSaved = savedPlays.filter(function (p) {
-            return getPlayMode(p) === 'lineout';
+            return getPlayMode(p) === 'lineout' && matchesPhase(p);
           });
           const teamSaved = savedPlays.filter(function (p) {
-            return getPlayMode(p) === 'team';
+            return getPlayMode(p) === 'team' && matchesPhase(p);
           });
 
+          const phaseEmptyTag =
+            phaseFilter === 'attack' ? ' de Ataque' : phaseFilter === 'defense' ? ' de Defensa' : '';
           const scope = state.pdfScope || state.playbookTab || 'lineout';
           const sections = [];
 
           if (scope === 'lineout') {
-            const list =
-              lineoutSaved.length > 0
-                ? lineoutSaved
-                : state.mode === 'lineout'
-                  ? [serializeCurrentPlay(false)]
-                  : [];
+            const curMatch = state.mode === 'lineout' && (phaseFilter === 'all' || state.phase === phaseFilter);
+            const list = lineoutSaved.length > 0 ? lineoutSaved : curMatch ? [serializeCurrentPlay(false)] : [];
             if (list.length === 0) {
-              showToast('No hay jugadas de Line-Out guardadas para exportar');
-              return;
+              showToast('No hay jugadas de Line-Out' + phaseEmptyTag + ' para exportar');
+              return null;
             }
             sections.push({
               key: 'lineout',
@@ -3702,20 +4900,16 @@
               plays: list
             });
           } else if (scope === 'team') {
-            const list =
-              teamSaved.length > 0
-                ? teamSaved
-                : state.mode === 'team'
-                  ? [serializeCurrentPlay(false)]
-                  : [];
+            const curMatch = state.mode === 'team' && (phaseFilter === 'all' || state.phase === phaseFilter);
+            const list = teamSaved.length > 0 ? teamSaved : curMatch ? [serializeCurrentPlay(false)] : [];
             if (list.length === 0) {
-              showToast('No hay jugadas de Equipo completo guardadas para exportar');
-              return;
+              showToast('No hay jugadas de Equipo completo' + phaseEmptyTag + ' para exportar');
+              return null;
             }
             sections.push({
               key: 'team',
               title: 'SECCIÓN · EQUIPO COMPLETO Y CÉLULAS',
-              subtitle: 'Organización ofensiva XV, pods de forwards y lanzamientos',
+              subtitle: 'Organización táctica XV, pods de forwards y cobertura',
               badge: 'EQUIPO · XV',
               accent: '#0284C7',
               plays: list
@@ -3735,7 +4929,7 @@
               sections.push({
                 key: 'team',
                 title: (lineoutSaved.length > 0 ? 'SECCIÓN 02' : 'SECCIÓN 01') + ' · EQUIPO COMPLETO Y CÉLULAS',
-                subtitle: 'Organización ofensiva XV, pods de forwards y lanzamientos',
+                subtitle: 'Organización táctica XV, pods de forwards y cobertura',
                 badge: 'EQUIPO · XV',
                 accent: '#0284C7',
                 plays: teamSaved
@@ -3743,6 +4937,10 @@
             }
             if (sections.length === 0) {
               const cur = serializeCurrentPlay(false);
+              if (phaseFilter !== 'all' && getPlayPhase(cur) !== phaseFilter) {
+                showToast('No hay jugadas' + phaseEmptyTag + ' guardadas para exportar');
+                return null;
+              }
               sections.push({
                 key: getPlayMode(cur),
                 title: getPlayMode(cur) === 'team' ? 'SECCIÓN · EQUIPO COMPLETO Y CÉLULAS' : 'SECCIÓN · LINE-OUT',
@@ -3753,6 +4951,133 @@
               });
             }
           }
+
+          return { scope: scope, phaseFilter: phaseFilter, sections: sections };
+        }
+
+        function exportPlaybookAsGif(triggerBtn) {
+          const resolved = resolvePlaybookExportSections();
+          if (!resolved) return;
+
+          const allPlays = [];
+          resolved.sections.forEach(function (sec) {
+            sec.plays.forEach(function (play) {
+              allPlays.push(play);
+            });
+          });
+          if (allPlays.length === 0) {
+            showToast('No hay jugadas para generar el GIF');
+            return;
+          }
+
+          stopPlayback(true);
+          const labelEl = triggerBtn ? triggerBtn.querySelector('span') || triggerBtn : null;
+          const originalLabel = labelEl ? labelEl.textContent : '';
+          if (triggerBtn) {
+            triggerBtn.disabled = true;
+          }
+          if (labelEl) {
+            labelEl.textContent = 'Generando...';
+          }
+          showToast('Generando GIF con ' + allPlays.length + (allPlays.length === 1 ? ' jugada...' : ' jugadas...'));
+
+          setTimeout(function () {
+            try {
+              const scale = allPlays.length > 6 ? 0.68 : 0.74;
+              const subSteps = allPlays.length > 6 ? 6 : 8;
+              const headerH = 44;
+              const gifW = Math.round(W * scale);
+              const gifH = headerH + Math.round(H * scale);
+              const off = document.createElement('canvas');
+              off.width = gifW;
+              off.height = gifH;
+              const octx = off.getContext('2d', { willReadFrequently: true });
+              const lut = buildGifPaletteAndLut().lut;
+
+              function capturePlayFrame(pctx, players, reds, ball, stepIdx, frac, delayCs) {
+                octx.fillStyle = '#0F172A';
+                octx.fillRect(0, 0, gifW, headerH);
+
+                octx.fillStyle = '#F8FAFC';
+                octx.font = '700 20px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+                octx.textAlign = 'left';
+                octx.textBaseline = 'middle';
+                octx.fillText(fitTextEllipsis(octx, pctx.name, gifW - 32), 16, headerH / 2);
+
+                drawPitchScene(octx, {
+                  exportMode: true,
+                  playContext: pctx,
+                  offsetX: 0,
+                  offsetY: headerH,
+                  scale: scale,
+                  overridePlayers: players,
+                  overrideReds: reds,
+                  overrideBall: ball,
+                  overrideStepIndex: stepIdx,
+                  overrideFrac: frac
+                });
+
+                const imgData = octx.getImageData(0, 0, gifW, gifH).data;
+                const pixels = new Uint8Array(gifW * gifH);
+                for (let p = 0, q = 0; p < pixels.length; p++, q += 4) {
+                  const idx = ((imgData[q] >> 3) << 10) | ((imgData[q + 1] >> 3) << 5) | (imgData[q + 2] >> 3);
+                  pixels[p] = lut[idx];
+                }
+                return { pixels: pixels, delayCs: delayCs };
+              }
+
+              const frames = [];
+              allPlays.forEach(function (rawPlay) {
+                const pctx = normalizePlayContext(rawPlay);
+                if (pctx.steps.length <= 1) {
+                  const onlyStep = pctx.steps[0];
+                  frames.push(capturePlayFrame(pctx, onlyStep.bluePlayers, onlyStep.redPlayers || pctx.redPlayers, onlyStep.ball, 0, 1, 140));
+                  return;
+                }
+
+                frames.push(capturePlayFrame(pctx, pctx.steps[0].bluePlayers, pctx.steps[0].redPlayers || pctx.redPlayers, pctx.steps[0].ball, 0, 1, 60));
+                for (let s = 1; s < pctx.steps.length; s++) {
+                  const fromStep = pctx.steps[s - 1];
+                  const toStep = pctx.steps[s];
+                  for (let f = 1; f <= subSteps; f++) {
+                    const frac = f / subSteps;
+                    const interp = computeInterpolatedState(fromStep, toStep, frac, pctx.redPlayers);
+                    const isLastOfStep = f === subSteps;
+                    const isLastStep = s === pctx.steps.length - 1;
+                    const delay = isLastOfStep ? (isLastStep ? 115 : 50) : 8;
+                    frames.push(capturePlayFrame(pctx, interp.players, interp.redPlayers, interp.ball, s, frac, delay));
+                  }
+                }
+              });
+
+              const bytes = encodeGifFrames(frames, gifW, gifH);
+              const blob = new Blob([bytes], { type: 'image/gif' });
+              const clubPrefix = (state.clubName || '').trim() || 'playbook-rugby';
+              const scopeSuffix =
+                resolved.scope === 'both' ? 'unificado' : resolved.scope === 'team' ? 'equipo' : 'lineout';
+              downloadBlob(blob, slugifyName(clubPrefix) + '-' + scopeSuffix + '-todas-jugadas.gif');
+              showToast(
+                'GIF de todas las jugadas descargado (' + Math.round(bytes.length / 1024) + ' KB)'
+              );
+            } catch (err) {
+              showToast('No se pudo generar el GIF de las jugadas');
+            } finally {
+              if (triggerBtn) {
+                triggerBtn.disabled = false;
+              }
+              if (labelEl) {
+                labelEl.textContent = originalLabel;
+              }
+            }
+          }, 40);
+        }
+
+        function exportPlaybookAsPdf(triggerBtn) {
+          const resolved = resolvePlaybookExportSections();
+          if (!resolved) return;
+
+          const scope = resolved.scope;
+          const sections = resolved.sections;
 
           const totalPlaysCount = sections.reduce(function (acc, s) {
             return acc + s.plays.length;
@@ -3787,12 +5112,18 @@
                 });
                 const yearLabel = String(new Date().getFullYear());
 
+                const phaseTag =
+                  resolved.phaseFilter === 'attack'
+                    ? ' · ATAQUE'
+                    : resolved.phaseFilter === 'defense'
+                      ? ' · DEFENSA'
+                      : '';
                 const scopeLabel =
-                  scope === 'both'
+                  (scope === 'both'
                     ? 'PLAYBOOK UNIFICADO'
                     : scope === 'team'
                       ? 'EQUIPO COMPLETO · CÉLULAS'
-                      : 'PLAYBOOK LINE-OUT';
+                      : 'PLAYBOOK LINE-OUT') + phaseTag;
 
                 function drawContainedImage(g, img, x, y, boxW, boxH) {
                   if (!img || !img.width || !img.height) return;
@@ -3886,13 +5217,9 @@
 
                 sections.forEach(function (sec) {
                   currentRunningSection = sec;
-                  if (!pctx2d || curY + 460 > MAX_Y) {
-                    startContentPage(sec);
-                  } else {
-                    curY += 6;
-                  }
+                  startContentPage(sec);
 
-                  // Section Banner
+                  // Section Banner on first page of each section
                   const secBannerH = 74;
                   pctx2d.save();
                   roundRect(pctx2d, MARGIN, curY, CONTENT_W, secBannerH, 12);
@@ -3931,6 +5258,9 @@
                   curY += secBannerH + 26;
 
                   sec.plays.forEach(function (rawPlay, localIdx) {
+                    if (localIdx > 0) {
+                      startContentPage(sec);
+                    }
                     globalPlayCounter++;
                     const pctx = normalizePlayContext(rawPlay);
                     const steps = pctx.steps;
@@ -3996,7 +5326,7 @@
                     }
 
                     const firstRowH = rowsData.length > 0 ? rowsData[0].totalH : 0;
-                    if (curY + playHeadH + firstRowH > MAX_Y && curY > 210) {
+                    if (localIdx === 0 && curY + playHeadH + firstRowH > MAX_Y) {
                       startContentPage(sec);
                     }
 
@@ -4007,6 +5337,7 @@
                       sectionTitle: sec.title,
                       name: pctx.name,
                       mode: pctx.mode,
+                      phase: pctx.phase,
                       lineCount: pctx.lineCount,
                       stepsCount: steps.length,
                       pageNumber: contentCanvases.length + 1
@@ -4038,6 +5369,19 @@
                     // Metadata chips
                     let chipX = MARGIN + 58;
                     const chipY = curY + 38;
+                    const phaseChipLabel = pctx.phase === 'defense' ? 'DEFENSA' : 'ATAQUE';
+                    const wPhase = drawPill(
+                      pctx2d,
+                      chipX,
+                      chipY,
+                      phaseChipLabel,
+                      pctx.phase === 'defense' ? '#FFE4E6' : '#D1FAE5',
+                      pctx.phase === 'defense' ? '#BE123C' : '#065F46',
+                      '700 13px "JetBrains Mono", monospace',
+                      10,
+                      24
+                    );
+                    chipX += wPhase + 8;
                     const modeChipText =
                       pctx.mode === 'team' ? 'Equipo · Células' : 'Line-Out · ' + pctx.lineCount + ' jug.';
                     const w1 = drawPill(
@@ -4228,6 +5572,7 @@
                           offsetY: cardY + rowObj.capH,
                           scale: pitchScale,
                           overridePlayers: item.step.bluePlayers,
+                          overrideReds: item.step.redPlayers || pctx.redPlayers,
                           overrideBall: item.step.ball,
                           overrideStepIndex: item.stepIndex,
                           overrideFrac: 1
@@ -4244,19 +5589,6 @@
 
                       curY += rowObj.totalH + 22;
                     });
-
-                    if (localIdx < sec.plays.length - 1) {
-                      curY += 6;
-                      if (curY < MAX_Y - 40) {
-                        pctx2d.strokeStyle = '#E2E8F0';
-                        pctx2d.lineWidth = 1.5;
-                        pctx2d.beginPath();
-                        pctx2d.moveTo(MARGIN, curY);
-                        pctx2d.lineTo(PAGE_W - MARGIN, curY);
-                        pctx2d.stroke();
-                        curY += 28;
-                      }
-                    }
                   });
                 });
 
@@ -4518,6 +5850,8 @@
                   cg.fillText(fitTextEllipsis(cg, entry.name, tocItemW - 175), rx + 62, ry + (twoColToc ? 9 : 12));
 
                   const metaSub =
+                    (entry.phase === 'defense' ? 'Defensa' : 'Ataque') +
+                    ' · ' +
                     (entry.mode === 'team' ? 'Equipo · Células' : 'Line-Out (' + entry.lineCount + ')') +
                     ' · ' +
                     entry.stepsCount +
@@ -4602,8 +5936,9 @@
         }
 
         // Pointer Coordinates & Dragging
-        function getPointerPos(e) {
-          const rect = canvas.getBoundingClientRect();
+        function getPointerPos(e, targetCanvas) {
+          const refCanvas = targetCanvas || canvas;
+          const rect = refCanvas.getBoundingClientRect();
           return {
             x: ((e.clientX - rect.left) / rect.width) * W,
             y: ((e.clientY - rect.top) / rect.height) * H
@@ -4617,36 +5952,67 @@
           };
         }
 
-        function findBluePlayerAt(x, y) {
+        function getTouchHitRadius(baseRad, pointerType, targetCanvas) {
+          if (pointerType !== 'touch') return baseRad + 6;
+          const refCanvas = targetCanvas || canvas;
+          const rect = refCanvas.getBoundingClientRect();
+          const cssScale = Math.max(0.28, (rect && rect.width ? rect.width : W) / W);
+          return Math.min(46, Math.max(baseRad + 11, 25 / cssScale));
+        }
+
+        function findBluePlayerAt(x, y, pointerType, targetCanvas) {
           const visible = getVisibleBluePlayers(state.bluePlayers);
-          const rad = (state.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS) + 6;
+          const baseRad = state.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS;
+          const rad = getTouchHitRadius(baseRad, pointerType, targetCanvas);
+          let best = null;
+          let bestDist = Infinity;
           for (let i = visible.length - 1; i >= 0; i--) {
             const p = visible[i];
-            if (Math.hypot(x - p.x, y - p.y) <= rad) {
-              return p;
+            const dist = Math.hypot(x - p.x, y - p.y);
+            if (dist <= rad && dist < bestDist) {
+              best = p;
+              bestDist = dist;
             }
           }
-          return null;
+          return best;
         }
 
-        function isFreeBallAt(x, y) {
+        function findRedPlayerAt(x, y, pointerType, targetCanvas) {
+          if (!state.showRival) return null;
+          const baseRad = state.mode === 'team' ? TEAM_TOKEN_RADIUS : TOKEN_RADIUS;
+          const rad = getTouchHitRadius(baseRad, pointerType, targetCanvas);
+          let best = null;
+          let bestDist = Infinity;
+          for (let i = state.redPlayers.length - 1; i >= 0; i--) {
+            const p = state.redPlayers[i];
+            const dist = Math.hypot(x - p.x, y - p.y);
+            if (dist <= rad && dist < bestDist) {
+              best = p;
+              bestDist = dist;
+            }
+          }
+          return best;
+        }
+
+        function isFreeBallAt(x, y, pointerType, targetCanvas) {
           if (state.ball.mode !== 'free') return false;
-          return Math.hypot(x - state.ball.x, y - state.ball.y) <= 22;
+          const rad = getTouchHitRadius(16, pointerType, targetCanvas);
+          return Math.hypot(x - state.ball.x, y - state.ball.y) <= rad;
         }
 
-        function computeSnapPos(draggedPlayer, rawX, rawY) {
-          const visible = getVisibleBluePlayers(state.bluePlayers);
+        function computeSnapPos(draggedPlayer, rawX, rawY, isRival) {
+          const list = isRival ? state.redPlayers : getVisibleBluePlayers(state.bluePlayers);
           const yCandidates = [];
           if (state.mode === 'lineout') {
             yCandidates.push({
-              y: BLUE_BASE_Y,
+              y: isRival ? RED_BASE_Y : BLUE_BASE_Y,
               x1: LINE_5M_X,
               x2: LINE_15M_X,
-              label: 'Alineado · Línea base'
+              label: isRival ? 'Alineado · Base rival' : 'Alineado · Línea base'
             });
           }
 
-          visible.forEach(function (other) {
+          list.forEach(function (other) {
             if (other.id !== draggedPlayer.id) {
               yCandidates.push({
                 y: other.y,
@@ -4685,7 +6051,7 @@
           if (state.mode === 'team') {
             let bestX = null;
             let minDiffX = SNAP_THRESHOLD + 1;
-            visible.forEach(function (other) {
+            list.forEach(function (other) {
               if (other.id !== draggedPlayer.id) {
                 const diff = Math.abs(rawX - other.x);
                 if (diff < minDiffX) {
@@ -4712,39 +6078,77 @@
           return { x: rawX, y: rawY, guide: null };
         }
 
-        canvas.addEventListener('pointerdown', function (e) {
-          if (e.button !== 0 && e.pointerType === 'mouse') return;
+        function beginPitchPointerDown(e, targetCanvas) {
+          if (e.button !== 0 && e.pointerType === 'mouse') return false;
           stopPlayback(false);
-          const pos = getPointerPos(e);
+          const pos = getPointerPos(e, targetCanvas);
+          const isTouch = e.pointerType === 'touch';
 
-          if (isFreeBallAt(pos.x, pos.y)) {
+          if (isFreeBallAt(pos.x, pos.y, e.pointerType, targetCanvas)) {
+            interaction.preDragSnap = captureHistorySnapshot();
             interaction.active = true;
             interaction.pointerId = e.pointerId;
+            interaction.isTouch = isTouch;
             interaction.type = 'ball';
             interaction.offsetX = pos.x - state.ball.x;
             interaction.offsetY = pos.y - state.ball.y;
-            canvas.setPointerCapture(e.pointerId);
-            updateCursor(pos);
-            return;
+            try {
+              targetCanvas.setPointerCapture(e.pointerId);
+            } catch (err) {
+              // ignore
+            }
+            if (targetCanvas === canvas) updateCursor(pos);
+            if (isTouch) renderCanvas();
+            return true;
           }
 
-          const player = findBluePlayerAt(pos.x, pos.y);
+          const player = findBluePlayerAt(pos.x, pos.y, e.pointerType, targetCanvas);
           if (player) {
+            interaction.preDragSnap = captureHistorySnapshot();
             interaction.active = true;
             interaction.pointerId = e.pointerId;
+            interaction.isTouch = isTouch;
             interaction.type = 'player';
             interaction.targetId = player.id;
             interaction.offsetX = pos.x - player.x;
             interaction.offsetY = pos.y - player.y;
-            canvas.setPointerCapture(e.pointerId);
-            updateCursor(pos);
+            try {
+              targetCanvas.setPointerCapture(e.pointerId);
+            } catch (err) {
+              // ignore
+            }
+            if (targetCanvas === canvas) updateCursor(pos);
+            if (isTouch) renderCanvas();
+            return true;
           }
-        });
 
-        canvas.addEventListener('pointermove', function (e) {
-          const pos = getPointerPos(e);
+          const rival = findRedPlayerAt(pos.x, pos.y, e.pointerType, targetCanvas);
+          if (rival) {
+            interaction.preDragSnap = captureHistorySnapshot();
+            interaction.active = true;
+            interaction.pointerId = e.pointerId;
+            interaction.isTouch = isTouch;
+            interaction.type = 'redPlayer';
+            interaction.targetId = rival.id;
+            interaction.offsetX = pos.x - rival.x;
+            interaction.offsetY = pos.y - rival.y;
+            try {
+              targetCanvas.setPointerCapture(e.pointerId);
+            } catch (err) {
+              // ignore
+            }
+            if (targetCanvas === canvas) updateCursor(pos);
+            if (isTouch) renderCanvas();
+            return true;
+          }
+
+          return false;
+        }
+
+        function movePitchPointer(e, targetCanvas) {
+          const pos = getPointerPos(e, targetCanvas);
           if (!interaction.active) {
-            updateCursor(pos);
+            if (targetCanvas === canvas) updateCursor(pos);
             return;
           }
           if (e.pointerId !== interaction.pointerId) return;
@@ -4755,9 +6159,20 @@
             });
             if (!player) return;
             const clamped = clampPos(pos.x - interaction.offsetX, pos.y - interaction.offsetY);
-            const snapped = computeSnapPos(player, clamped.x, clamped.y);
+            const snapped = computeSnapPos(player, clamped.x, clamped.y, false);
             player.x = snapped.x;
             player.y = snapped.y;
+            interaction.snapGuide = snapped.guide;
+            renderCanvas();
+          } else if (interaction.type === 'redPlayer') {
+            const rival = state.redPlayers.find(function (p) {
+              return p.id === interaction.targetId;
+            });
+            if (!rival) return;
+            const clamped = clampPos(pos.x - interaction.offsetX, pos.y - interaction.offsetY);
+            const snapped = computeSnapPos(rival, clamped.x, clamped.y, true);
+            rival.x = snapped.x;
+            rival.y = snapped.y;
             interaction.snapGuide = snapped.guide;
             renderCanvas();
           } else if (interaction.type === 'ball') {
@@ -4766,36 +6181,60 @@
             state.ball.y = clamped.y;
             renderCanvas();
           }
-        });
+        }
 
-        function finishPointer(e) {
+        function finishPointer(e, targetCanvas) {
+          const refCanvas = targetCanvas || canvas;
           if (!interaction.active || e.pointerId !== interaction.pointerId) return;
           try {
-            canvas.releasePointerCapture(e.pointerId);
+            refCanvas.releasePointerCapture(e.pointerId);
           } catch (err) {
             // ignore
           }
+          const preSnap = interaction.preDragSnap;
           interaction.active = false;
           interaction.pointerId = null;
+          interaction.isTouch = false;
           interaction.type = null;
           interaction.targetId = null;
           interaction.snapGuide = null;
+          interaction.preDragSnap = null;
 
           syncActiveStepFromBoard();
+          const postSnap = captureHistorySnapshot();
+          if (preSnap && preSnap !== postSnap) {
+            pushUndoSnapshot(preSnap);
+          }
           renderSteps();
-          updateCursor(getPointerPos(e));
+          if (refCanvas === canvas) updateCursor(getPointerPos(e, canvas));
           renderCanvas();
         }
 
-        canvas.addEventListener('pointerup', finishPointer);
-        canvas.addEventListener('pointercancel', finishPointer);
+        canvas.addEventListener('pointerdown', function (e) {
+          beginPitchPointerDown(e, canvas);
+        });
+
+        canvas.addEventListener('pointermove', function (e) {
+          movePitchPointer(e, canvas);
+        });
+
+        canvas.addEventListener('pointerup', function (e) {
+          finishPointer(e, canvas);
+        });
+        canvas.addEventListener('pointercancel', function (e) {
+          finishPointer(e, canvas);
+        });
 
         function updateCursor(pos) {
           if (interaction.active) {
             canvas.style.cursor = 'grabbing';
             return;
           }
-          if (isFreeBallAt(pos.x, pos.y) || findBluePlayerAt(pos.x, pos.y)) {
+          if (
+            isFreeBallAt(pos.x, pos.y, 'mouse', canvas) ||
+            findBluePlayerAt(pos.x, pos.y, 'mouse', canvas) ||
+            findRedPlayerAt(pos.x, pos.y, 'mouse', canvas)
+          ) {
             canvas.style.cursor = 'grab';
           } else {
             canvas.style.cursor = 'default';
@@ -4815,11 +6254,18 @@
         }
 
         function updateHeaderMeta() {
-          const cleanName = (state.name || '').trim() || 'Jugada sin título';
+          const cleanName = (state.name || '').trim() || 'Nueva jugada';
           headerPlayName.textContent = cleanName;
           headerModeMeta.textContent =
             state.mode === 'team' ? 'Equipo completo · Células' : 'Line-Out (' + state.lineCount + ')';
+          headerPhaseMeta.textContent = state.phase === 'defense' ? 'Defensa' : 'Ataque';
           headerRivalMeta.textContent = state.showRival ? 'Rival visible' : 'Rival oculto';
+        }
+
+        function renderPhaseControl() {
+          playPhaseGroup.querySelectorAll('.phase-btn').forEach(function (btn) {
+            btn.classList.toggle('active', btn.dataset.phase === state.phase);
+          });
         }
 
         function renderModeAndToolbar() {
@@ -4855,6 +6301,7 @@
           freeBtn.textContent = 'Libre';
           freeBtn.addEventListener('click', function () {
             stopPlayback(false);
+            pushUndoSnapshot();
             if (state.ball.mode === 'player') {
               const carrier = state.bluePlayers.find(function (p) {
                 return p.id === state.ball.playerId;
@@ -4883,6 +6330,7 @@
             btn.title = 'Asignar pelota a #' + p.num;
             btn.addEventListener('click', function () {
               stopPlayback(false);
+              pushUndoSnapshot();
               state.ball.mode = 'player';
               state.ball.playerId = p.id;
               syncActiveStepFromBoard();
@@ -4904,6 +6352,37 @@
           btnExportGif.disabled = total < 2;
           btnPlaySequence.textContent = playback.isPlaying ? '■ Detener' : '▶ Reproducir';
           btnPlaySequence.classList.toggle('is-playing', playback.isPlaying);
+
+          if (livePlayTitle) {
+            livePlayTitle.textContent = (state.name || '').trim() || 'Pizarra en vivo';
+          }
+          if (liveStepCaption) {
+            const activeSt = state.steps[state.activeStepIndex];
+            const stepText = activeSt && activeSt.text ? ' · ' + activeSt.text : '';
+            liveStepCaption.textContent = 'Paso ' + current + ' / ' + total + stepText;
+          }
+          if (btnLivePrevStep) btnLivePrevStep.disabled = playback.isPlaying || state.activeStepIndex <= 0;
+          if (btnLiveNextStep) btnLiveNextStep.disabled = playback.isPlaying || state.activeStepIndex >= total - 1;
+          if (btnLivePlaySeq) {
+            btnLivePlaySeq.disabled = total < 2;
+            btnLivePlaySeq.textContent = playback.isPlaying ? '■ Detener' : '▶ Reproducir';
+            btnLivePlaySeq.classList.toggle('is-playing', playback.isPlaying);
+          }
+        }
+
+        function duplicateStep(idx) {
+          const src = state.steps[idx];
+          if (!src) return;
+          stopPlayback(true);
+          pushUndoSnapshot();
+          syncActiveStepFromBoard();
+          const refreshedSrc = state.steps[idx] || src;
+          const dup = clone(refreshedSrc);
+          dup.id = uid();
+          dup.text = refreshedSrc.text ? refreshedSrc.text + ' (copia)' : 'Paso ' + (idx + 2);
+          state.steps.splice(idx + 1, 0, dup);
+          selectStep(idx + 1, false);
+          showToast('Paso ' + (idx + 1) + ' duplicado');
         }
 
         function renderSteps() {
@@ -4964,6 +6443,16 @@
             const actions = document.createElement('div');
             actions.className = 'step-actions';
 
+            const dupBtn = document.createElement('button');
+            dupBtn.type = 'button';
+            dupBtn.className = 'icon-btn';
+            dupBtn.textContent = '⧉';
+            dupBtn.title = 'Duplicar este paso';
+            dupBtn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              duplicateStep(idx);
+            });
+
             const upBtn = document.createElement('button');
             upBtn.type = 'button';
             upBtn.className = 'icon-btn';
@@ -4973,6 +6462,7 @@
             upBtn.addEventListener('click', function (e) {
               e.stopPropagation();
               if (idx === 0) return;
+              pushUndoSnapshot();
               const tmp = state.steps[idx - 1];
               state.steps[idx - 1] = state.steps[idx];
               state.steps[idx] = tmp;
@@ -4990,6 +6480,7 @@
             downBtn.addEventListener('click', function (e) {
               e.stopPropagation();
               if (idx === state.steps.length - 1) return;
+              pushUndoSnapshot();
               const tmp = state.steps[idx + 1];
               state.steps[idx + 1] = state.steps[idx];
               state.steps[idx] = tmp;
@@ -5007,11 +6498,13 @@
             delBtn.addEventListener('click', function (e) {
               e.stopPropagation();
               if (state.steps.length <= 1) return;
+              pushUndoSnapshot();
               state.steps.splice(idx, 1);
               const nextIdx = Math.min(state.activeStepIndex, state.steps.length - 1);
               selectStep(nextIdx, false);
             });
 
+            actions.appendChild(dupBtn);
             actions.appendChild(upBtn);
             actions.appendChild(downBtn);
             actions.appendChild(delBtn);
@@ -5058,6 +6551,7 @@
             visBtn.className = 'btn btn-ghost btn-sm';
             visBtn.textContent = cel.visible === false ? 'Mostrar' : 'Ocultar';
             visBtn.addEventListener('click', function () {
+              pushUndoSnapshot();
               cel.visible = cel.visible === false ? true : false;
               renderCelulas();
               renderCarrierButtons();
@@ -5070,6 +6564,7 @@
             delBtn.textContent = '×';
             delBtn.title = 'Eliminar célula';
             delBtn.addEventListener('click', function () {
+              pushUndoSnapshot();
               state.celulas.splice(idx, 1);
               renderCelulas();
               renderCarrierButtons();
@@ -5093,6 +6588,7 @@
               dot.style.backgroundColor = c.hex;
               dot.title = c.name;
               dot.addEventListener('click', function () {
+                pushUndoSnapshot();
                 cel.color = c.hex;
                 renderCelulas();
                 renderCanvas();
@@ -5134,6 +6630,7 @@
               }
 
               chip.addEventListener('click', function () {
+                pushUndoSnapshot();
                 if (inHere) {
                   cel.playerIds = cel.playerIds.filter(function (pid) {
                     return pid !== idStr;
@@ -5169,6 +6666,7 @@
             showToast('Asigná al menos 1 jugador a la célula primero');
             return;
           }
+          pushUndoSnapshot();
           // Compute centroid and arrange cleanly in a compact rugby pod
           let cx = 0;
           let cy = 0;
@@ -5321,7 +6819,11 @@
             }
 
             if (targetIndex !== fromIndex) {
-              if (reorderPlaybookSubset(state.playbookTab, fromIndex, targetIndex)) {
+              const movedCard = cards[fromIndex];
+              const targetCard = cards[targetIndex];
+              const movedId = movedCard ? movedCard.dataset.playId : '';
+              const targetId = targetCard ? targetCard.dataset.playId : '';
+              if (reorderPlaybookSubsetByIds(state.playbookTab, movedId, targetId)) {
                 const prevScrollTop = playbookList.scrollTop;
                 renderPlaybookList();
                 playbookList.scrollTop = prevScrollTop;
@@ -5337,7 +6839,8 @@
         }
 
         function renderPlaybookList() {
-          const allPlays = loadPlaybookFromStorage();
+          const allPlays = getActivePlaybookPlays();
+          const editable = canEditActivePlaybook();
           const lineoutPlays = allPlays.filter(function (p) {
             return getPlayMode(p) === 'lineout';
           });
@@ -5359,27 +6862,69 @@
             btn.classList.toggle('active', btn.dataset.scope === state.pdfScope);
           });
 
-          const plays = state.playbookTab === 'team' ? teamPlays : lineoutPlays;
+          exportPhaseGroup.querySelectorAll('.pdf-scope-btn').forEach(function (btn) {
+            btn.classList.toggle('active', btn.dataset.exportPhase === state.exportPhaseFilter);
+          });
+
+          const modePlays = state.playbookTab === 'team' ? teamPlays : lineoutPlays;
+          const attackCount = modePlays.filter(function (p) {
+            return getPlayPhase(p) === 'attack';
+          }).length;
+          const defenseCount = modePlays.filter(function (p) {
+            return getPlayPhase(p) === 'defense';
+          }).length;
+
+          filterPhaseAllBtn.textContent = 'Todas (' + modePlays.length + ')';
+          filterPhaseAttackBtn.textContent = 'Ataque (' + attackCount + ')';
+          filterPhaseDefenseBtn.textContent = 'Defensa (' + defenseCount + ')';
+          playbookPhaseFilter.querySelectorAll('.phase-filter-btn').forEach(function (btn) {
+            btn.classList.toggle('active', btn.dataset.filterPhase === state.playbookPhaseFilter);
+          });
+
+          const plays =
+            state.playbookPhaseFilter === 'all'
+              ? modePlays
+              : modePlays.filter(function (p) {
+                  return getPlayPhase(p) === state.playbookPhaseFilter;
+                });
+
           const tabLabel = state.playbookTab === 'team' ? 'en Equipo' : 'en Line-Out';
+          const phaseSuffix =
+            state.playbookPhaseFilter === 'attack'
+              ? ' · Ataque'
+              : state.playbookPhaseFilter === 'defense'
+                ? ' · Defensa'
+                : '';
           playbookMetaCount.textContent =
-            plays.length === 1 ? '1 ' + tabLabel : plays.length + ' ' + tabLabel;
+            (plays.length === 1 ? '1 jugada ' : plays.length + ' jugadas ') + tabLabel + phaseSuffix;
 
           playbookList.innerHTML = '';
 
           if (plays.length === 0) {
             const empty = document.createElement('div');
             empty.className = 'empty-state';
-            empty.textContent =
-              state.playbookTab === 'team'
-                ? 'No hay jugadas guardadas en Equipo completo. Pasá la pizarra a Equipo · Células y tocá Guardar jugada.'
-                : 'No hay jugadas guardadas en Line-Out. Guardá la jugada actual o importá un archivo JSON.';
+            if (state.playbookPhaseFilter !== 'all' && modePlays.length > 0) {
+              empty.textContent =
+                'No hay jugadas de ' +
+                (state.playbookPhaseFilter === 'defense' ? 'Defensa' : 'Ataque') +
+                ' en ' +
+                (state.playbookTab === 'team' ? 'Equipo' : 'Line-Out') +
+                '.';
+            } else {
+              empty.textContent =
+                state.playbookTab === 'team'
+                  ? 'No hay jugadas guardadas en Equipo completo. Pasá la pizarra a Equipo · Células y tocá Guardar jugada.'
+                  : 'No hay jugadas guardadas en Line-Out. Guardá la jugada actual o importá un archivo JSON.';
+            }
             playbookList.appendChild(empty);
             return;
           }
 
           plays.forEach(function (play, idx) {
+            const playPhase = getPlayPhase(play);
             const card = document.createElement('div');
             card.className = 'play-item' + (state.activePlayId === play.id ? ' is-active' : '');
+            card.dataset.playId = play.id;
 
             const topRow = document.createElement('div');
             topRow.className = 'play-item-top';
@@ -5388,11 +6933,13 @@
             dragHandle.type = 'button';
             dragHandle.className = 'drag-handle';
             dragHandle.title =
-              plays.length > 1
-                ? 'Arrastrá para mover esta jugada al lugar deseado'
-                : 'Agregá más jugadas para reordenar';
+              !editable
+                ? 'Solo los entrenadores pueden reordenar jugadas del club'
+                : plays.length > 1
+                  ? 'Arrastrá para mover esta jugada al lugar deseado'
+                  : 'Agregá más jugadas para reordenar';
             dragHandle.setAttribute('aria-label', 'Arrastrar jugada ' + (play.name || idx + 1));
-            dragHandle.disabled = plays.length <= 1;
+            dragHandle.disabled = !editable || plays.length <= 1;
             dragHandle.innerHTML =
               '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
               '<circle cx="5.5" cy="3.5" r="1.25"></circle>' +
@@ -5403,15 +6950,26 @@
               '<circle cx="10.5" cy="12.5" r="1.25"></circle>' +
               '</svg>';
             dragHandle.addEventListener('pointerdown', function (e) {
+              if (!editable) return;
               startPlaybookDrag(e, idx);
             });
 
             const info = document.createElement('div');
             info.className = 'play-item-info';
 
+            const titleRow = document.createElement('div');
+            titleRow.className = 'play-item-title-row';
+
             const title = document.createElement('div');
             title.className = 'play-item-title';
             title.textContent = idx + 1 + '. ' + (play.name || 'Jugada sin título');
+
+            const phaseBadge = document.createElement('span');
+            phaseBadge.className = 'play-phase-tag ' + (playPhase === 'defense' ? 'is-defense' : 'is-attack');
+            phaseBadge.textContent = playPhase === 'defense' ? 'Defensa' : 'Ataque';
+
+            titleRow.appendChild(title);
+            titleRow.appendChild(phaseBadge);
 
             const meta = document.createElement('div');
             meta.className = 'play-item-meta';
@@ -5430,7 +6988,7 @@
               (stepCount === 1 ? ' paso' : ' pasos') +
               (dateStr ? ' · ' + dateStr : '');
 
-            info.appendChild(title);
+            info.appendChild(titleRow);
             info.appendChild(meta);
 
             const orderBox = document.createElement('div');
@@ -5441,10 +6999,10 @@
             upBtn.className = 'icon-btn';
             upBtn.textContent = '↑';
             upBtn.title = 'Subir jugada en el orden';
-            upBtn.disabled = idx === 0;
+            upBtn.disabled = !editable || idx === 0;
             upBtn.addEventListener('click', function () {
-              if (idx === 0) return;
-              if (reorderPlaybookSubset(state.playbookTab, idx, idx - 1)) {
+              if (idx === 0 || !editable) return;
+              if (reorderPlaybookSubsetByIds(state.playbookTab, play.id, plays[idx - 1].id)) {
                 renderPlaybookList();
               }
             });
@@ -5454,10 +7012,10 @@
             downBtn.className = 'icon-btn';
             downBtn.textContent = '↓';
             downBtn.title = 'Bajar jugada en el orden';
-            downBtn.disabled = idx === plays.length - 1;
+            downBtn.disabled = !editable || idx === plays.length - 1;
             downBtn.addEventListener('click', function () {
-              if (idx >= plays.length - 1) return;
-              if (reorderPlaybookSubset(state.playbookTab, idx, idx + 1)) {
+              if (idx >= plays.length - 1 || !editable) return;
+              if (reorderPlaybookSubsetByIds(state.playbookTab, play.id, plays[idx + 1].id)) {
                 renderPlaybookList();
               }
             });
@@ -5505,29 +7063,6 @@
               exportPlaySequenceAsGif(play, gifBtn);
             });
 
-            const delBtn = document.createElement('button');
-            delBtn.type = 'button';
-            const isConfirming = pendingDeleteId === play.id;
-            delBtn.className = isConfirming ? 'btn btn-danger-ghost btn-sm' : 'btn btn-ghost btn-sm';
-            delBtn.textContent = isConfirming ? 'Confirmar borrado' : 'Borrar';
-            delBtn.addEventListener('click', function () {
-              if (pendingDeleteId !== play.id) {
-                pendingDeleteId = play.id;
-                renderPlaybookList();
-                return;
-              }
-              const updated = loadPlaybookFromStorage().filter(function (p) {
-                return p.id !== play.id;
-              });
-              savePlaybookToStorage(updated);
-              if (state.activePlayId === play.id) {
-                state.activePlayId = null;
-              }
-              pendingDeleteId = null;
-              renderPlaybookList();
-              showToast('Jugada eliminada del Playbook');
-            });
-
             const linkBtn = document.createElement('button');
             linkBtn.type = 'button';
             linkBtn.className = 'btn btn-ghost btn-sm';
@@ -5541,18 +7076,61 @@
             actions.appendChild(pngBtn);
             actions.appendChild(gifBtn);
             actions.appendChild(linkBtn);
-            actions.appendChild(delBtn);
 
-            if (isConfirming) {
-              const cancelBtn = document.createElement('button');
-              cancelBtn.type = 'button';
-              cancelBtn.className = 'btn btn-ghost btn-sm';
-              cancelBtn.textContent = 'Cancelar';
-              cancelBtn.addEventListener('click', function () {
+            if (editable) {
+              const delBtn = document.createElement('button');
+              delBtn.type = 'button';
+              const isConfirming = pendingDeleteId === play.id;
+              delBtn.className = isConfirming ? 'btn btn-danger-ghost btn-sm' : 'btn btn-ghost btn-sm';
+              delBtn.textContent = isConfirming ? 'Confirmar borrado' : 'Borrar';
+              delBtn.addEventListener('click', function () {
+                if (pendingDeleteId !== play.id) {
+                  pendingDeleteId = play.id;
+                  renderPlaybookList();
+                  return;
+                }
                 pendingDeleteId = null;
-                renderPlaybookList();
+                if (isCloudSyncActive() && window.PizarraCloud) {
+                  cloudSession.cloudPlays = (cloudSession.cloudPlays || []).filter(function (p) {
+                    return p.id !== play.id;
+                  });
+                  if (state.activePlayId === play.id) {
+                    state.activePlayId = null;
+                  }
+                  renderPlaybookList();
+                  window.PizarraCloud.deletePlay(play.id).then(
+                    function () {
+                      showToast('Jugada eliminada de la nube');
+                    },
+                    function () {
+                      showToast('No se pudo eliminar de la nube');
+                    }
+                  );
+                } else {
+                  const updated = loadPlaybookFromStorage().filter(function (p) {
+                    return p.id !== play.id;
+                  });
+                  savePlaybookToStorage(updated);
+                  if (state.activePlayId === play.id) {
+                    state.activePlayId = null;
+                  }
+                  renderPlaybookList();
+                  showToast('Jugada eliminada del Playbook');
+                }
               });
-              actions.appendChild(cancelBtn);
+              actions.appendChild(delBtn);
+
+              if (isConfirming) {
+                const cancelBtn = document.createElement('button');
+                cancelBtn.type = 'button';
+                cancelBtn.className = 'btn btn-ghost btn-sm';
+                cancelBtn.textContent = 'Cancelar';
+                cancelBtn.addEventListener('click', function () {
+                  pendingDeleteId = null;
+                  renderPlaybookList();
+                });
+                actions.appendChild(cancelBtn);
+              }
             }
 
             card.appendChild(topRow);
@@ -5566,6 +7144,7 @@
           renderClubLogoPreview();
           playNameInput.value = state.name;
           playNotesInput.value = state.notes;
+          renderPhaseControl();
           updateHeaderMeta();
           renderModeAndToolbar();
           renderCarrierButtons();
@@ -5574,11 +7153,14 @@
             renderCelulas();
           }
           renderPlaybookList();
+          updateHistoryButtons();
+          updateCloudUI();
         }
 
         function loadPlayIntoBoard(play) {
           stopPlayback(true);
           state.mode = play.mode === 'team' ? 'team' : 'lineout';
+          state.phase = getPlayPhase(play);
           state.playbookTab = state.mode;
           if (state.pdfScope !== 'both') {
             state.pdfScope = state.mode;
@@ -5590,26 +7172,35 @@
           state.showRival = play.showRival !== false;
           state.onlyCelulas = Boolean(play.onlyCelulas);
 
+          const defaultReds =
+            state.mode === 'team'
+              ? buildTeamRedDefense(state.phase)
+              : buildRedFormation(state.lineCount, state.phase);
           if (state.mode === 'team') {
             state.celulas = Array.isArray(play.celulas) && play.celulas.length > 0 ? clone(play.celulas) : buildDefaultCelulas();
-            state.redPlayers = buildTeamRedDefense();
-          } else {
-            state.redPlayers = buildRedFormation(state.lineCount);
           }
+          const fallbackRedPlayers =
+            Array.isArray(play.redPlayers) && play.redPlayers.length > 0
+              ? clone(play.redPlayers)
+              : defaultReds;
 
           const fallbackPlayers =
             Array.isArray(play.bluePlayers) && play.bluePlayers.length > 0
               ? clone(play.bluePlayers)
               : state.mode === 'team'
-                ? buildTeamXVFormation()
-                : buildBlueFormation(state.lineCount);
+                ? buildTeamXVFormation(state.phase)
+                : buildBlueFormation(state.lineCount, state.phase);
 
           const fallbackBall =
             play.ball && typeof play.ball === 'object'
               ? clone(play.ball)
               : state.mode === 'team'
-                ? { mode: 'player', playerId: '9', x: 380, y: 415 }
-                : { mode: 'player', playerId: '2', x: 60, y: LINE_OF_TOUCH_Y };
+                ? state.phase === 'defense'
+                  ? { mode: 'free', playerId: null, x: 385, y: 245 }
+                  : { mode: 'player', playerId: '9', x: 380, y: 415 }
+                : state.phase === 'defense'
+                  ? { mode: 'free', playerId: null, x: 60, y: LINE_OF_TOUCH_Y }
+                  : { mode: 'player', playerId: '2', x: 60, y: LINE_OF_TOUCH_Y };
 
           if (Array.isArray(play.steps) && play.steps.length > 0) {
             state.steps = play.steps.map(function (s) {
@@ -5620,6 +7211,10 @@
                   Array.isArray(s.bluePlayers) && s.bluePlayers.length > 0
                     ? clone(s.bluePlayers)
                     : clone(fallbackPlayers),
+                redPlayers:
+                  Array.isArray(s.redPlayers) && s.redPlayers.length > 0
+                    ? clone(s.redPlayers)
+                    : clone(fallbackRedPlayers),
                 ball: s.ball && typeof s.ball === 'object' ? clone(s.ball) : clone(fallbackBall)
               };
             });
@@ -5629,6 +7224,7 @@
                 id: uid(),
                 text: 'Formación inicial',
                 bluePlayers: fallbackPlayers,
+                redPlayers: fallbackRedPlayers,
                 ball: fallbackBall
               }
             ];
@@ -5636,6 +7232,7 @@
 
           state.activeStepIndex = 0;
           state.bluePlayers = clone(state.steps[0].bluePlayers);
+          state.redPlayers = clone(state.steps[0].redPlayers);
           state.ball = clone(state.steps[0].ball);
 
           if (state.mode === 'lineout') {
@@ -5645,6 +7242,7 @@
             }
           }
 
+          resetHistoryStack();
           updateUI();
           renderCanvas();
         }
@@ -5652,16 +7250,23 @@
         function serializeCurrentPlay(forceNewId) {
           syncActiveStepFromBoard();
           const id = forceNewId || !state.activePlayId ? uid() : state.activePlayId;
+          const phaseTag = state.phase === 'defense' ? 'Defensa' : 'Ataque';
           return {
             id: id,
             mode: state.mode,
-            name: (state.name || '').trim() || (state.mode === 'team' ? 'Jugada Equipo XV' : 'Jugada Line-Out ' + state.lineCount),
+            phase: state.phase,
+            name:
+              (state.name || '').trim() ||
+              (state.mode === 'team'
+                ? 'Jugada Equipo XV (' + phaseTag + ')'
+                : 'Jugada Line-Out ' + state.lineCount + ' (' + phaseTag + ')'),
             notes: state.notes || '',
             lineCount: state.lineCount,
             showRival: state.showRival,
             onlyCelulas: state.onlyCelulas,
             celulas: state.mode === 'team' ? clone(state.celulas) : [],
             bluePlayers: clone(state.bluePlayers),
+            redPlayers: clone(state.redPlayers),
             ball: clone(state.ball),
             steps: clone(state.steps),
             updatedAt: new Date().toISOString()
@@ -5669,11 +7274,56 @@
         }
 
         function saveCurrentPlay(forceNew) {
-          const plays = loadPlaybookFromStorage();
+          if (!canEditActivePlaybook()) {
+            showToast('Tenés acceso solo lectura como jugador en este club');
+            return;
+          }
+          const plays = getActivePlaybookPlays();
           const entry = serializeCurrentPlay(forceNew);
           const idx = plays.findIndex(function (p) {
             return p.id === entry.id;
           });
+
+          if (isCloudSyncActive() && window.PizarraCloud) {
+            let minOrder = 0;
+            plays.forEach(function (p, i) {
+              const ord = typeof p.order === 'number' ? p.order : i;
+              if (ord < minOrder) minOrder = ord;
+            });
+            entry.order = idx >= 0 && !forceNew && typeof plays[idx].order === 'number' ? plays[idx].order : minOrder - 1;
+
+            if (idx >= 0 && !forceNew) {
+              plays[idx] = entry;
+            } else {
+              plays.unshift(entry);
+            }
+            cloudSession.cloudPlays = plays;
+            state.activePlayId = entry.id;
+            state.name = entry.name;
+            state.playbookTab = state.mode;
+            if (state.playbookPhaseFilter !== 'all' && state.playbookPhaseFilter !== state.phase) {
+              state.playbookPhaseFilter = 'all';
+            }
+            if (state.pdfScope !== 'both') {
+              state.pdfScope = state.mode;
+            }
+            updateUI();
+            window.PizarraCloud.savePlay(entry).then(
+              function () {
+                showToast(
+                  (forceNew ? 'Guardada como nueva en la nube (' : 'Sincronizada en ') +
+                    (cloudSession.activeClubId ? 'Club' : 'tu nube') +
+                    ' · ' +
+                    (state.phase === 'defense' ? 'Defensa' : 'Ataque') +
+                    (forceNew ? ')' : '')
+                );
+              },
+              function () {
+                showToast('No se pudo guardar la jugada en la nube');
+              }
+            );
+            return;
+          }
 
           if (idx >= 0 && !forceNew) {
             plays[idx] = entry;
@@ -5684,6 +7334,9 @@
           state.activePlayId = entry.id;
           state.name = entry.name;
           state.playbookTab = state.mode;
+          if (state.playbookPhaseFilter !== 'all' && state.playbookPhaseFilter !== state.phase) {
+            state.playbookPhaseFilter = 'all';
+          }
           if (state.pdfScope !== 'both') {
             state.pdfScope = state.mode;
           }
@@ -5691,7 +7344,9 @@
           updateUI();
           showToast(
             (forceNew ? 'Guardada como nueva en ' : 'Jugada guardada en ') +
-              (state.mode === 'team' ? 'Playbook Equipo' : 'Playbook Line-Out')
+              (state.mode === 'team' ? 'Playbook Equipo' : 'Playbook Line-Out') +
+              ' · ' +
+              (state.phase === 'defense' ? 'Defensa' : 'Ataque')
           );
         }
 
@@ -5702,10 +7357,28 @@
           });
         });
 
+        playPhaseGroup.addEventListener('click', function (e) {
+          const btn = e.target.closest('.phase-btn');
+          if (!btn || !btn.dataset.phase) return;
+          const nextPhase = btn.dataset.phase === 'defense' ? 'defense' : 'attack';
+          if (state.phase === nextPhase) return;
+          pushUndoSnapshot();
+          state.phase = nextPhase;
+          state.redPlayers =
+            state.mode === 'team'
+              ? buildTeamRedDefense(state.phase)
+              : buildRedFormation(state.lineCount, state.phase);
+          syncActiveStepFromBoard();
+          renderPhaseControl();
+          updateHeaderMeta();
+          renderCanvas();
+        });
+
         lineCountGroup.addEventListener('click', function (e) {
           const btn = e.target.closest('.seg-btn');
           if (!btn || !btn.dataset.count) return;
           const count = Number(btn.dataset.count);
+          pushUndoSnapshot();
           applyFormation(count, false);
           showToast('Formación ajustada a ' + count + ' jugadores en hilera');
         });
@@ -5713,11 +7386,13 @@
         btnDistributeEven.addEventListener('click', distributeLineOutEvenly);
 
         btnResetFormation.addEventListener('click', function () {
+          pushUndoSnapshot();
           applyFormation(state.lineCount, false);
           showToast('Formación base acomodada');
         });
 
         btnTeamFilterMode.addEventListener('click', function () {
+          pushUndoSnapshot();
           state.onlyCelulas = !state.onlyCelulas;
           renderModeAndToolbar();
           renderCarrierButtons();
@@ -5726,8 +7401,9 @@
 
         btnTeamResetXV.addEventListener('click', function () {
           stopPlayback(true);
-          state.bluePlayers = buildTeamXVFormation();
-          state.redPlayers = buildTeamRedDefense();
+          pushUndoSnapshot();
+          state.bluePlayers = buildTeamXVFormation(state.phase);
+          state.redPlayers = buildTeamRedDefense(state.phase);
           syncActiveStepFromBoard();
           renderSteps();
           renderCanvas();
@@ -5735,13 +7411,18 @@
         });
 
         btnToggleRival.addEventListener('click', function () {
+          pushUndoSnapshot();
           state.showRival = !state.showRival;
           updateHeaderMeta();
           renderModeAndToolbar();
           renderCanvas();
         });
 
+        btnUndo.addEventListener('click', undoAction);
+        btnRedo.addEventListener('click', redoAction);
+
         btnAddCelula.addEventListener('click', function () {
+          pushUndoSnapshot();
           const colorObj = CELULA_COLORS[state.celulas.length % CELULA_COLORS.length];
           state.celulas.push({
             id: uid(),
@@ -5756,6 +7437,7 @@
         playNameInput.addEventListener('input', function () {
           state.name = playNameInput.value;
           updateHeaderMeta();
+          updatePlaybackUI();
         });
 
         playNotesInput.addEventListener('input', function () {
@@ -5764,6 +7446,7 @@
 
         function addNewStepFromCurrent(text) {
           stopPlayback(true);
+          pushUndoSnapshot();
           syncActiveStepFromBoard();
           const stepNumber = state.steps.length + 1;
           const label = (text || '').trim() || 'Movimiento paso ' + stepNumber;
@@ -5826,13 +7509,20 @@
         });
 
         btnNewPlay.addEventListener('click', function () {
-          switchBoardMode(state.mode, false);
-          showToast('Pizarra lista para una nueva jugada');
+          createBlankPlay(state.mode, state.phase);
+          activateDeckTab('play');
+          showToast('Nueva jugada creada desde cero');
+        });
+
+        btnQuickNewPlay.addEventListener('click', function () {
+          createBlankPlay(state.mode, state.phase);
+          showToast('Nueva jugada creada desde cero');
         });
 
         clubNameInput.addEventListener('input', function () {
           state.clubName = clubNameInput.value;
           saveClubNameToStorage(state.clubName);
+          scheduleCloudClubSettingsSync();
         });
 
         btnUploadLogo.addEventListener('click', function () {
@@ -5851,6 +7541,7 @@
           state.clubLogo = '';
           saveClubLogoToStorage('');
           renderClubLogoPreview();
+          scheduleCloudClubSettingsSync();
           showToast('Logo eliminado');
         });
 
@@ -5865,6 +7556,14 @@
           renderPlaybookList();
         });
 
+        playbookPhaseFilter.addEventListener('click', function (e) {
+          const btn = e.target.closest('.phase-filter-btn');
+          if (!btn || !btn.dataset.filterPhase) return;
+          pendingDeleteId = null;
+          state.playbookPhaseFilter = btn.dataset.filterPhase;
+          renderPlaybookList();
+        });
+
         pdfScopeGroup.addEventListener('click', function (e) {
           const btn = e.target.closest('.pdf-scope-btn');
           if (!btn || !btn.dataset.scope) return;
@@ -5872,15 +7571,26 @@
           renderPlaybookList();
         });
 
+        exportPhaseGroup.addEventListener('click', function (e) {
+          const btn = e.target.closest('.pdf-scope-btn');
+          if (!btn || !btn.dataset.exportPhase) return;
+          state.exportPhaseFilter = btn.dataset.exportPhase;
+          renderPlaybookList();
+        });
+
         btnExportPdf.addEventListener('click', function () {
           exportPlaybookAsPdf(btnExportPdf);
         });
 
+        btnExportPlaybookGif.addEventListener('click', function () {
+          exportPlaybookAsGif(btnExportPlaybookGif);
+        });
+
         btnExportJson.addEventListener('click', function () {
-          const plays = loadPlaybookFromStorage();
+          const plays = getActivePlaybookPlays();
           const payload = {
             app: 'Pizarra Rugby Line-Out y Células',
-            version: 4,
+            version: 5,
             club: state.clubName || '',
             clubLogo: state.clubLogo || '',
             exportedAt: new Date().toISOString(),
@@ -5918,19 +7628,21 @@
               if (raw && typeof raw.club === 'string' && raw.club.trim() && !state.clubName.trim()) {
                 state.clubName = raw.club.trim();
                 saveClubNameToStorage(state.clubName);
+                scheduleCloudClubSettingsSync();
               }
               if (raw && typeof raw.clubLogo === 'string' && raw.clubLogo.startsWith('data:image/') && !state.clubLogo) {
                 state.clubLogo = raw.clubLogo;
                 saveClubLogoToStorage(state.clubLogo);
+                scheduleCloudClubSettingsSync();
               }
-              const current = loadPlaybookFromStorage();
+              const current = getActivePlaybookPlays();
               const existingIds = new Set(
                 current.map(function (p) {
                   return p.id;
                 })
               );
 
-              let added = 0;
+              const importedPlays = [];
               incoming.forEach(function (item) {
                 if (!item || typeof item !== 'object') return;
                 const clean = clone(item);
@@ -5941,17 +7653,31 @@
                 clean.name = String(clean.name || 'Jugada importada');
                 clean.lineCount = Math.min(7, Math.max(3, Number(clean.lineCount) || 5));
                 current.unshift(clean);
-                added++;
+                importedPlays.push(clean);
               });
 
-              if (added === 0) {
+              if (importedPlays.length === 0) {
                 showToast('No se encontraron jugadas importables');
                 return;
               }
-              savePlaybookToStorage(current);
-              updateUI();
-              loadPlayIntoBoard(current[0]);
-              showToast(added + (added === 1 ? ' jugada importada' : ' jugadas importadas'));
+
+              if (isCloudSyncActive() && canEditActivePlaybook() && window.PizarraCloud) {
+                window.PizarraCloud.uploadLocalPlaysToCloud(importedPlays).then(
+                  function () {
+                    updateUI();
+                    loadPlayIntoBoard(importedPlays[0]);
+                    showToast(importedPlays.length + (importedPlays.length === 1 ? ' jugada importada a la nube' : ' jugadas importadas a la nube'));
+                  },
+                  function () {
+                    showToast('Error al importar a la nube');
+                  }
+                );
+              } else {
+                savePlaybookToStorage(current);
+                updateUI();
+                loadPlayIntoBoard(current[0]);
+                showToast(importedPlays.length + (importedPlays.length === 1 ? ' jugada importada' : ' jugadas importadas'));
+              }
             } catch (err) {
               showToast('Error al leer el archivo JSON');
             }
@@ -5963,8 +7689,9 @@
         function encodePlayToHash(playData) {
           const pctx = normalizePlayContext(playData);
           const payload = {
-            v: 1,
+            v: 2,
             m: pctx.mode,
+            ph: pctx.phase === 'defense' ? 'd' : 'a',
             n: pctx.name,
             nt: pctx.notes,
             lc: pctx.lineCount,
@@ -5975,6 +7702,9 @@
               return {
                 t: st.text,
                 bp: (st.bluePlayers || []).map(function (p) {
+                  return [p.id, p.num, p.role || '', Math.round(p.x), Math.round(p.y)];
+                }),
+                rp: (st.redPlayers || []).map(function (p) {
                   return [p.id, p.num, p.role || '', Math.round(p.x), Math.round(p.y)];
                 }),
                 b: st.ball
@@ -6005,6 +7735,7 @@
             return {
               id: null,
               mode: data.m === 'team' ? 'team' : 'lineout',
+              phase: data.ph === 'd' ? 'defense' : 'attack',
               name: String(data.n || 'Jugada compartida'),
               notes: String(data.nt || ''),
               lineCount: Math.min(7, Math.max(3, Number(data.lc) || 5)),
@@ -6026,6 +7757,17 @@
                         };
                       })
                     : [],
+                  redPlayers: Array.isArray(st.rp)
+                    ? st.rp.map(function (arr) {
+                        return {
+                          id: String(arr[0]),
+                          num: String(arr[1]),
+                          role: String(arr[2] || ''),
+                          x: Number(arr[3]) || 0,
+                          y: Number(arr[4]) || 0
+                        };
+                      })
+                    : undefined,
                   ball: st.b && typeof st.b === 'object' ? st.b : { mode: 'free', playerId: null, x: 300, y: 250 }
                 };
               })
@@ -6090,6 +7832,563 @@
           return true;
         }
 
+        // Live Presentation / Telestrator Mode
+        let liveState = {
+          tool: 'pen',
+          color: '#FACC15',
+          strokes: [],
+          activeStroke: null,
+          pointerId: null
+        };
+
+        function resizeLiveCanvasesForDPR() {
+          if (!livePitchCanvas || !liveDrawCanvas) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+          const targetW = Math.round(W * dpr);
+          const targetH = Math.round(H * dpr);
+          if (livePitchCanvas.width !== targetW || livePitchCanvas.height !== targetH) {
+            livePitchCanvas.width = targetW;
+            livePitchCanvas.height = targetH;
+          }
+          if (liveDrawCanvas.width !== targetW || liveDrawCanvas.height !== targetH) {
+            liveDrawCanvas.width = targetW;
+            liveDrawCanvas.height = targetH;
+          }
+        }
+
+        function redrawLiveStrokes() {
+          if (!liveDrawCanvas || !liveDrawCtx) return;
+          resizeLiveCanvasesForDPR();
+          const dpr = liveDrawCanvas.width / W;
+          liveDrawCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          liveDrawCtx.clearRect(0, 0, W, H);
+
+          const toDraw = liveState.activeStroke
+            ? liveState.strokes.concat([liveState.activeStroke])
+            : liveState.strokes;
+
+          toDraw.forEach(function (st) {
+            if (!st) return;
+            liveDrawCtx.save();
+            liveDrawCtx.strokeStyle = st.color || '#FACC15';
+            liveDrawCtx.fillStyle = st.color || '#FACC15';
+            liveDrawCtx.lineWidth = 4;
+            liveDrawCtx.lineCap = 'round';
+            liveDrawCtx.lineJoin = 'round';
+            liveDrawCtx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+            liveDrawCtx.shadowBlur = 4;
+
+            if (st.type === 'arrow' && st.from && st.to) {
+              const dx = st.to.x - st.from.x;
+              const dy = st.to.y - st.from.y;
+              const len = Math.hypot(dx, dy);
+              if (len >= 6) {
+                const angle = Math.atan2(dy, dx);
+                liveDrawCtx.beginPath();
+                liveDrawCtx.moveTo(st.from.x, st.from.y);
+                liveDrawCtx.lineTo(st.to.x, st.to.y);
+                liveDrawCtx.stroke();
+
+                const headLen = 15;
+                liveDrawCtx.beginPath();
+                liveDrawCtx.moveTo(st.to.x, st.to.y);
+                liveDrawCtx.lineTo(
+                  st.to.x - headLen * Math.cos(angle - Math.PI / 6),
+                  st.to.y - headLen * Math.sin(angle - Math.PI / 6)
+                );
+                liveDrawCtx.lineTo(
+                  st.to.x - headLen * Math.cos(angle + Math.PI / 6),
+                  st.to.y - headLen * Math.sin(angle + Math.PI / 6)
+                );
+                liveDrawCtx.closePath();
+                liveDrawCtx.fill();
+              }
+            } else if (st.type === 'pen' && Array.isArray(st.points) && st.points.length > 0) {
+              liveDrawCtx.beginPath();
+              liveDrawCtx.moveTo(st.points[0].x, st.points[0].y);
+              for (let i = 1; i < st.points.length; i++) {
+                liveDrawCtx.lineTo(st.points[i].x, st.points[i].y);
+              }
+              if (st.points.length === 1) {
+                liveDrawCtx.lineTo(st.points[0].x + 0.1, st.points[0].y + 0.1);
+              }
+              liveDrawCtx.stroke();
+            }
+            liveDrawCtx.restore();
+          });
+        }
+
+        function renderLivePitchAndOverlay() {
+          if (!livePitchCanvas || !livePitchCtx) return;
+          resizeLiveCanvasesForDPR();
+          const dpr = livePitchCanvas.width / W;
+          livePitchCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          livePitchCtx.clearRect(0, 0, W, H);
+          drawPitchScene(livePitchCtx, { exportMode: false });
+          redrawLiveStrokes();
+          updatePlaybackUI();
+        }
+
+        function setLiveTool(tool) {
+          liveState.tool = tool;
+          liveToolGroup.querySelectorAll('button').forEach(function (btn) {
+            const active = btn.dataset.liveTool === tool;
+            btn.className = active ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+          });
+          if (liveDrawCanvas) {
+            liveDrawCanvas.style.cursor = tool === 'move' ? 'grab' : 'crosshair';
+          }
+        }
+
+        function setLiveColor(color) {
+          liveState.color = color;
+          liveColorGroup.querySelectorAll('.live-color-dot').forEach(function (dot) {
+            dot.classList.toggle('active', dot.dataset.liveColor === color);
+          });
+        }
+
+        function openLiveMode() {
+          liveBoardOverlay.classList.add('open');
+          setLiveTool(liveState.tool);
+          setLiveColor(liveState.color);
+          renderLivePitchAndOverlay();
+        }
+
+        function closeLiveMode() {
+          liveBoardOverlay.classList.remove('open');
+          liveState.activeStroke = null;
+          liveState.pointerId = null;
+        }
+
+        btnLiveMode.addEventListener('click', openLiveMode);
+        btnCloseLiveMode.addEventListener('click', closeLiveMode);
+
+        btnLivePrevStep.addEventListener('click', function () {
+          if (state.activeStepIndex > 0) {
+            selectStep(state.activeStepIndex - 1, false);
+          }
+        });
+
+        btnLiveNextStep.addEventListener('click', function () {
+          if (state.activeStepIndex < state.steps.length - 1) {
+            selectStep(state.activeStepIndex + 1, false);
+          }
+        });
+
+        btnLivePlaySeq.addEventListener('click', startPlayback);
+
+        liveToolGroup.addEventListener('click', function (e) {
+          const btn = e.target.closest('button[data-live-tool]');
+          if (!btn) return;
+          setLiveTool(btn.dataset.liveTool);
+        });
+
+        liveColorGroup.addEventListener('click', function (e) {
+          const dot = e.target.closest('.live-color-dot');
+          if (!dot || !dot.dataset.liveColor) return;
+          setLiveColor(dot.dataset.liveColor);
+        });
+
+        btnLiveUndoStroke.addEventListener('click', function () {
+          if (liveState.strokes.length === 0) return;
+          liveState.strokes.pop();
+          redrawLiveStrokes();
+        });
+
+        btnLiveClearStrokes.addEventListener('click', function () {
+          liveState.strokes = [];
+          liveState.activeStroke = null;
+          redrawLiveStrokes();
+        });
+
+        liveDrawCanvas.addEventListener('pointerdown', function (e) {
+          if (liveState.tool === 'move') {
+            beginPitchPointerDown(e, liveDrawCanvas);
+            return;
+          }
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
+          e.preventDefault();
+          const pos = getPointerPos(e, liveDrawCanvas);
+          liveState.pointerId = e.pointerId;
+          try {
+            liveDrawCanvas.setPointerCapture(e.pointerId);
+          } catch (err) {
+            // ignore
+          }
+          if (liveState.tool === 'arrow') {
+            liveState.activeStroke = {
+              type: 'arrow',
+              color: liveState.color,
+              from: { x: pos.x, y: pos.y },
+              to: { x: pos.x, y: pos.y }
+            };
+          } else {
+            liveState.activeStroke = {
+              type: 'pen',
+              color: liveState.color,
+              points: [{ x: pos.x, y: pos.y }]
+            };
+          }
+          redrawLiveStrokes();
+        });
+
+        liveDrawCanvas.addEventListener('pointermove', function (e) {
+          if (liveState.tool === 'move') {
+            movePitchPointer(e, liveDrawCanvas);
+            return;
+          }
+          if (!liveState.activeStroke || e.pointerId !== liveState.pointerId) return;
+          const pos = getPointerPos(e, liveDrawCanvas);
+          if (liveState.activeStroke.type === 'arrow') {
+            liveState.activeStroke.to = { x: pos.x, y: pos.y };
+          } else {
+            liveState.activeStroke.points.push({ x: pos.x, y: pos.y });
+          }
+          redrawLiveStrokes();
+        });
+
+        function finishLiveStroke(e) {
+          if (liveState.tool === 'move') {
+            finishPointer(e, liveDrawCanvas);
+            return;
+          }
+          if (!liveState.activeStroke || e.pointerId !== liveState.pointerId) return;
+          try {
+            liveDrawCanvas.releasePointerCapture(e.pointerId);
+          } catch (err) {
+            // ignore
+          }
+          liveState.strokes.push(liveState.activeStroke);
+          liveState.activeStroke = null;
+          liveState.pointerId = null;
+          redrawLiveStrokes();
+        }
+
+        liveDrawCanvas.addEventListener('pointerup', finishLiveStroke);
+        liveDrawCanvas.addEventListener('pointercancel', finishLiveStroke);
+
+        // Cloud & Club Sync UI + Bridge Hooks
+        function updateCloudUI() {
+          const synced = Boolean(cloudSession.user);
+          const hasClub = synced && Boolean(cloudSession.activeClubId);
+          btnCloudSync.classList.toggle('is-synced', synced);
+
+          if (!cloudSession.available) {
+            btnCloudSyncLabel.textContent = 'Nube';
+            cloudStatusBanner.classList.remove('is-synced');
+            cloudBannerTitle.textContent = 'Almacenamiento local (este dispositivo)';
+            cloudBannerSub.textContent = 'Guardado automático local. Para sincronizar entre dispositivos necesitás firebase-applet-config.json';
+          } else if (!synced) {
+            btnCloudSyncLabel.textContent = 'Nube';
+            cloudStatusBanner.classList.remove('is-synced');
+            cloudBannerTitle.textContent = 'Almacenamiento local (este dispositivo)';
+            cloudBannerSub.textContent = 'Conectá tu cuenta Google para ver y compartir el Playbook en cualquier dispositivo';
+          } else if (hasClub) {
+            const clubTitle = (cloudSession.activeClub && cloudSession.activeClub.name) || 'Club';
+            const roleLabel = canEditActivePlaybook() ? 'Entrenador' : 'Solo lectura';
+            btnCloudSyncLabel.textContent = clubTitle.length > 14 ? clubTitle.slice(0, 12) + '…' : clubTitle;
+            cloudStatusBanner.classList.add('is-synced');
+            cloudBannerTitle.textContent = 'Club conectado: ' + clubTitle + ' (' + roleLabel + ')';
+            cloudBannerSub.textContent = 'Playbook compartido sincronizado en tiempo real con tu staff y plantel';
+          } else {
+            btnCloudSyncLabel.textContent = 'Sincronizado';
+            cloudStatusBanner.classList.add('is-synced');
+            cloudBannerTitle.textContent = 'Nube personal conectada (' + (cloudSession.user.displayName || 'Google') + ')';
+            cloudBannerSub.textContent = 'Tus jugadas se sincronizan automáticamente en todos tus dispositivos';
+          }
+
+          const editable = canEditActivePlaybook();
+          if (btnSavePlay) {
+            btnSavePlay.disabled = !editable;
+            btnSavePlay.title = editable ? '' : 'Solo lectura: rol Jugador en este club';
+          }
+          if (btnSaveAsNew) {
+            btnSaveAsNew.disabled = !editable;
+          }
+          const isClubOwner = !hasClub || (cloudSession.activeClub && cloudSession.activeClub.ownerId === cloudSession.user.uid);
+          if (clubNameInput) {
+            clubNameInput.readOnly = synced && hasClub && !isClubOwner;
+          }
+          if (btnUploadLogo) {
+            btnUploadLogo.disabled = synced && hasClub && !isClubOwner;
+          }
+          if (btnRemoveLogo) {
+            btnRemoveLogo.disabled = synced && hasClub && !isClubOwner;
+          }
+        }
+
+        function renderCloudModal() {
+          if (!cloudModal) return;
+          const user = cloudSession.user;
+          if (!user) {
+            cloudSignedOutBox.classList.remove('is-hidden');
+            cloudSignedInBox.classList.add('is-hidden');
+            btnGoogleSignIn.disabled = !cloudSession.available;
+            btnGoogleSignIn.textContent = cloudSession.available
+              ? 'Iniciar sesión con Google'
+              : 'Sincronización no disponible en modo local (archivo)';
+            return;
+          }
+
+          cloudSignedOutBox.classList.add('is-hidden');
+          cloudSignedInBox.classList.remove('is-hidden');
+          cloudUserName.textContent = user.displayName || 'Entrenador';
+          cloudUserEmail.textContent = user.email || 'Cuenta Google conectada';
+
+          cloudWorkspaceList.innerHTML = '';
+          const workspaces = [{ id: '', name: 'Mi Playbook Personal (Nube privada)' }].concat(
+            cloudSession.joinedClubs || []
+          );
+          workspaces.forEach(function (ws) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const isActive = (cloudSession.activeClubId || '') === (ws.id || '');
+            btn.className = isActive ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+            btn.style.justifyContent = 'space-between';
+            btn.textContent = (isActive ? '✓ ' : '') + ws.name;
+            btn.addEventListener('click', function () {
+              if (!window.PizarraCloud || isActive) return;
+              window.PizarraCloud.setWorkspace(ws.id || '').catch(function () {
+                showToast('No se pudo cambiar de espacio');
+              });
+            });
+            cloudWorkspaceList.appendChild(btn);
+          });
+
+          if (cloudSession.activeClubId && cloudSession.activeClub) {
+            cloudActiveClubAdminBox.classList.remove('is-hidden');
+            cloudActiveClubTitle.textContent = cloudSession.activeClub.name || 'Club';
+            const isCoach = canEditActivePlaybook();
+            cloudActiveClubRole.textContent = isCoach ? 'Entrenador' : 'Jugador (lectura)';
+            cloudActiveClubRole.className = 'play-phase-tag ' + (isCoach ? 'is-attack' : 'is-defense');
+            cloudClubInviteCode.textContent = cloudSession.activeClub.inviteCode || '---';
+
+            cloudMembersList.innerHTML = '';
+            const isOwner = cloudSession.activeClub.ownerId === user.uid;
+            (cloudSession.members || []).forEach(function (m) {
+              const row = document.createElement('div');
+              row.className = 'cloud-member-row';
+              const left = document.createElement('span');
+              left.textContent = (m.displayName || 'Miembro') + (m.uid === user.uid ? ' (vos)' : '');
+              const right = document.createElement('div');
+              right.style.display = 'flex';
+              right.style.alignItems = 'center';
+              right.style.gap = '6px';
+
+              if (isOwner && m.uid !== user.uid && window.PizarraCloud) {
+                const roleBtn = document.createElement('button');
+                roleBtn.type = 'button';
+                roleBtn.className = 'btn btn-secondary btn-sm';
+                roleBtn.textContent = m.role === 'coach' ? 'Entrenador ▾' : 'Jugador ▾';
+                roleBtn.title = 'Cambiar permiso entre Entrenador (edición) y Jugador (solo lectura)';
+                roleBtn.addEventListener('click', function () {
+                  const nextRole = m.role === 'coach' ? 'player' : 'coach';
+                  window.PizarraCloud.setMemberRole(cloudSession.activeClubId, m.uid, nextRole).catch(function () {
+                    showToast('No se pudo cambiar el rol');
+                  });
+                });
+                right.appendChild(roleBtn);
+              } else {
+                const tag = document.createElement('span');
+                tag.className = 'play-item-meta';
+                tag.textContent = m.role === 'coach' ? 'Entrenador' : 'Jugador';
+                right.appendChild(tag);
+              }
+
+              row.appendChild(left);
+              row.appendChild(right);
+              cloudMembersList.appendChild(row);
+            });
+          } else {
+            cloudActiveClubAdminBox.classList.add('is-hidden');
+          }
+        }
+
+        function openCloudModal() {
+          renderCloudModal();
+          cloudModal.classList.add('open');
+        }
+
+        function closeCloudModal() {
+          cloudModal.classList.remove('open');
+        }
+
+        btnCloudSync.addEventListener('click', openCloudModal);
+        btnOpenCloudModal.addEventListener('click', openCloudModal);
+        btnCloseCloudModal.addEventListener('click', closeCloudModal);
+        cloudModal.addEventListener('click', function (e) {
+          if (e.target === cloudModal) closeCloudModal();
+        });
+
+        btnGoogleSignIn.addEventListener('click', function () {
+          if (!window.PizarraCloud) {
+            showToast('La sincronización requiere Firebase configurado');
+            return;
+          }
+          window.PizarraCloud.signIn().catch(function (err) {
+            if (err && err.code !== 'auth/popup-closed-by-user') {
+              showToast('No se pudo iniciar sesión con Google');
+            }
+          });
+        });
+
+        btnGoogleSignOut.addEventListener('click', function () {
+          if (!window.PizarraCloud) return;
+          window.PizarraCloud.signOut().then(function () {
+            showToast('Sesión cerrada');
+          });
+        });
+
+        btnPushLocalToCloud.addEventListener('click', function () {
+          if (!window.PizarraCloud || !isCloudSyncActive()) return;
+          if (!canEditActivePlaybook()) {
+            showToast('Tenés acceso solo lectura como jugador en este club');
+            return;
+          }
+          const localPlays = loadPlaybookFromStorage();
+          if (localPlays.length === 0) {
+            showToast('No hay jugadas locales para subir');
+            return;
+          }
+          window.PizarraCloud.uploadLocalPlaysToCloud(localPlays).then(
+            function (count) {
+              showToast(count + ' jugadas locales subidas a la nube');
+            },
+            function () {
+              showToast('No se pudieron subir las jugadas');
+            }
+          );
+        });
+
+        btnCreateClub.addEventListener('click', function () {
+          const name = (newClubNameInput.value || '').trim();
+          if (!name) {
+            showToast('Escribí el nombre del club');
+            return;
+          }
+          if (!window.PizarraCloud) return;
+          window.PizarraCloud.createClub(name, state.clubLogo || '').then(
+            function () {
+              newClubNameInput.value = '';
+              showToast('Club creado y activado');
+            },
+            function () {
+              showToast('No se pudo crear el club');
+            }
+          );
+        });
+
+        btnJoinClub.addEventListener('click', function () {
+          const code = (joinClubCodeInput.value || '').trim().toUpperCase();
+          if (!code) {
+            showToast('Ingresá un código de invitación válido');
+            return;
+          }
+          if (!window.PizarraCloud) return;
+          window.PizarraCloud.joinClubByCode(code).then(
+            function (res) {
+              joinClubCodeInput.value = '';
+              showToast('Te uniste al club ' + ((res && res.clubName) || ''));
+            },
+            function (err) {
+              showToast((err && err.message) || 'Código inválido o expirado');
+            }
+          );
+        });
+
+        btnCopyClubCode.addEventListener('click', function () {
+          const code = (cloudClubInviteCode.textContent || '').trim();
+          if (!code || code === '---') return;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code).then(
+              function () {
+                showToast('Código copiado: ' + code);
+              },
+              function () {
+                if (copyTextFallback(code)) showToast('Código copiado: ' + code);
+              }
+            );
+          } else if (copyTextFallback(code)) {
+            showToast('Código copiado: ' + code);
+          }
+        });
+
+        window.__PizarraCloudHook = {
+          onCloudSnapshot: function (snap) {
+            const prevClubId = cloudSession.activeClubId;
+            const prevHadUser = Boolean(cloudSession.user);
+            cloudSession = Object.assign({}, cloudSession, snap || {});
+
+            if (cloudSession.user) {
+              if (cloudSession.activeClubId && cloudSession.activeClub) {
+                state.clubName = cloudSession.activeClub.name || state.clubName;
+                if (cloudSession.activeClub.logoData !== undefined && cloudSession.activeClub.logoData) {
+                  state.clubLogo = cloudSession.activeClub.logoData;
+                }
+              } else if (cloudSession.profile) {
+                if (cloudSession.profile.clubName && (!prevHadUser || prevClubId)) {
+                  state.clubName = cloudSession.profile.clubName;
+                }
+                if (cloudSession.profile.clubLogo && (!prevHadUser || prevClubId)) {
+                  state.clubLogo = cloudSession.profile.clubLogo;
+                }
+              }
+            }
+
+            if (cloudModal.classList.contains('open')) {
+              renderCloudModal();
+            }
+            updateUI();
+          },
+          getLocalBrand: function () {
+            return { clubName: state.clubName || '', clubLogo: state.clubLogo || '' };
+          },
+          notifyToast: function (msg) {
+            showToast(msg);
+          }
+        };
+
+        // Global Keyboard Shortcuts (Undo/Redo & Live Presentation controls)
+        window.addEventListener('keydown', function (e) {
+          const activeTag = document.activeElement && document.activeElement.tagName;
+          const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+
+          if (e.key === 'Escape') {
+            if (liveBoardOverlay.classList.contains('open')) {
+              closeLiveMode();
+              return;
+            }
+            if (cloudModal.classList.contains('open')) {
+              closeCloudModal();
+              return;
+            }
+          }
+
+          if (liveBoardOverlay.classList.contains('open') && !isTyping) {
+            if (e.key === 'ArrowLeft' && state.activeStepIndex > 0) {
+              e.preventDefault();
+              selectStep(state.activeStepIndex - 1, false);
+              return;
+            }
+            if (e.key === 'ArrowRight' && state.activeStepIndex < state.steps.length - 1) {
+              e.preventDefault();
+              selectStep(state.activeStepIndex + 1, false);
+              return;
+            }
+          }
+
+          if (!isTyping && (e.ctrlKey || e.metaKey)) {
+            const k = (e.key || '').toLowerCase();
+            if (k === 'z' && !e.shiftKey) {
+              e.preventDefault();
+              undoAction();
+            } else if (k === 'y' || (k === 'z' && e.shiftKey)) {
+              e.preventDefault();
+              redoAction();
+            }
+          }
+        });
+
         btnShareLink.addEventListener('click', function () {
           copyPlayShareLink(serializeCurrentPlay(false));
         });
@@ -6112,9 +8411,713 @@
             loadPlayIntoBoard(initialPlays[0]);
           } else {
             applyFormation(5, true);
+            resetHistoryStack();
           }
         }
       })();
+    </script>
+
+    <script type="module">
+      import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+      import {
+        getAuth,
+        GoogleAuthProvider,
+        signInWithPopup,
+        signOut,
+        onAuthStateChanged
+      } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+      import {
+        getFirestore,
+        doc,
+        collection,
+        query,
+        orderBy,
+        limit,
+        getDoc,
+        getDocFromServer,
+        setDoc,
+        updateDoc,
+        deleteDoc,
+        onSnapshot,
+        writeBatch,
+        serverTimestamp
+      } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
+
+      const OperationType = {
+        CREATE: 'create',
+        UPDATE: 'update',
+        DELETE: 'delete',
+        LIST: 'list',
+        GET: 'get',
+        WRITE: 'write'
+      };
+
+      let app = null;
+      let auth = null;
+      let db = null;
+
+      let stateBridge = {
+        available: false,
+        authReady: false,
+        user: null,
+        profile: null,
+        activeClubId: '',
+        activeClub: null,
+        activeClubRole: '',
+        joinedClubs: [],
+        members: [],
+        cloudPlays: null
+      };
+
+      let unsubProfile = null;
+      let unsubPlays = null;
+      let unsubClub = null;
+      let unsubMembers = null;
+
+      function emitToUI() {
+        if (window.__PizarraCloudHook && typeof window.__PizarraCloudHook.onCloudSnapshot === 'function') {
+          window.__PizarraCloudHook.onCloudSnapshot({
+            available: stateBridge.available,
+            authReady: stateBridge.authReady,
+            user: stateBridge.user,
+            profile: stateBridge.profile,
+            activeClubId: stateBridge.activeClubId,
+            activeClub: stateBridge.activeClub,
+            activeClubRole: stateBridge.activeClubRole,
+            joinedClubs: stateBridge.joinedClubs,
+            members: stateBridge.members,
+            cloudPlays: stateBridge.cloudPlays
+          });
+        }
+      }
+
+      function handleFirestoreError(error, operationType, path) {
+        const user = auth ? auth.currentUser : null;
+        const errInfo = {
+          error: error instanceof Error ? error.message : String(error),
+          authInfo: {
+            userId: user ? user.uid : null,
+            email: user ? user.email : null,
+            emailVerified: user ? user.emailVerified : null,
+            isAnonymous: user ? user.isAnonymous : null,
+            tenantId: user ? user.tenantId : null,
+            providerInfo:
+              user && Array.isArray(user.providerData)
+                ? user.providerData.map((p) => ({
+                    providerId: p.providerId,
+                    email: p.email
+                  }))
+                : []
+          },
+          operationType: operationType,
+          path: path
+        };
+        console.error('Firestore Error: ', JSON.stringify(errInfo));
+        throw new Error(JSON.stringify(errInfo));
+      }
+
+      function sanitizeId(raw, fallbackPrefix) {
+        const clean = String(raw || '')
+          .replace(/[^a-zA-Z0-9_-]/g, '_')
+          .slice(0, 120);
+        if (clean.length >= 1) return clean;
+        return (fallbackPrefix || 'id_') + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+      }
+
+      function sanitizePlayMutableFields(rawPlay, fallbackOrder) {
+        const mode = rawPlay && rawPlay.mode === 'team' ? 'team' : 'lineout';
+        const phase = rawPlay && rawPlay.phase === 'defense' ? 'defense' : 'attack';
+        const lineCount = Math.round(Math.min(7, Math.max(3, Number(rawPlay && rawPlay.lineCount) || 5)));
+        const rawName = String((rawPlay && rawPlay.name) || '').trim();
+        const name = (rawName || 'Jugada de Rugby').slice(0, 120);
+        const notes = String((rawPlay && rawPlay.notes) || '').slice(0, 2000);
+        const showRival = !rawPlay || rawPlay.showRival !== false;
+        const onlyCelulas = Boolean(rawPlay && rawPlay.onlyCelulas);
+        const order = Number.isFinite(Number(rawPlay && rawPlay.order))
+          ? Number(rawPlay.order)
+          : Number.isFinite(Number(fallbackOrder))
+            ? Number(fallbackOrder)
+            : 0;
+        const celulas =
+          mode === 'team' && Array.isArray(rawPlay && rawPlay.celulas)
+            ? rawPlay.celulas.slice(0, 20)
+            : [];
+        const redPlayers = Array.isArray(rawPlay && rawPlay.redPlayers)
+          ? rawPlay.redPlayers.slice(0, 20)
+          : [];
+        const rawSteps = Array.isArray(rawPlay && rawPlay.steps) && rawPlay.steps.length > 0
+          ? rawPlay.steps.slice(0, 40)
+          : [
+              {
+                id: 'step_1',
+                text: 'Formación inicial',
+                bluePlayers: Array.isArray(rawPlay && rawPlay.bluePlayers) ? rawPlay.bluePlayers : [],
+                redPlayers: redPlayers,
+                ball: (rawPlay && rawPlay.ball) || { mode: 'free', playerId: null, x: 300, y: 250 }
+              }
+            ];
+
+        return {
+          mode,
+          phase,
+          name,
+          notes,
+          lineCount,
+          showRival,
+          onlyCelulas,
+          order,
+          celulas,
+          redPlayers,
+          steps: rawSteps
+        };
+      }
+
+      function clearWorkspaceListeners() {
+        if (unsubPlays) {
+          unsubPlays();
+          unsubPlays = null;
+        }
+        if (unsubClub) {
+          unsubClub();
+          unsubClub = null;
+        }
+        if (unsubMembers) {
+          unsubMembers();
+          unsubMembers = null;
+        }
+      }
+
+      function clearAllListeners() {
+        clearWorkspaceListeners();
+        if (unsubProfile) {
+          unsubProfile();
+          unsubProfile = null;
+        }
+      }
+
+      function generateInviteCode(clubName) {
+        const base = String(clubName || 'CLUB')
+          .toUpperCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^A-Z0-9]/g, '')
+          .slice(0, 6) || 'RUGBY';
+        const suffix = Math.random().toString(36).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4).padEnd(4, '7');
+        return (base + '-' + suffix).slice(0, 24);
+      }
+
+      async function loadJoinedClubsList(clubIds) {
+        if (!db || !auth || !auth.currentUser) return [];
+        const ids = Array.isArray(clubIds) ? clubIds.filter((id) => typeof id === 'string' && id.length > 0).slice(0, 10) : [];
+        const results = [];
+        for (const cid of ids) {
+          const path = 'clubs/' + cid;
+          try {
+            const snap = await getDoc(doc(db, 'clubs', cid));
+            if (snap.exists()) {
+              results.push(snap.data());
+            }
+          } catch (err) {
+            // Skip clubs where membership was revoked
+          }
+        }
+        return results;
+      }
+
+      function subscribeToWorkspace(uid, clubId) {
+        clearWorkspaceListeners();
+        if (!db || !uid) return;
+
+        stateBridge.activeClubId = clubId || '';
+        stateBridge.activeClub = null;
+        stateBridge.activeClubRole = '';
+        stateBridge.members = [];
+
+        const playsPath = clubId ? `clubs/${clubId}/plays` : `users/${uid}/plays`;
+        const playsQuery = query(collection(db, playsPath), orderBy('order', 'asc'), limit(100));
+
+        unsubPlays = onSnapshot(
+          playsQuery,
+          (snapshot) => {
+            const list = [];
+            snapshot.forEach((d) => {
+              const data = d.data();
+              const updatedIso =
+                data.updatedAt && typeof data.updatedAt.toDate === 'function'
+                  ? data.updatedAt.toDate().toISOString()
+                  : new Date().toISOString();
+              list.push({
+                ...data,
+                id: d.id,
+                updatedAt: updatedIso
+              });
+            });
+            stateBridge.cloudPlays = list;
+            emitToUI();
+          },
+          (error) => {
+            handleFirestoreError(error, OperationType.LIST, playsPath);
+          }
+        );
+
+        if (clubId) {
+          const clubPath = `clubs/${clubId}`;
+          unsubClub = onSnapshot(
+            doc(db, 'clubs', clubId),
+            (snap) => {
+              stateBridge.activeClub = snap.exists() ? snap.data() : null;
+              if (stateBridge.activeClub && stateBridge.activeClub.ownerId === uid) {
+                stateBridge.activeClubRole = 'coach';
+              }
+              emitToUI();
+            },
+            (error) => {
+              handleFirestoreError(error, OperationType.GET, clubPath);
+            }
+          );
+
+          const membersPath = `clubs/${clubId}/members`;
+          const membersQuery = query(collection(db, membersPath), limit(100));
+          unsubMembers = onSnapshot(
+            membersQuery,
+            (snap) => {
+              const list = [];
+              let myRole = '';
+              snap.forEach((d) => {
+                const m = d.data();
+                list.push(m);
+                if (m.uid === uid) myRole = m.role;
+              });
+              stateBridge.members = list;
+              if (stateBridge.activeClub && stateBridge.activeClub.ownerId === uid) {
+                stateBridge.activeClubRole = 'coach';
+              } else if (myRole) {
+                stateBridge.activeClubRole = myRole;
+              }
+              emitToUI();
+            },
+            (error) => {
+              handleFirestoreError(error, OperationType.LIST, membersPath);
+            }
+          );
+        } else {
+          emitToUI();
+        }
+      }
+
+      async function ensureUserProfile(user) {
+        const profilePath = `users/${user.uid}`;
+        const ref = doc(db, 'users', user.uid);
+        let snap = null;
+        try {
+          snap = await getDoc(ref);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.GET, profilePath);
+        }
+        if (!snap.exists()) {
+          const localBrand =
+            window.__PizarraCloudHook && window.__PizarraCloudHook.getLocalBrand
+              ? window.__PizarraCloudHook.getLocalBrand()
+              : { clubName: '', clubLogo: '' };
+          const localLogoStr = String(localBrand.clubLogo || '');
+          const payload = {
+            uid: user.uid,
+            displayName: String(user.displayName || 'Entrenador').slice(0, 100),
+            clubName: String(localBrand.clubName || '').slice(0, 100),
+            clubLogo: localLogoStr.length <= 65000 ? localLogoStr : '',
+            activeClubId: '',
+            joinedClubIds: [],
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          };
+          try {
+            await setDoc(ref, payload);
+          } catch (err) {
+            handleFirestoreError(err, OperationType.CREATE, profilePath);
+          }
+        }
+      }
+
+      async function bootFirebaseBridge() {
+        let cfg = null;
+        try {
+          const resp = await fetch('./firebase-applet-config.json', { cache: 'no-store' });
+          if (!resp.ok) throw new Error('Config not found');
+          cfg = await resp.json();
+        } catch (err) {
+          stateBridge.available = false;
+          stateBridge.authReady = true;
+          emitToUI();
+          return;
+        }
+
+        if (!cfg || !cfg.apiKey || !cfg.projectId || !cfg.firestoreDatabaseId) {
+          stateBridge.available = false;
+          stateBridge.authReady = true;
+          emitToUI();
+          return;
+        }
+
+        try {
+          app = initializeApp(cfg);
+          auth = getAuth(app);
+          db = getFirestore(app, cfg.firestoreDatabaseId);
+          stateBridge.available = true;
+        } catch (err) {
+          console.error('Firebase init error:', err);
+          stateBridge.available = false;
+          stateBridge.authReady = true;
+          emitToUI();
+          return;
+        }
+
+        // Validate connection to Firestore on boot
+        (async function testConnection() {
+          try {
+            await getDocFromServer(doc(db, 'test', 'connection'));
+          } catch (error) {
+            if (error instanceof Error && error.message.includes('the client is offline')) {
+              console.error('Please check your Firebase configuration.');
+            }
+          }
+        })();
+
+        onAuthStateChanged(auth, async (user) => {
+          clearAllListeners();
+          if (!user) {
+            stateBridge.authReady = true;
+            stateBridge.user = null;
+            stateBridge.profile = null;
+            stateBridge.activeClubId = '';
+            stateBridge.activeClub = null;
+            stateBridge.activeClubRole = '';
+            stateBridge.joinedClubs = [];
+            stateBridge.members = [];
+            stateBridge.cloudPlays = null;
+            emitToUI();
+            return;
+          }
+
+          stateBridge.user = {
+            uid: user.uid,
+            displayName: user.displayName || 'Entrenador',
+            email: user.email || ''
+          };
+          stateBridge.authReady = true;
+
+          await ensureUserProfile(user);
+
+          const profilePath = `users/${user.uid}`;
+          let currentWorkspaceKey = null;
+          unsubProfile = onSnapshot(
+            doc(db, 'users', user.uid),
+            async (snap) => {
+              const pdata = snap.exists() ? snap.data() : null;
+              stateBridge.profile = pdata;
+              const targetClubId = (pdata && pdata.activeClubId) || '';
+              stateBridge.joinedClubs = await loadJoinedClubsList((pdata && pdata.joinedClubIds) || []);
+              if (currentWorkspaceKey !== targetClubId) {
+                currentWorkspaceKey = targetClubId;
+                subscribeToWorkspace(user.uid, targetClubId);
+              } else {
+                emitToUI();
+              }
+            },
+            (error) => {
+              handleFirestoreError(error, OperationType.GET, profilePath);
+            }
+          );
+        });
+
+        window.PizarraCloud = {
+          signIn: async () => {
+            const provider = new GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: 'select_account' });
+            return signInWithPopup(auth, provider);
+          },
+          signOut: async () => {
+            return signOut(auth);
+          },
+          setWorkspace: async (clubId) => {
+            if (!auth.currentUser) return;
+            const path = `users/${auth.currentUser.uid}`;
+            try {
+              await updateDoc(doc(db, 'users', auth.currentUser.uid), {
+                activeClubId: clubId ? sanitizeId(clubId) : '',
+                updatedAt: serverTimestamp()
+              });
+            } catch (err) {
+              handleFirestoreError(err, OperationType.UPDATE, path);
+            }
+          },
+          updateClubSettings: async (clubName, clubLogo) => {
+            if (!auth.currentUser) return;
+            const cleanName = String(clubName || '').slice(0, 100);
+            const cleanLogo = String(clubLogo || '').slice(0, 65000);
+            if (stateBridge.activeClubId && stateBridge.activeClub) {
+              if (stateBridge.activeClub.ownerId === auth.currentUser.uid && cleanName.trim().length > 0) {
+                const cpath = `clubs/${stateBridge.activeClubId}`;
+                try {
+                  await updateDoc(doc(db, 'clubs', stateBridge.activeClubId), {
+                    name: cleanName.trim(),
+                    logoData: cleanLogo,
+                    updatedAt: serverTimestamp()
+                  });
+                } catch (err) {
+                  handleFirestoreError(err, OperationType.UPDATE, cpath);
+                }
+              }
+              return;
+            }
+            const upath = `users/${auth.currentUser.uid}`;
+            try {
+              await updateDoc(doc(db, 'users', auth.currentUser.uid), {
+                clubName: cleanName,
+                clubLogo: cleanLogo,
+                updatedAt: serverTimestamp()
+              });
+            } catch (err) {
+              handleFirestoreError(err, OperationType.UPDATE, upath);
+            }
+          },
+          savePlay: async (rawPlay) => {
+            if (!auth.currentUser) return;
+            const uid = auth.currentUser.uid;
+            const playId = sanitizeId(rawPlay && rawPlay.id, 'play_');
+            const colPath = stateBridge.activeClubId ? `clubs/${stateBridge.activeClubId}/plays` : `users/${uid}/plays`;
+            const docPath = `${colPath}/${playId}`;
+            const ref = doc(db, colPath, playId);
+            const mutable = sanitizePlayMutableFields(rawPlay, 0);
+
+            let exists = false;
+            try {
+              const snap = await getDoc(ref);
+              exists = snap.exists();
+            } catch (err) {
+              handleFirestoreError(err, OperationType.GET, docPath);
+            }
+
+            if (exists) {
+              try {
+                await updateDoc(ref, {
+                  ...mutable,
+                  updatedAt: serverTimestamp()
+                });
+              } catch (err) {
+                handleFirestoreError(err, OperationType.UPDATE, docPath);
+              }
+            } else {
+              try {
+                await setDoc(ref, {
+                  id: playId,
+                  ownerId: uid,
+                  ...mutable,
+                  createdAt: serverTimestamp(),
+                  updatedAt: serverTimestamp()
+                });
+              } catch (err) {
+                handleFirestoreError(err, OperationType.CREATE, docPath);
+              }
+            }
+          },
+          savePlayOrders: async (playsList) => {
+            if (!auth.currentUser || !Array.isArray(playsList) || playsList.length === 0) return;
+            const uid = auth.currentUser.uid;
+            const colPath = stateBridge.activeClubId ? `clubs/${stateBridge.activeClubId}/plays` : `users/${uid}/plays`;
+            const batch = writeBatch(db);
+            playsList.forEach((p, idx) => {
+              if (!p || !p.id) return;
+              const playId = sanitizeId(p.id);
+              batch.update(doc(db, colPath, playId), {
+                order: idx,
+                updatedAt: serverTimestamp()
+              });
+            });
+            try {
+              await batch.commit();
+            } catch (err) {
+              handleFirestoreError(err, OperationType.WRITE, colPath);
+            }
+          },
+          deletePlay: async (playIdRaw) => {
+            if (!auth.currentUser || !playIdRaw) return;
+            const uid = auth.currentUser.uid;
+            const playId = sanitizeId(playIdRaw);
+            const colPath = stateBridge.activeClubId ? `clubs/${stateBridge.activeClubId}/plays` : `users/${uid}/plays`;
+            const docPath = `${colPath}/${playId}`;
+            try {
+              await deleteDoc(doc(db, colPath, playId));
+            } catch (err) {
+              handleFirestoreError(err, OperationType.DELETE, docPath);
+            }
+          },
+          uploadLocalPlaysToCloud: async (localPlays) => {
+            if (!auth.currentUser || !Array.isArray(localPlays) || localPlays.length === 0) return 0;
+            const uid = auth.currentUser.uid;
+            const colPath = stateBridge.activeClubId ? `clubs/${stateBridge.activeClubId}/plays` : `users/${uid}/plays`;
+            const existingSet = new Set((stateBridge.cloudPlays || []).map((p) => p.id));
+            const batch = writeBatch(db);
+            let count = 0;
+            localPlays.slice(0, 60).forEach((rawPlay, idx) => {
+              if (!rawPlay || typeof rawPlay !== 'object') return;
+              let playId = sanitizeId(rawPlay.id, 'play_');
+              if (existingSet.has(playId)) {
+                playId = sanitizeId('imp_' + idx + '_' + Date.now().toString(36), 'play_');
+              }
+              existingSet.add(playId);
+              const mutable = sanitizePlayMutableFields(rawPlay, idx);
+              batch.set(doc(db, colPath, playId), {
+                id: playId,
+                ownerId: uid,
+                ...mutable,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp()
+              });
+              count++;
+            });
+            if (count === 0) return 0;
+            try {
+              await batch.commit();
+            } catch (err) {
+              handleFirestoreError(err, OperationType.WRITE, colPath);
+            }
+            return count;
+          },
+          createClub: async (clubNameRaw, logoDataRaw) => {
+            if (!auth.currentUser) return null;
+            const uid = auth.currentUser.uid;
+            const clubName = String(clubNameRaw || '').trim().slice(0, 100);
+            if (!clubName) return null;
+            const clubId = sanitizeId('club_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6));
+            const inviteCode = generateInviteCode(clubName);
+            const cleanLogo = String(logoDataRaw || '').slice(0, 65000);
+            const prevJoined = Array.isArray(stateBridge.profile && stateBridge.profile.joinedClubIds)
+              ? stateBridge.profile.joinedClubIds
+              : [];
+            const nextJoined = [clubId].concat(prevJoined.filter((id) => id !== clubId)).slice(0, 10);
+
+            const batch = writeBatch(db);
+            batch.set(doc(db, 'clubs', clubId), {
+              id: clubId,
+              ownerId: uid,
+              name: clubName,
+              logoData: cleanLogo,
+              inviteCode: inviteCode,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            });
+            batch.set(doc(db, 'clubs', clubId, 'members', uid), {
+              uid: uid,
+              clubId: clubId,
+              displayName: String(auth.currentUser.displayName || 'Entrenador').slice(0, 100),
+              role: 'coach',
+              inviteCode: inviteCode,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            });
+            batch.set(doc(db, 'clubInvites', inviteCode), {
+              code: inviteCode,
+              clubId: clubId,
+              clubName: clubName,
+              createdBy: uid,
+              active: true,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            });
+            batch.update(doc(db, 'users', uid), {
+              activeClubId: clubId,
+              joinedClubIds: nextJoined,
+              updatedAt: serverTimestamp()
+            });
+
+            try {
+              await batch.commit();
+              return { clubId, inviteCode };
+            } catch (err) {
+              handleFirestoreError(err, OperationType.WRITE, `clubs/${clubId}`);
+            }
+          },
+          joinClubByCode: async (codeRaw) => {
+            if (!auth.currentUser) return null;
+            const uid = auth.currentUser.uid;
+            const code = String(codeRaw || '')
+              .trim()
+              .toUpperCase()
+              .replace(/[^A-Z0-9_-]/g, '')
+              .slice(0, 32);
+            if (code.length < 4) {
+              throw new Error('Ingresá un código de al menos 4 caracteres');
+            }
+            const invitePath = `clubInvites/${code}`;
+            let inviteSnap = null;
+            try {
+              inviteSnap = await getDoc(doc(db, 'clubInvites', code));
+            } catch (err) {
+              handleFirestoreError(err, OperationType.GET, invitePath);
+            }
+            if (!inviteSnap.exists() || !inviteSnap.data().active) {
+              throw new Error('Código de invitación inválido o inactivo');
+            }
+            const inv = inviteSnap.data();
+            const clubId = inv.clubId;
+            const memberPath = `clubs/${clubId}/members/${uid}`;
+            let alreadyMember = false;
+            try {
+              const mSnap = await getDoc(doc(db, 'clubs', clubId, 'members', uid));
+              alreadyMember = mSnap.exists();
+            } catch (err) {
+              handleFirestoreError(err, OperationType.GET, memberPath);
+            }
+
+            const prevJoined = Array.isArray(stateBridge.profile && stateBridge.profile.joinedClubIds)
+              ? stateBridge.profile.joinedClubIds
+              : [];
+            const nextJoined = [clubId].concat(prevJoined.filter((id) => id !== clubId)).slice(0, 10);
+
+            const batch = writeBatch(db);
+            if (!alreadyMember) {
+              batch.set(doc(db, 'clubs', clubId, 'members', uid), {
+                uid: uid,
+                clubId: clubId,
+                displayName: String(auth.currentUser.displayName || 'Miembro').slice(0, 100),
+                role: 'player',
+                inviteCode: code,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp()
+              });
+            }
+            batch.update(doc(db, 'users', uid), {
+              activeClubId: clubId,
+              joinedClubIds: nextJoined,
+              updatedAt: serverTimestamp()
+            });
+
+            try {
+              await batch.commit();
+              return { clubId, clubName: inv.clubName };
+            } catch (err) {
+              handleFirestoreError(err, OperationType.WRITE, memberPath);
+            }
+          },
+          setMemberRole: async (clubId, memberUid, role) => {
+            if (!auth.currentUser || !clubId || !memberUid) return;
+            const nextRole = role === 'coach' ? 'coach' : 'player';
+            const path = `clubs/${clubId}/members/${memberUid}`;
+            try {
+              await updateDoc(doc(db, 'clubs', clubId, 'members', memberUid), {
+                role: nextRole,
+                updatedAt: serverTimestamp()
+              });
+            } catch (err) {
+              handleFirestoreError(err, OperationType.UPDATE, path);
+            }
+          }
+        };
+
+        emitToUI();
+      }
+
+      bootFirebaseBridge();
     </script>
   </body>
 </html>

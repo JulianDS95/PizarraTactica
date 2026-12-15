@@ -1,0 +1,414 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidInviteCode(code) {
+      return code is string && code.size() >= 4 && code.size() <= 32 && code.matches('^[A-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Validation Helpers
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'clubName',
+          'clubLogo',
+          'activeClubId',
+          'joinedClubIds',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'clubName',
+          'clubLogo',
+          'activeClubId',
+          'joinedClubIds',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.uid is string &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.displayName is string &&
+        data.displayName.size() <= 100 &&
+        data.clubName is string &&
+        data.clubName.size() <= 100 &&
+        data.clubLogo is string &&
+        data.clubLogo.size() <= 65000 &&
+        data.activeClubId is string &&
+        data.activeClubId.size() <= 128 &&
+        (data.activeClubId == '' || isValidId(data.activeClubId)) &&
+        data.joinedClubIds is list &&
+        data.joinedClubIds.size() <= 10 &&
+        (data.joinedClubIds.size() == 0 || isValidId(data.joinedClubIds[0])) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPlayDocument(data, playId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'mode',
+          'phase',
+          'name',
+          'notes',
+          'lineCount',
+          'showRival',
+          'onlyCelulas',
+          'order',
+          'celulas',
+          'redPlayers',
+          'steps',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'mode',
+          'phase',
+          'name',
+          'notes',
+          'lineCount',
+          'showRival',
+          'onlyCelulas',
+          'order',
+          'celulas',
+          'redPlayers',
+          'steps',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == playId &&
+        isValidId(data.ownerId) &&
+        data.mode in ['lineout', 'team'] &&
+        data.phase in ['attack', 'defense'] &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 120 &&
+        data.notes is string &&
+        data.notes.size() <= 2000 &&
+        data.lineCount is int &&
+        data.lineCount >= 3 &&
+        data.lineCount <= 7 &&
+        data.showRival is bool &&
+        data.onlyCelulas is bool &&
+        (data.order is int || data.order is float) &&
+        data.celulas is list &&
+        data.celulas.size() <= 20 &&
+        (data.celulas.size() == 0 || data.celulas[0] is map) &&
+        data.redPlayers is list &&
+        data.redPlayers.size() <= 20 &&
+        (data.redPlayers.size() == 0 || data.redPlayers[0] is map) &&
+        data.steps is list &&
+        data.steps.size() >= 1 &&
+        data.steps.size() <= 40 &&
+        data.steps[0] is map &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidClub(data, clubId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'logoData', 'inviteCode', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'name', 'logoData', 'inviteCode', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.id == clubId &&
+        isValidId(data.ownerId) &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 100 &&
+        data.logoData is string &&
+        data.logoData.size() <= 65000 &&
+        isValidInviteCode(data.inviteCode) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidClubMember(data, clubId, memberId) {
+      return data.keys().hasAll(['uid', 'clubId', 'displayName', 'role', 'inviteCode', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'clubId', 'displayName', 'role', 'inviteCode', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == memberId &&
+        isValidId(data.clubId) &&
+        data.clubId == clubId &&
+        data.displayName is string &&
+        data.displayName.size() <= 100 &&
+        data.role in ['coach', 'player'] &&
+        isValidInviteCode(data.inviteCode) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidClubInvite(data, inviteCode) {
+      return data.keys().hasAll(['code', 'clubId', 'clubName', 'createdBy', 'active', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['code', 'clubId', 'clubName', 'createdBy', 'active', 'createdAt', 'updatedAt']) &&
+        isValidInviteCode(data.code) &&
+        data.code == inviteCode &&
+        isValidId(data.clubId) &&
+        data.clubName is string &&
+        data.clubName.size() >= 1 &&
+        data.clubName.size() <= 100 &&
+        isValidId(data.createdBy) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Club Membership Helpers
+    function isClubOwner(clubId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/clubs/$(clubId)) &&
+        get(/databases/$(database)/documents/clubs/$(clubId)).data.ownerId == request.auth.uid;
+    }
+
+    function isClubOwnerAfter(clubId) {
+      return isSignedIn() &&
+        existsAfter(/databases/$(database)/documents/clubs/$(clubId)) &&
+        getAfter(/databases/$(database)/documents/clubs/$(clubId)).data.ownerId == request.auth.uid;
+    }
+
+    function isClubMember(clubId) {
+      return isSignedIn() &&
+        (
+          exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)) ||
+          isClubOwner(clubId)
+        );
+    }
+
+    function isClubCoach(clubId) {
+      return isSignedIn() &&
+        (
+          isClubOwner(clubId) ||
+          (
+            exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)) &&
+            get(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)).data.role == 'coach'
+          )
+        );
+    }
+
+    // 1. Private User Profile
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'clubName',
+          'clubLogo',
+          'activeClubId',
+          'joinedClubIds',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // 2. Personal Cloud Plays
+      match /plays/{playId} {
+        allow get: if isValidId(userId) && isValidId(playId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(playId) &&
+          isOwner(userId) &&
+          isValidPlayDocument(incoming(), playId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(playId) &&
+          isOwner(userId) &&
+          isValidPlayDocument(incoming(), playId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'mode',
+            'phase',
+            'name',
+            'notes',
+            'lineCount',
+            'showRival',
+            'onlyCelulas',
+            'order',
+            'celulas',
+            'redPlayers',
+            'steps',
+            'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(playId) && isOwner(userId);
+      }
+    }
+
+    // 3. Shared Club Workspace
+    match /clubs/{clubId} {
+      allow get: if isValidId(clubId) && isClubMember(clubId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isValidId(clubId) &&
+        isValidClub(incoming(), clubId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid));
+      allow update: if isVerifiedUser() &&
+        isValidId(clubId) &&
+        isClubOwner(clubId) &&
+        isValidClub(incoming(), clubId) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().inviteCode == existing().inviteCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'logoData', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(clubId) && isClubOwner(clubId);
+
+      // 4. Club Members Subcollection
+      match /members/{memberId} {
+        allow get: if isValidId(clubId) && isValidId(memberId) && (isOwner(memberId) || isClubMember(clubId));
+        allow list: if isValidId(clubId) && isClubMember(clubId);
+        allow create: if isVerifiedUser() &&
+          isValidId(clubId) &&
+          isValidId(memberId) &&
+          isOwner(memberId) &&
+          isValidClubMember(incoming(), clubId, memberId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            // Owner bootstrapping their coach membership atomically
+            (incoming().role == 'coach' && isClubOwnerAfter(clubId)) ||
+            // Member joining via valid active invite code (strictly player role)
+            (
+              incoming().role == 'player' &&
+              exists(/databases/$(database)/documents/clubInvites/$(incoming().inviteCode)) &&
+              get(/databases/$(database)/documents/clubInvites/$(incoming().inviteCode)).data.clubId == clubId &&
+              get(/databases/$(database)/documents/clubInvites/$(incoming().inviteCode)).data.active == true
+            )
+          );
+        allow update: if isVerifiedUser() &&
+          isValidId(clubId) &&
+          isValidId(memberId) &&
+          isValidClubMember(incoming(), clubId, memberId) &&
+          incoming().uid == existing().uid &&
+          incoming().clubId == existing().clubId &&
+          incoming().inviteCode == existing().inviteCode &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            // Owner updating member role or displayName
+            (isClubOwner(clubId) && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName', 'updatedAt'])) ||
+            // Member updating only their own displayName
+            (isOwner(memberId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+          );
+        allow delete: if isVerifiedUser() && isValidId(clubId) && isValidId(memberId) && (isClubOwner(clubId) || isOwner(memberId));
+      }
+
+      // 5. Shared Club Plays Subcollection
+      match /plays/{playId} {
+        allow get: if isValidId(clubId) && isValidId(playId) && isClubMember(clubId);
+        allow list: if isValidId(clubId) && isClubMember(clubId);
+        allow create: if isVerifiedUser() &&
+          isValidId(clubId) &&
+          isValidId(playId) &&
+          isClubCoach(clubId) &&
+          isValidPlayDocument(incoming(), playId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() &&
+          isValidId(clubId) &&
+          isValidId(playId) &&
+          isClubCoach(clubId) &&
+          isValidPlayDocument(incoming(), playId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'mode',
+            'phase',
+            'name',
+            'notes',
+            'lineCount',
+            'showRival',
+            'onlyCelulas',
+            'order',
+            'celulas',
+            'redPlayers',
+            'steps',
+            'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isValidId(clubId) && isValidId(playId) && isClubCoach(clubId);
+      }
+    }
+
+    // 6. Invite Lookup (Get-only by exact code; no list enumeration)
+    match /clubInvites/{inviteCode} {
+      allow get: if isSignedIn() && isValidInviteCode(inviteCode);
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidInviteCode(inviteCode) &&
+        isValidClubInvite(incoming(), inviteCode) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isClubOwnerAfter(incoming().clubId);
+      allow update: if isVerifiedUser() &&
+        isValidInviteCode(inviteCode) &&
+        isValidClubInvite(incoming(), inviteCode) &&
+        isClubOwner(existing().clubId) &&
+        incoming().code == existing().code &&
+        incoming().clubId == existing().clubId &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['clubName', 'active', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidInviteCode(inviteCode) && isClubOwner(existing().clubId);
+    }
+  }
+}
