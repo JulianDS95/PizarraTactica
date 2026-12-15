@@ -89,16 +89,25 @@ export const DIRTY_DOZEN_TESTS: DirtyDozenCase[] = [
   },
   {
     id: 11,
-    name: 'Unscoped club collection list denied',
-    collectionPath: 'clubs',
-    operation: 'list',
-    expected: 'PERMISSION_DENIED'
+    name: 'Host-locked live session update by non-host coach denied',
+    collectionPath: 'clubs/club_1/sessions/active',
+    operation: 'update',
+    expected: 'PERMISSION_DENIED',
+    payload: { hostUid: 'userC', allowCoEdit: true }
   },
   {
     id: 12,
-    name: 'Oversized steps array (> 40) denied',
-    collectionPath: 'users/userA/plays/play_12',
+    name: 'Oversized steps (> 40) or live strokes (> 120) denied',
+    collectionPath: 'clubs/club_1/sessions/active',
     operation: 'create',
     expected: 'PERMISSION_DENIED'
+  },
+  {
+    id: 13,
+    name: 'Spoofed presence document for another user denied',
+    collectionPath: 'clubs/club_1/presence/userA',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+    payload: { uid: 'userA', clubId: 'club_1', editingLive: true }
   }
 ];

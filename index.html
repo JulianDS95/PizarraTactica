@@ -1666,10 +1666,16 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding: 8px 10px;
+        padding: 9px 10px;
         border-radius: var(--radius-sm);
         border: 1px dashed rgba(56, 189, 248, 0.45);
         background-color: rgba(56, 189, 248, 0.08);
+        flex-wrap: wrap;
+      }
+
+      .club-invite-box.is-staff {
+        border-color: rgba(16, 185, 129, 0.52);
+        background-color: rgba(16, 185, 129, 0.09);
       }
 
       .club-invite-code {
@@ -1678,6 +1684,126 @@
         font-weight: 700;
         color: #7dd3fc;
         letter-spacing: 0.06em;
+      }
+
+      .club-invite-box.is-staff .club-invite-code {
+        color: #6ee7b7;
+      }
+
+      .club-invite-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .collab-session-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-canvas);
+        flex-wrap: wrap;
+      }
+
+      .collab-session-bar.is-live {
+        border-color: rgba(16, 185, 129, 0.48);
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(15, 23, 42, 0.94));
+      }
+
+      .collab-session-bar.has-incoming {
+        border-color: rgba(56, 189, 248, 0.5);
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.11), rgba(15, 23, 42, 0.94));
+      }
+
+      .collab-status-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        min-width: 0;
+        flex: 1 1 260px;
+      }
+
+      .collab-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background-color: #64748b;
+        flex-shrink: 0;
+      }
+
+      .collab-session-bar.is-live .collab-dot {
+        background-color: #10b981;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+      }
+
+      .collab-session-bar.has-incoming .collab-dot {
+        background-color: #38bdf8;
+        box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+      }
+
+      .collab-status-text {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .collab-presence-list {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+
+      .collab-member-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 7px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        background-color: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--border-hairline);
+        color: var(--text-secondary);
+      }
+
+      .collab-member-chip.is-coach {
+        border-color: rgba(16, 185, 129, 0.35);
+        color: #a7f3d0;
+      }
+
+      .collab-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .cloud-pending-banner {
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        background-color: rgba(56, 189, 248, 0.1);
+        font-size: 12.5px;
+        color: #bae6fd;
+      }
+
+      .live-collab-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 8px;
+        border-radius: 4px;
+        background-color: rgba(16, 185, 129, 0.16);
+        border: 1px solid rgba(16, 185, 129, 0.45);
+        color: #6ee7b7;
+        font-size: 11.5px;
+        font-weight: 700;
       }
 
       /* Live Presentation / Telestrator Overlay */
@@ -1834,6 +1960,15 @@
           </svg>
           <span id="btnCloudSyncLabel">Nube</span>
         </button>
+        <button id="btnShareClubSession" type="button" class="btn btn-secondary" title="Compartir sesión en vivo para trabajar juntos bajo el mismo club">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span><span class="hide-xs">Compartir </span>sesión</span>
+        </button>
         <button id="btnLiveMode" type="button" class="btn btn-live" title="Abrir pizarra en pantalla completa para charla técnica y dibujo libre">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
@@ -1890,6 +2025,26 @@
             </div>
             <button id="btnToggleRival" type="button" class="btn btn-secondary btn-sm" aria-pressed="true">
               Ocultar rival
+            </button>
+          </div>
+        </div>
+
+        <!-- Collaborative Club Live Session Strip -->
+        <div id="collabSessionBar" class="collab-session-bar is-hidden" aria-live="polite">
+          <div class="collab-status-group">
+            <span class="collab-dot" aria-hidden="true"></span>
+            <span id="collabStatusText" class="collab-status-text">Sesión compartida del Club</span>
+            <div id="collabPresenceList" class="collab-presence-list"></div>
+          </div>
+          <div class="collab-actions">
+            <button id="btnToggleCoEdit" type="button" class="btn btn-ghost btn-sm is-hidden" title="Alternar entre edición colaborativa de todo el staff o solo quien dirige">
+              Co-edición: Sí
+            </button>
+            <button id="btnToggleLiveCollab" type="button" class="btn btn-primary btn-sm">
+              Iniciar sesión en vivo
+            </button>
+            <button id="btnCopyLiveClubLink" type="button" class="btn btn-secondary btn-sm" title="Copiar link directo para entrar a esta sesión del club">
+              Copiar link
             </button>
           </div>
         </div>
@@ -2196,8 +2351,9 @@
         </div>
         <div class="modal-body">
           <div id="cloudSignedOutBox" class="cloud-card-box">
+            <div id="cloudPendingInviteBanner" class="cloud-pending-banner is-hidden"></div>
             <p class="sequence-guide">
-              Iniciá sesión con Google para guardar automáticamente tu Playbook en la nube y abrirlo desde tu celular, tablet o PC. También podés crear un espacio compartido para tu club.
+              Iniciá sesión con Google para guardar automáticamente tu Playbook en la nube y abrirlo desde tu celular, tablet o PC. También podés crear un espacio compartido para tu club y trabajar en vivo con tu staff.
             </p>
             <button id="btnGoogleSignIn" type="button" class="btn btn-primary">
               Iniciar sesión con Google
@@ -2231,7 +2387,7 @@
             </div>
 
             <div class="cloud-card-box">
-              <span class="field-label">Unirse a un Club con código</span>
+              <span class="field-label">Unirse a un Club con código o enlace</span>
               <div class="cloud-inline-row">
                 <input id="joinClubCodeInput" type="text" class="input" maxlength="32" placeholder="Código (ej: RUGBY-4821)" style="text-transform:uppercase;" />
                 <button id="btnJoinClub" type="button" class="btn btn-secondary btn-sm">Unirme</button>
@@ -2243,12 +2399,26 @@
                 <span id="cloudActiveClubTitle">Club</span>
                 <span id="cloudActiveClubRole" class="play-phase-tag is-attack">Entrenador</span>
               </div>
+              <div id="cloudStaffInviteBox" class="club-invite-box is-staff">
+                <div>
+                  <div class="logo-uploader-sub">Invitación para Staff / Co-entrenadores (pueden editar)</div>
+                  <div id="cloudStaffInviteCode" class="club-invite-code">---</div>
+                </div>
+                <div class="club-invite-actions">
+                  <button id="btnGenerateStaffCode" type="button" class="btn btn-primary btn-sm is-hidden">Generar link</button>
+                  <button id="btnCopyStaffCode" type="button" class="btn btn-ghost btn-sm">Código</button>
+                  <button id="btnCopyStaffLink" type="button" class="btn btn-primary btn-sm">Copiar link sesión</button>
+                </div>
+              </div>
               <div class="club-invite-box">
                 <div>
-                  <div class="logo-uploader-sub">Código de invitación para staff/jugadores</div>
+                  <div class="logo-uploader-sub">Invitación para Plantel / Jugadores (solo lectura)</div>
                   <div id="cloudClubInviteCode" class="club-invite-code">---</div>
                 </div>
-                <button id="btnCopyClubCode" type="button" class="btn btn-secondary btn-sm">Copiar</button>
+                <div class="club-invite-actions">
+                  <button id="btnCopyClubCode" type="button" class="btn btn-ghost btn-sm">Código</button>
+                  <button id="btnCopyPlayerLink" type="button" class="btn btn-secondary btn-sm">Copiar link plantel</button>
+                </div>
               </div>
               <div class="field-label">Miembros del club</div>
               <div id="cloudMembersList" class="cloud-members-list"></div>
@@ -2266,6 +2436,7 @@
           <div id="liveStepCaption" class="live-step-caption">Paso 1 / 1</div>
         </div>
         <div class="live-dock-group">
+          <span id="liveCollabBadge" class="live-collab-badge is-hidden">● Sesión compartida</span>
           <button id="btnLivePrevStep" type="button" class="btn btn-secondary btn-sm">◀ Paso</button>
           <button id="btnLivePlaySeq" type="button" class="btn btn-play btn-sm">▶ Reproducir</button>
           <button id="btnLiveNextStep" type="button" class="btn btn-secondary btn-sm">Paso ▶</button>
@@ -2421,6 +2592,13 @@
         const btnLiveMode = document.getElementById('btnLiveMode');
         const btnCloudSync = document.getElementById('btnCloudSync');
         const btnCloudSyncLabel = document.getElementById('btnCloudSyncLabel');
+        const btnShareClubSession = document.getElementById('btnShareClubSession');
+        const collabSessionBar = document.getElementById('collabSessionBar');
+        const collabStatusText = document.getElementById('collabStatusText');
+        const collabPresenceList = document.getElementById('collabPresenceList');
+        const btnToggleCoEdit = document.getElementById('btnToggleCoEdit');
+        const btnToggleLiveCollab = document.getElementById('btnToggleLiveCollab');
+        const btnCopyLiveClubLink = document.getElementById('btnCopyLiveClubLink');
         const cloudStatusBanner = document.getElementById('cloudStatusBanner');
         const cloudBannerTitle = document.getElementById('cloudBannerTitle');
         const cloudBannerSub = document.getElementById('cloudBannerSub');
@@ -2428,6 +2606,7 @@
         const cloudModal = document.getElementById('cloudModal');
         const btnCloseCloudModal = document.getElementById('btnCloseCloudModal');
         const cloudSignedOutBox = document.getElementById('cloudSignedOutBox');
+        const cloudPendingInviteBanner = document.getElementById('cloudPendingInviteBanner');
         const cloudSignedInBox = document.getElementById('cloudSignedInBox');
         const btnGoogleSignIn = document.getElementById('btnGoogleSignIn');
         const btnGoogleSignOut = document.getElementById('btnGoogleSignOut');
@@ -2442,8 +2621,14 @@
         const cloudActiveClubAdminBox = document.getElementById('cloudActiveClubAdminBox');
         const cloudActiveClubTitle = document.getElementById('cloudActiveClubTitle');
         const cloudActiveClubRole = document.getElementById('cloudActiveClubRole');
+        const cloudStaffInviteBox = document.getElementById('cloudStaffInviteBox');
+        const cloudStaffInviteCode = document.getElementById('cloudStaffInviteCode');
+        const btnGenerateStaffCode = document.getElementById('btnGenerateStaffCode');
+        const btnCopyStaffCode = document.getElementById('btnCopyStaffCode');
+        const btnCopyStaffLink = document.getElementById('btnCopyStaffLink');
         const cloudClubInviteCode = document.getElementById('cloudClubInviteCode');
         const btnCopyClubCode = document.getElementById('btnCopyClubCode');
+        const btnCopyPlayerLink = document.getElementById('btnCopyPlayerLink');
         const cloudMembersList = document.getElementById('cloudMembersList');
         const liveBoardOverlay = document.getElementById('liveBoardOverlay');
         const livePitchCanvas = document.getElementById('livePitchCanvas');
@@ -2452,6 +2637,7 @@
         const liveDrawCtx = liveDrawCanvas.getContext('2d');
         const livePlayTitle = document.getElementById('livePlayTitle');
         const liveStepCaption = document.getElementById('liveStepCaption');
+        const liveCollabBadge = document.getElementById('liveCollabBadge');
         const btnLivePrevStep = document.getElementById('btnLivePrevStep');
         const btnLivePlaySeq = document.getElementById('btnLivePlaySeq');
         const btnLiveNextStep = document.getElementById('btnLiveNextStep');
@@ -2599,10 +2785,24 @@
           activeClubRole: '',
           joinedClubs: [],
           members: [],
-          cloudPlays: null
+          cloudPlays: null,
+          liveSession: null,
+          presenceList: []
         };
 
+        let collabState = {
+          following: false,
+          autoJoinLive: false,
+          pendingClubCode: '',
+          pendingAutoLive: false,
+          lastAppliedRev: -1,
+          lastLocalPushedRev: -1
+        };
+
+        let isApplyingRemoteCollab = false;
         let clubSettingsSyncTimer = null;
+        let livePushTimer = null;
+        let presenceHeartbeatTimer = null;
 
         function isCloudSyncActive() {
           return Boolean(cloudSession.user && Array.isArray(cloudSession.cloudPlays));
@@ -2613,6 +2813,127 @@
           if (!cloudSession.activeClubId) return true;
           if (cloudSession.activeClub && cloudSession.activeClub.ownerId === cloudSession.user.uid) return true;
           return cloudSession.activeClubRole === 'coach';
+        }
+
+        function isLiveCollabParticipating() {
+          return Boolean(
+            cloudSession.user &&
+              cloudSession.activeClubId &&
+              collabState.following &&
+              cloudSession.liveSession &&
+              cloudSession.liveSession.active
+          );
+        }
+
+        function canWriteLiveCollab() {
+          if (!isLiveCollabParticipating()) return false;
+          if (!canEditActivePlaybook()) return false;
+          const ls = cloudSession.liveSession;
+          const uid = cloudSession.user && cloudSession.user.uid;
+          if (ls.allowCoEdit) return true;
+          if (ls.hostUid === uid) return true;
+          return Boolean(cloudSession.activeClub && cloudSession.activeClub.ownerId === uid);
+        }
+
+        function serializeBoardForLiveSession() {
+          syncActiveStepFromBoard();
+          return {
+            activePlayId: state.activePlayId || null,
+            mode: state.mode === 'team' ? 'team' : 'lineout',
+            phase: state.phase === 'defense' ? 'defense' : 'attack',
+            name: String(state.name || '').slice(0, 120),
+            notes: String(state.notes || '').slice(0, 2000),
+            lineCount: Math.round(Math.min(7, Math.max(3, Number(state.lineCount) || 5))),
+            showRival: Boolean(state.showRival),
+            onlyCelulas: Boolean(state.onlyCelulas),
+            celulas: state.mode === 'team' ? clone(state.celulas || []).slice(0, 20) : [],
+            bluePlayers: clone(state.bluePlayers || []).slice(0, 20),
+            redPlayers: clone(state.redPlayers || []).slice(0, 20),
+            ball: clone(state.ball || { mode: 'free', playerId: null, x: 300, y: 250 }),
+            steps: clone(state.steps || []).slice(0, 40),
+            activeStepIndex: Math.max(
+              0,
+              Math.min(39, Math.min((state.steps ? state.steps.length : 1) - 1, Number(state.activeStepIndex) || 0))
+            )
+          };
+        }
+
+        function pushLiveSessionNow() {
+          if (isApplyingRemoteCollab) return;
+          if (!isLiveCollabParticipating() || !canWriteLiveCollab() || !window.PizarraCloud) return;
+          const baseRev = Number(cloudSession.liveSession && cloudSession.liveSession.rev) || 0;
+          const nextRev = Math.max(baseRev, collabState.lastLocalPushedRev, collabState.lastAppliedRev, 0) + 1;
+          collabState.lastLocalPushedRev = nextRev;
+          const payloadPlay = serializeBoardForLiveSession();
+          const payloadStrokes = clone(liveState.strokes || []).slice(0, 120);
+          window.PizarraCloud
+            .pushLiveSessionState(cloudSession.activeClubId, payloadPlay, payloadStrokes, nextRev)
+            .catch(function () {
+              // handled by bridge
+            });
+        }
+
+        function scheduleLiveSessionPush() {
+          if (isApplyingRemoteCollab) return;
+          if (!isLiveCollabParticipating() || !canWriteLiveCollab()) return;
+          if (livePushTimer) clearTimeout(livePushTimer);
+          livePushTimer = setTimeout(function () {
+            livePushTimer = null;
+            pushLiveSessionNow();
+          }, 220);
+        }
+
+        function applyRemoteLiveSession(ls) {
+          if (!ls || !ls.play) return;
+          isApplyingRemoteCollab = true;
+          try {
+            stopPlayback(true);
+            const p = ls.play;
+            state.mode = p.mode === 'team' ? 'team' : 'lineout';
+            state.phase = p.phase === 'defense' ? 'defense' : 'attack';
+            state.playbookTab = state.mode;
+            if (state.pdfScope !== 'both') {
+              state.pdfScope = state.mode;
+            }
+            state.activePlayId = p.activePlayId || null;
+            state.name = String(p.name || '');
+            state.notes = String(p.notes || '');
+            state.lineCount = Math.min(7, Math.max(3, Number(p.lineCount) || 5));
+            state.showRival = p.showRival !== false;
+            state.onlyCelulas = Boolean(p.onlyCelulas);
+            if (state.mode === 'team') {
+              state.celulas = Array.isArray(p.celulas) && p.celulas.length > 0 ? clone(p.celulas) : buildDefaultCelulas();
+            }
+            state.steps =
+              Array.isArray(p.steps) && p.steps.length > 0
+                ? clone(p.steps)
+                : [createStepSnapshot('Formación inicial')];
+            const idx = Math.max(0, Math.min(state.steps.length - 1, Number(p.activeStepIndex) || 0));
+            state.activeStepIndex = idx;
+            const activeStep = state.steps[idx];
+            state.bluePlayers = Array.isArray(p.bluePlayers) && p.bluePlayers.length > 0
+              ? clone(p.bluePlayers)
+              : clone(activeStep.bluePlayers || []);
+            state.redPlayers = Array.isArray(p.redPlayers) && p.redPlayers.length > 0
+              ? clone(p.redPlayers)
+              : clone(activeStep.redPlayers || []);
+            state.ball = p.ball && typeof p.ball === 'object' ? clone(p.ball) : clone(activeStep.ball);
+            liveState.strokes = Array.isArray(ls.strokes) ? clone(ls.strokes) : [];
+
+            if (state.mode === 'lineout') {
+              const activeDeckTab = document.querySelector('.deck-tab.active');
+              if (activeDeckTab && activeDeckTab.dataset.tab === 'celulas') {
+                activateDeckTab('play');
+              }
+            }
+            updateUI();
+            renderCanvas();
+            if (liveBoardOverlay.classList.contains('open')) {
+              renderLivePitchAndOverlay();
+            }
+          } finally {
+            isApplyingRemoteCollab = false;
+          }
         }
 
         function getActivePlaybookPlays() {
@@ -2821,6 +3142,7 @@
           historyStack.redo.push(current);
           applyHistorySnapshot(prev);
           updateHistoryButtons();
+          scheduleLiveSessionPush();
           showToast('Cambio deshecho');
         }
 
@@ -2831,6 +3153,7 @@
           historyStack.undo.push(current);
           applyHistorySnapshot(next);
           updateHistoryButtons();
+          scheduleLiveSessionPush();
           showToast('Cambio rehecho');
         }
 
@@ -3096,6 +3419,7 @@
           if (!silent) {
             updateUI();
             renderCanvas();
+            scheduleLiveSessionPush();
           }
         }
 
@@ -3190,6 +3514,7 @@
           syncActiveStepFromBoard();
           renderSteps();
           renderCanvas();
+          scheduleLiveSessionPush();
           showToast('Jugadores distribuidos parejo entre 5m y 15m');
         }
 
@@ -3246,6 +3571,7 @@
           resetHistoryStack();
           updateUI();
           renderCanvas();
+          scheduleLiveSessionPush();
         }
 
         function switchBoardMode(newMode, skipReset) {
@@ -6080,6 +6406,10 @@
 
         function beginPitchPointerDown(e, targetCanvas) {
           if (e.button !== 0 && e.pointerType === 'mouse') return false;
+          if (isLiveCollabParticipating() && !canWriteLiveCollab()) {
+            showToast('Modo espectador: solo lectura en esta sesión en vivo');
+            return false;
+          }
           stopPlayback(false);
           const pos = getPointerPos(e, targetCanvas);
           const isTouch = e.pointerType === 'touch';
@@ -6208,6 +6538,9 @@
           renderSteps();
           if (refCanvas === canvas) updateCursor(getPointerPos(e, canvas));
           renderCanvas();
+          if (preSnap && preSnap !== postSnap) {
+            scheduleLiveSessionPush();
+          }
         }
 
         canvas.addEventListener('pointerdown', function (e) {
@@ -6317,6 +6650,7 @@
             renderCarrierButtons();
             renderSteps();
             renderCanvas();
+            scheduleLiveSessionPush();
           });
           carrierButtons.appendChild(freeBtn);
 
@@ -6337,6 +6671,7 @@
               renderCarrierButtons();
               renderSteps();
               renderCanvas();
+              scheduleLiveSessionPush();
             });
             carrierButtons.appendChild(btn);
           });
@@ -6427,6 +6762,7 @@
             });
             input.addEventListener('input', function () {
               step.text = input.value;
+              scheduleLiveSessionPush();
             });
 
             const sub = document.createElement('span');
@@ -6544,6 +6880,7 @@
             nameInput.setAttribute('aria-label', 'Nombre de célula');
             nameInput.addEventListener('input', function () {
               cel.name = nameInput.value;
+              scheduleLiveSessionPush();
             });
 
             const visBtn = document.createElement('button');
@@ -6556,6 +6893,7 @@
               renderCelulas();
               renderCarrierButtons();
               renderCanvas();
+              scheduleLiveSessionPush();
             });
 
             const delBtn = document.createElement('button');
@@ -6569,6 +6907,7 @@
               renderCelulas();
               renderCarrierButtons();
               renderCanvas();
+              scheduleLiveSessionPush();
             });
 
             header.appendChild(swatch);
@@ -6592,6 +6931,7 @@
                 cel.color = c.hex;
                 renderCelulas();
                 renderCanvas();
+                scheduleLiveSessionPush();
               });
               palette.appendChild(dot);
             });
@@ -6646,6 +6986,7 @@
                 renderCelulas();
                 renderCarrierButtons();
                 renderCanvas();
+                scheduleLiveSessionPush();
               });
 
               grid.appendChild(chip);
@@ -6702,6 +7043,7 @@
           syncActiveStepFromBoard();
           renderSteps();
           renderCanvas();
+          scheduleLiveSessionPush();
           showToast('Célula «' + cel.name + '» agrupada en la cancha');
         }
 
@@ -7245,6 +7587,7 @@
           resetHistoryStack();
           updateUI();
           renderCanvas();
+          scheduleLiveSessionPush();
         }
 
         function serializeCurrentPlay(forceNewId) {
@@ -7372,6 +7715,7 @@
           renderPhaseControl();
           updateHeaderMeta();
           renderCanvas();
+          scheduleLiveSessionPush();
         });
 
         lineCountGroup.addEventListener('click', function (e) {
@@ -7380,6 +7724,7 @@
           const count = Number(btn.dataset.count);
           pushUndoSnapshot();
           applyFormation(count, false);
+          scheduleLiveSessionPush();
           showToast('Formación ajustada a ' + count + ' jugadores en hilera');
         });
 
@@ -7388,6 +7733,7 @@
         btnResetFormation.addEventListener('click', function () {
           pushUndoSnapshot();
           applyFormation(state.lineCount, false);
+          scheduleLiveSessionPush();
           showToast('Formación base acomodada');
         });
 
@@ -7397,6 +7743,7 @@
           renderModeAndToolbar();
           renderCarrierButtons();
           renderCanvas();
+          scheduleLiveSessionPush();
         });
 
         btnTeamResetXV.addEventListener('click', function () {
@@ -7407,6 +7754,7 @@
           syncActiveStepFromBoard();
           renderSteps();
           renderCanvas();
+          scheduleLiveSessionPush();
           showToast('Formación base XV acomodada');
         });
 
@@ -7416,6 +7764,7 @@
           updateHeaderMeta();
           renderModeAndToolbar();
           renderCanvas();
+          scheduleLiveSessionPush();
         });
 
         btnUndo.addEventListener('click', undoAction);
@@ -7432,16 +7781,19 @@
             playerIds: []
           });
           renderCelulas();
+          scheduleLiveSessionPush();
         });
 
         playNameInput.addEventListener('input', function () {
           state.name = playNameInput.value;
           updateHeaderMeta();
           updatePlaybackUI();
+          scheduleLiveSessionPush();
         });
 
         playNotesInput.addEventListener('input', function () {
           state.notes = playNotesInput.value;
+          scheduleLiveSessionPush();
         });
 
         function addNewStepFromCurrent(text) {
@@ -7990,20 +8342,34 @@
         });
 
         btnLiveUndoStroke.addEventListener('click', function () {
+          if (isLiveCollabParticipating() && !canWriteLiveCollab()) {
+            showToast('Sesión en vivo en modo solo lectura');
+            return;
+          }
           if (liveState.strokes.length === 0) return;
           liveState.strokes.pop();
           redrawLiveStrokes();
+          scheduleLiveSessionPush();
         });
 
         btnLiveClearStrokes.addEventListener('click', function () {
+          if (isLiveCollabParticipating() && !canWriteLiveCollab()) {
+            showToast('Sesión en vivo en modo solo lectura');
+            return;
+          }
           liveState.strokes = [];
           liveState.activeStroke = null;
           redrawLiveStrokes();
+          scheduleLiveSessionPush();
         });
 
         liveDrawCanvas.addEventListener('pointerdown', function (e) {
           if (liveState.tool === 'move') {
             beginPitchPointerDown(e, liveDrawCanvas);
+            return;
+          }
+          if (isLiveCollabParticipating() && !canWriteLiveCollab()) {
+            showToast('Sesión en vivo en modo solo lectura');
             return;
           }
           if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -8058,16 +8424,296 @@
           } catch (err) {
             // ignore
           }
-          liveState.strokes.push(liveState.activeStroke);
+          const completed = liveState.activeStroke;
+          if (completed.type === 'pen' && Array.isArray(completed.points) && completed.points.length > 150) {
+            const stride = Math.ceil(completed.points.length / 150);
+            const thinned = [];
+            for (let i = 0; i < completed.points.length; i += stride) {
+              thinned.push(completed.points[i]);
+            }
+            const lastPt = completed.points[completed.points.length - 1];
+            if (thinned[thinned.length - 1] !== lastPt) thinned.push(lastPt);
+            completed.points = thinned;
+          }
+          liveState.strokes.push(completed);
           liveState.activeStroke = null;
           liveState.pointerId = null;
           redrawLiveStrokes();
+          scheduleLiveSessionPush();
         }
 
         liveDrawCanvas.addEventListener('pointerup', finishLiveStroke);
         liveDrawCanvas.addEventListener('pointercancel', finishLiveStroke);
 
-        // Cloud & Club Sync UI + Bridge Hooks
+        // Cloud & Club Sync UI + Collaborative Live Session
+        let pendingMemberRemoveUid = null;
+        let isJoiningPendingInvite = false;
+
+        function copyTextWithFeedback(text, successMsg) {
+          if (!text) return;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(
+              function () {
+                showToast(successMsg);
+              },
+              function () {
+                if (copyTextFallback(text)) {
+                  showToast(successMsg);
+                } else {
+                  showToast('No se pudo copiar automáticamente');
+                }
+              }
+            );
+          } else if (copyTextFallback(text)) {
+            showToast(successMsg);
+          } else {
+            showToast('No se pudo copiar automáticamente');
+          }
+        }
+
+        function getClubSessionInviteUrl(code, includeLive) {
+          const cleanCode = String(code || '').trim().toUpperCase();
+          if (!cleanCode) return '';
+          const baseUrl = window.location.href.split('#')[0];
+          return baseUrl + '#club=' + encodeURIComponent(cleanCode) + (includeLive ? '&live=1' : '');
+        }
+
+        function parseClubInviteFromHash(hashStr) {
+          if (!hashStr || hashStr.indexOf('#club=') !== 0) return null;
+          try {
+            const raw = hashStr.slice(1);
+            const params = new URLSearchParams(raw);
+            const code = String(params.get('club') || '')
+              .trim()
+              .toUpperCase()
+              .replace(/[^A-Z0-9_-]/g, '')
+              .slice(0, 32);
+            if (code.length < 4) return null;
+            const live = params.get('live') === '1' || params.get('live') === 'true';
+            return { code: code, live: live };
+          } catch (err) {
+            return null;
+          }
+        }
+
+        function clearClubHashFromUrl() {
+          try {
+            if (window.location.hash && window.location.hash.indexOf('#club=') === 0) {
+              history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+          } catch (err) {
+            // ignore
+          }
+        }
+
+        function processPendingClubInvite() {
+          const parsed = parseClubInviteFromHash(window.location.hash);
+          if (parsed) {
+            collabState.pendingClubCode = parsed.code;
+            collabState.pendingAutoLive = parsed.live;
+            if (joinClubCodeInput) {
+              joinClubCodeInput.value = parsed.code;
+            }
+          }
+
+          if (!collabState.pendingClubCode) return false;
+          const pendingCode = collabState.pendingClubCode;
+          const wantsLive = collabState.pendingAutoLive;
+
+          if (!cloudSession.user || !cloudSession.profile) {
+            openCloudModal();
+            showToast('Iniciá sesión con Google para sumarte a la sesión del club');
+            return true;
+          }
+
+          if (!window.PizarraCloud || isJoiningPendingInvite) return true;
+          isJoiningPendingInvite = true;
+          window.PizarraCloud
+            .joinClubByCode(pendingCode)
+            .then(
+              function (res) {
+                collabState.pendingClubCode = '';
+                collabState.pendingAutoLive = false;
+                if (wantsLive) {
+                  collabState.autoJoinLive = true;
+                  collabState.following = true;
+                }
+                clearClubHashFromUrl();
+                if (joinClubCodeInput) joinClubCodeInput.value = '';
+                const roleTxt = res && res.role === 'coach' ? 'Entrenador' : 'Jugador';
+                showToast('Te uniste al club ' + ((res && res.clubName) || '') + ' (' + roleTxt + ')');
+                if (cloudModal.classList.contains('open')) {
+                  closeCloudModal();
+                }
+                syncPresenceNow(false);
+              },
+              function (err) {
+                collabState.pendingClubCode = '';
+                collabState.pendingAutoLive = false;
+                clearClubHashFromUrl();
+                showToast((err && err.message) || 'No se pudo procesar el enlace de invitación del club');
+              }
+            )
+            .finally(function () {
+              isJoiningPendingInvite = false;
+            });
+          return true;
+        }
+
+        function getActiveOnlineMembers() {
+          const list = Array.isArray(cloudSession.presenceList) ? cloudSession.presenceList : [];
+          const now = Date.now();
+          return list.filter(function (item) {
+            if (!item || !item.uid) return false;
+            if (!item.lastActiveMs) return true;
+            return now - item.lastActiveMs <= 180000;
+          });
+        }
+
+        function syncPresenceNow(leaving) {
+          if (!window.PizarraCloud || !cloudSession.user || !cloudSession.activeClubId) return;
+          if (leaving) {
+            window.PizarraCloud.clearPresence(cloudSession.activeClubId).catch(function () {
+              // ignore
+            });
+            return;
+          }
+          const role = canEditActivePlaybook() ? 'coach' : 'player';
+          const editingLive = isLiveCollabParticipating();
+          window.PizarraCloud.heartbeatPresence(cloudSession.activeClubId, role, editingLive).catch(function () {
+            // ignore
+          });
+        }
+
+        function stopPresenceHeartbeat() {
+          if (presenceHeartbeatTimer) {
+            clearInterval(presenceHeartbeatTimer);
+            presenceHeartbeatTimer = null;
+          }
+        }
+
+        function ensurePresenceHeartbeat() {
+          stopPresenceHeartbeat();
+          if (!cloudSession.user || !cloudSession.activeClubId) return;
+          syncPresenceNow(false);
+          presenceHeartbeatTimer = setInterval(function () {
+            if (document.visibilityState === 'visible') {
+              syncPresenceNow(false);
+            }
+          }, 55000);
+        }
+
+        function updateCollabUI() {
+          const synced = Boolean(cloudSession.user);
+          const hasClub = synced && Boolean(cloudSession.activeClubId);
+          const uid = synced ? cloudSession.user.uid : '';
+          const isCoach = canEditActivePlaybook();
+          const isOwner = Boolean(hasClub && cloudSession.activeClub && cloudSession.activeClub.ownerId === uid);
+          const ls = cloudSession.liveSession;
+          const liveActive = Boolean(ls && ls.active);
+          const participating = isLiveCollabParticipating();
+          const canWrite = canWriteLiveCollab();
+          const onlineMembers = hasClub ? getActiveOnlineMembers() : [];
+
+          if (btnShareClubSession) {
+            btnShareClubSession.classList.toggle('is-synced', participating);
+            btnShareClubSession.classList.toggle('btn-cloud', participating);
+            btnShareClubSession.classList.toggle('btn-secondary', !participating);
+            const spanEl = btnShareClubSession.querySelector('span');
+            if (spanEl) {
+              spanEl.innerHTML = participating
+                ? 'En vivo (' + Math.max(1, onlineMembers.length) + ')'
+                : '<span class="hide-xs">Compartir </span>sesión';
+            }
+          }
+
+          if (liveCollabBadge) {
+            liveCollabBadge.classList.toggle('is-hidden', !participating);
+            if (participating) {
+              liveCollabBadge.textContent = canWrite ? '● Sesión compartida' : '● Sesión compartida (lectura)';
+            }
+          }
+
+          if (!collabSessionBar) return;
+
+          if (!hasClub) {
+            collabSessionBar.classList.add('is-hidden');
+            collabSessionBar.classList.remove('is-live', 'has-incoming');
+            return;
+          }
+
+          collabSessionBar.classList.remove('is-hidden');
+
+          if (collabPresenceList) {
+            collabPresenceList.innerHTML = '';
+            onlineMembers.slice(0, 8).forEach(function (m) {
+              const chip = document.createElement('span');
+              chip.className = 'collab-member-chip' + (m.role === 'coach' ? ' is-coach' : '');
+              const nameText = (m.displayName || 'Miembro').split(' ')[0];
+              chip.textContent = nameText + (m.uid === uid ? ' (vos)' : '') + (m.editingLive ? ' · en vivo' : '');
+              chip.title = (m.displayName || 'Miembro') + ' · ' + (m.role === 'coach' ? 'Entrenador' : 'Jugador');
+              collabPresenceList.appendChild(chip);
+            });
+          }
+
+          if (liveActive && participating) {
+            collabSessionBar.classList.add('is-live');
+            collabSessionBar.classList.remove('has-incoming');
+            const hostName = (ls && ls.hostName) || 'Entrenador';
+            collabStatusText.textContent =
+              'En vivo · ' +
+              hostName +
+              (canWrite ? (ls.allowCoEdit ? ' · Co-edición activa' : ' · Dirige anfitrión') : ' · Solo lectura');
+
+            const isHostOrOwner = isOwner || (ls && ls.hostUid === uid);
+            if (btnToggleLiveCollab) {
+              btnToggleLiveCollab.disabled = false;
+              btnToggleLiveCollab.classList.remove('is-hidden');
+              btnToggleLiveCollab.className = isHostOrOwner ? 'btn btn-danger-ghost btn-sm' : 'btn btn-secondary btn-sm';
+              btnToggleLiveCollab.textContent = isHostOrOwner ? 'Finalizar sesión' : 'Salir del vivo';
+            }
+            if (btnToggleCoEdit) {
+              btnToggleCoEdit.classList.toggle('is-hidden', !isHostOrOwner);
+              btnToggleCoEdit.textContent = ls.allowCoEdit ? 'Co-edición: Sí' : 'Co-edición: Solo anfitrión';
+            }
+          } else if (liveActive && !participating) {
+            collabSessionBar.classList.remove('is-live');
+            collabSessionBar.classList.add('has-incoming');
+            collabStatusText.textContent = ((ls && ls.hostName) || 'Un entrenador') + ' está presentando en vivo';
+            if (btnToggleLiveCollab) {
+              btnToggleLiveCollab.disabled = false;
+              btnToggleLiveCollab.classList.remove('is-hidden');
+              btnToggleLiveCollab.className = 'btn btn-primary btn-sm';
+              btnToggleLiveCollab.textContent = 'Unirme en vivo';
+            }
+            if (btnToggleCoEdit) {
+              btnToggleCoEdit.classList.add('is-hidden');
+            }
+          } else {
+            collabSessionBar.classList.remove('is-live', 'has-incoming');
+            const clubTitle = (cloudSession.activeClub && cloudSession.activeClub.name) || 'Club';
+            const onlineCount = onlineMembers.length;
+            collabStatusText.textContent =
+              clubTitle +
+              (onlineCount > 0 ? ' · ' + onlineCount + (onlineCount === 1 ? ' conectado' : ' conectados') : ' · Sesión lista');
+            if (btnToggleLiveCollab) {
+              btnToggleLiveCollab.classList.remove('is-hidden');
+              if (isCoach) {
+                btnToggleLiveCollab.disabled = false;
+                btnToggleLiveCollab.className = 'btn btn-primary btn-sm';
+                btnToggleLiveCollab.textContent = 'Iniciar sesión en vivo';
+              } else {
+                btnToggleLiveCollab.disabled = true;
+                btnToggleLiveCollab.className = 'btn btn-ghost btn-sm';
+                btnToggleLiveCollab.textContent = 'Esperando sesión en vivo';
+              }
+            }
+            if (btnToggleCoEdit) {
+              btnToggleCoEdit.classList.add('is-hidden');
+            }
+          }
+        }
+
         function updateCloudUI() {
           const synced = Boolean(cloudSession.user);
           const hasClub = synced && Boolean(cloudSession.activeClubId);
@@ -8089,7 +8735,7 @@
             btnCloudSyncLabel.textContent = clubTitle.length > 14 ? clubTitle.slice(0, 12) + '…' : clubTitle;
             cloudStatusBanner.classList.add('is-synced');
             cloudBannerTitle.textContent = 'Club conectado: ' + clubTitle + ' (' + roleLabel + ')';
-            cloudBannerSub.textContent = 'Playbook compartido sincronizado en tiempo real con tu staff y plantel';
+            cloudBannerSub.textContent = 'Playbook y sesión en vivo sincronizados con tu staff y plantel';
           } else {
             btnCloudSyncLabel.textContent = 'Sincronizado';
             cloudStatusBanner.classList.add('is-synced');
@@ -8115,6 +8761,8 @@
           if (btnRemoveLogo) {
             btnRemoveLogo.disabled = synced && hasClub && !isClubOwner;
           }
+
+          updateCollabUI();
         }
 
         function renderCloudModal() {
@@ -8123,6 +8771,17 @@
           if (!user) {
             cloudSignedOutBox.classList.remove('is-hidden');
             cloudSignedInBox.classList.add('is-hidden');
+            if (cloudPendingInviteBanner) {
+              if (collabState.pendingClubCode) {
+                cloudPendingInviteBanner.classList.remove('is-hidden');
+                cloudPendingInviteBanner.textContent =
+                  'Tenés una invitación pendiente para sumarte a la sesión del club (código ' +
+                  collabState.pendingClubCode +
+                  '). Iniciá sesión con Google para entrar automáticamente.';
+              } else {
+                cloudPendingInviteBanner.classList.add('is-hidden');
+              }
+            }
             btnGoogleSignIn.disabled = !cloudSession.available;
             btnGoogleSignIn.textContent = cloudSession.available
               ? 'Iniciar sesión con Google'
@@ -8159,12 +8818,33 @@
             cloudActiveClubAdminBox.classList.remove('is-hidden');
             cloudActiveClubTitle.textContent = cloudSession.activeClub.name || 'Club';
             const isCoach = canEditActivePlaybook();
+            const isOwner = cloudSession.activeClub.ownerId === user.uid;
             cloudActiveClubRole.textContent = isCoach ? 'Entrenador' : 'Jugador (lectura)';
             cloudActiveClubRole.className = 'play-phase-tag ' + (isCoach ? 'is-attack' : 'is-defense');
+
+            if (cloudStaffInviteBox) {
+              if (isCoach) {
+                cloudStaffInviteBox.classList.remove('is-hidden');
+                const staffCode = cloudSession.activeClub.staffInviteCode || '';
+                if (staffCode) {
+                  cloudStaffInviteCode.textContent = staffCode;
+                  btnGenerateStaffCode.classList.add('is-hidden');
+                  btnCopyStaffCode.classList.remove('is-hidden');
+                  btnCopyStaffLink.classList.remove('is-hidden');
+                } else {
+                  cloudStaffInviteCode.textContent = 'Sin generar';
+                  btnGenerateStaffCode.classList.toggle('is-hidden', !isOwner);
+                  btnCopyStaffCode.classList.add('is-hidden');
+                  btnCopyStaffLink.classList.add('is-hidden');
+                }
+              } else {
+                cloudStaffInviteBox.classList.add('is-hidden');
+              }
+            }
+
             cloudClubInviteCode.textContent = cloudSession.activeClub.inviteCode || '---';
 
             cloudMembersList.innerHTML = '';
-            const isOwner = cloudSession.activeClub.ownerId === user.uid;
             (cloudSession.members || []).forEach(function (m) {
               const row = document.createElement('div');
               row.className = 'cloud-member-row';
@@ -8188,6 +8868,30 @@
                   });
                 });
                 right.appendChild(roleBtn);
+
+                const isConfirmingRemove = pendingMemberRemoveUid === m.uid;
+                const remBtn = document.createElement('button');
+                remBtn.type = 'button';
+                remBtn.className = isConfirmingRemove ? 'btn btn-danger-ghost btn-sm' : 'btn btn-ghost btn-sm';
+                remBtn.textContent = isConfirmingRemove ? '¿Quitar?' : '×';
+                remBtn.title = isConfirmingRemove ? 'Confirmar quitar del club' : 'Quitar miembro del club';
+                remBtn.addEventListener('click', function () {
+                  if (pendingMemberRemoveUid !== m.uid) {
+                    pendingMemberRemoveUid = m.uid;
+                    renderCloudModal();
+                    return;
+                  }
+                  pendingMemberRemoveUid = null;
+                  window.PizarraCloud.removeMember(cloudSession.activeClubId, m.uid).then(
+                    function () {
+                      showToast('Miembro quitado del club');
+                    },
+                    function () {
+                      showToast('No se pudo quitar al miembro');
+                    }
+                  );
+                });
+                right.appendChild(remBtn);
               } else {
                 const tag = document.createElement('span');
                 tag.className = 'play-item-meta';
@@ -8205,12 +8909,228 @@
         }
 
         function openCloudModal() {
+          pendingMemberRemoveUid = null;
           renderCloudModal();
           cloudModal.classList.add('open');
         }
 
         function closeCloudModal() {
+          pendingMemberRemoveUid = null;
           cloudModal.classList.remove('open');
+        }
+
+        function handleShareClubSessionClick() {
+          if (!cloudSession.user || !cloudSession.activeClubId || !cloudSession.activeClub) {
+            openCloudModal();
+            if (cloudSession.user && newClubNameInput) {
+              setTimeout(function () {
+                newClubNameInput.focus();
+              }, 80);
+              showToast('Creá o unite a un Club para trabajar en sesión compartida');
+            } else {
+              showToast('Iniciá sesión con Google y activá un Club para compartir la sesión');
+            }
+            return;
+          }
+
+          const isCoach = canEditActivePlaybook();
+          const isOwner = cloudSession.activeClub.ownerId === cloudSession.user.uid;
+          const liveActive = Boolean(cloudSession.liveSession && cloudSession.liveSession.active);
+
+          const finishShareLink = function (codeToShare, roleLabel) {
+            const url = getClubSessionInviteUrl(codeToShare, true);
+            if (url) {
+              copyTextWithFeedback(
+                url,
+                'Link de sesión (' + roleLabel + ') copiado. Compartilo para trabajar juntos en este club'
+              );
+            }
+          };
+
+          const ensureCodeThenShare = function () {
+            if (isCoach) {
+              const existingStaff = cloudSession.activeClub.staffInviteCode || '';
+              if (existingStaff) {
+                finishShareLink(existingStaff, 'Staff · edición');
+              } else if (isOwner && window.PizarraCloud) {
+                window.PizarraCloud
+                  .ensureStaffInviteCode(cloudSession.activeClubId, cloudSession.activeClub.name)
+                  .then(
+                    function (code) {
+                      finishShareLink(code, 'Staff · edición');
+                    },
+                    function () {
+                      finishShareLink(cloudSession.activeClub.inviteCode, 'Plantel');
+                    }
+                  );
+              } else {
+                finishShareLink(cloudSession.activeClub.inviteCode, 'Club');
+              }
+            } else {
+              finishShareLink(cloudSession.activeClub.inviteCode, 'Plantel · lectura');
+            }
+          };
+
+          if (isCoach && !liveActive && window.PizarraCloud) {
+            collabState.following = true;
+            collabState.lastLocalPushedRev = 1;
+            window.PizarraCloud
+              .startLiveSession(
+                cloudSession.activeClubId,
+                serializeBoardForLiveSession(),
+                clone(liveState.strokes || []).slice(0, 120),
+                true
+              )
+              .then(
+                function () {
+                  syncPresenceNow(false);
+                  updateCollabUI();
+                  ensureCodeThenShare();
+                },
+                function () {
+                  ensureCodeThenShare();
+                }
+              );
+            return;
+          }
+
+          if (liveActive && !collabState.following) {
+            collabState.following = true;
+            collabState.lastAppliedRev = Number(cloudSession.liveSession.rev) || 0;
+            applyRemoteLiveSession(cloudSession.liveSession);
+            syncPresenceNow(false);
+          }
+
+          ensureCodeThenShare();
+        }
+
+        if (btnShareClubSession) {
+          btnShareClubSession.addEventListener('click', handleShareClubSessionClick);
+        }
+
+        if (btnCopyLiveClubLink) {
+          btnCopyLiveClubLink.addEventListener('click', function () {
+            if (!cloudSession.activeClub) return;
+            const isCoach = canEditActivePlaybook();
+            const isOwner = cloudSession.activeClub.ownerId === cloudSession.user.uid;
+            const staffCode = cloudSession.activeClub.staffInviteCode || '';
+            if (isCoach && staffCode) {
+              copyTextWithFeedback(
+                getClubSessionInviteUrl(staffCode, true),
+                'Link de sesión para Staff (edición) copiado'
+              );
+            } else if (isCoach && isOwner && window.PizarraCloud) {
+              window.PizarraCloud
+                .ensureStaffInviteCode(cloudSession.activeClubId, cloudSession.activeClub.name)
+                .then(function (code) {
+                  copyTextWithFeedback(
+                    getClubSessionInviteUrl(code, true),
+                    'Link de sesión para Staff (edición) copiado'
+                  );
+                });
+            } else {
+              copyTextWithFeedback(
+                getClubSessionInviteUrl(cloudSession.activeClub.inviteCode, true),
+                'Link del club copiado al portapapeles'
+              );
+            }
+          });
+        }
+
+        if (btnToggleLiveCollab) {
+          btnToggleLiveCollab.addEventListener('click', function () {
+            if (!cloudSession.user || !cloudSession.activeClubId || !window.PizarraCloud) return;
+            const ls = cloudSession.liveSession;
+            const liveActive = Boolean(ls && ls.active);
+            const participating = isLiveCollabParticipating();
+            const isOwner = Boolean(cloudSession.activeClub && cloudSession.activeClub.ownerId === cloudSession.user.uid);
+            const isHostOrOwner = isOwner || Boolean(ls && ls.hostUid === cloudSession.user.uid);
+
+            if (liveActive && participating) {
+              if (isHostOrOwner) {
+                collabState.following = false;
+                collabState.autoJoinLive = false;
+                collabState.lastAppliedRev = -1;
+                collabState.lastLocalPushedRev = -1;
+                if (livePushTimer) {
+                  clearTimeout(livePushTimer);
+                  livePushTimer = null;
+                }
+                window.PizarraCloud.endLiveSession(cloudSession.activeClubId).then(
+                  function () {
+                    syncPresenceNow(false);
+                    updateCollabUI();
+                    showToast('Sesión en vivo finalizada');
+                  },
+                  function () {
+                    showToast('No se pudo finalizar la sesión en vivo');
+                  }
+                );
+              } else {
+                collabState.following = false;
+                collabState.autoJoinLive = false;
+                syncPresenceNow(false);
+                updateCollabUI();
+                showToast('Saliste de la sesión en vivo');
+              }
+              return;
+            }
+
+            if (liveActive && !participating) {
+              collabState.following = true;
+              collabState.lastAppliedRev = Number(ls.rev) || 0;
+              applyRemoteLiveSession(ls);
+              syncPresenceNow(false);
+              updateCollabUI();
+              showToast('Te sumaste a la sesión en vivo de ' + (ls.hostName || 'tu club'));
+              return;
+            }
+
+            if (!canEditActivePlaybook()) {
+              showToast('Solo los entrenadores pueden iniciar una sesión en vivo');
+              return;
+            }
+
+            collabState.following = true;
+            collabState.lastLocalPushedRev = 1;
+            window.PizarraCloud
+              .startLiveSession(
+                cloudSession.activeClubId,
+                serializeBoardForLiveSession(),
+                clone(liveState.strokes || []).slice(0, 120),
+                true
+              )
+              .then(
+                function () {
+                  syncPresenceNow(false);
+                  updateCollabUI();
+                  showToast('Sesión en vivo iniciada. Compartí el link con tu staff');
+                },
+                function () {
+                  collabState.following = false;
+                  showToast('No se pudo iniciar la sesión en vivo');
+                }
+              );
+          });
+        }
+
+        if (btnToggleCoEdit) {
+          btnToggleCoEdit.addEventListener('click', function () {
+            if (!cloudSession.activeClubId || !cloudSession.liveSession || !window.PizarraCloud) return;
+            const nextVal = !cloudSession.liveSession.allowCoEdit;
+            window.PizarraCloud.setLiveSessionCoEdit(cloudSession.activeClubId, nextVal).then(
+              function () {
+                showToast(
+                  nextVal
+                    ? 'Co-edición habilitada: todo el staff conectado puede editar'
+                    : 'Solo el anfitrión edita la pizarra en vivo'
+                );
+              },
+              function () {
+                showToast('No se pudo cambiar el modo de edición');
+              }
+            );
+          });
         }
 
         btnCloudSync.addEventListener('click', openCloudModal);
@@ -8234,6 +9154,7 @@
 
         btnGoogleSignOut.addEventListener('click', function () {
           if (!window.PizarraCloud) return;
+          stopPresenceHeartbeat();
           window.PizarraCloud.signOut().then(function () {
             showToast('Sesión cerrada');
           });
@@ -8270,7 +9191,7 @@
           window.PizarraCloud.createClub(name, state.clubLogo || '').then(
             function () {
               newClubNameInput.value = '';
-              showToast('Club creado y activado');
+              showToast('Club creado y activado con links de Staff y Plantel');
             },
             function () {
               showToast('No se pudo crear el club');
@@ -8288,7 +9209,8 @@
           window.PizarraCloud.joinClubByCode(code).then(
             function (res) {
               joinClubCodeInput.value = '';
-              showToast('Te uniste al club ' + ((res && res.clubName) || ''));
+              const roleTxt = res && res.role === 'coach' ? 'Entrenador' : 'Jugador';
+              showToast('Te uniste al club ' + ((res && res.clubName) || '') + ' (' + roleTxt + ')');
             },
             function (err) {
               showToast((err && err.message) || 'Código inválido o expirado');
@@ -8296,20 +9218,61 @@
           );
         });
 
+        if (btnGenerateStaffCode) {
+          btnGenerateStaffCode.addEventListener('click', function () {
+            if (!window.PizarraCloud || !cloudSession.activeClubId || !cloudSession.activeClub) return;
+            window.PizarraCloud
+              .ensureStaffInviteCode(cloudSession.activeClubId, cloudSession.activeClub.name)
+              .then(
+                function () {
+                  showToast('Código y link para Staff generados');
+                },
+                function () {
+                  showToast('No se pudo generar el link para Staff');
+                }
+              );
+          });
+        }
+
+        if (btnCopyStaffCode) {
+          btnCopyStaffCode.addEventListener('click', function () {
+            const code = (cloudStaffInviteCode.textContent || '').trim();
+            if (!code || code === '---' || code === 'Sin generar') return;
+            copyTextWithFeedback(code, 'Código de Staff copiado: ' + code);
+          });
+        }
+
+        if (btnCopyStaffLink) {
+          btnCopyStaffLink.addEventListener('click', function () {
+            const code = (cloudStaffInviteCode.textContent || '').trim();
+            if (!code || code === '---' || code === 'Sin generar') return;
+            copyTextWithFeedback(
+              getClubSessionInviteUrl(code, true),
+              'Link de sesión para Staff (edición) copiado'
+            );
+          });
+        }
+
         btnCopyClubCode.addEventListener('click', function () {
           const code = (cloudClubInviteCode.textContent || '').trim();
           if (!code || code === '---') return;
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(code).then(
-              function () {
-                showToast('Código copiado: ' + code);
-              },
-              function () {
-                if (copyTextFallback(code)) showToast('Código copiado: ' + code);
-              }
+          copyTextWithFeedback(code, 'Código de Plantel copiado: ' + code);
+        });
+
+        if (btnCopyPlayerLink) {
+          btnCopyPlayerLink.addEventListener('click', function () {
+            const code = (cloudClubInviteCode.textContent || '').trim();
+            if (!code || code === '---') return;
+            copyTextWithFeedback(
+              getClubSessionInviteUrl(code, true),
+              'Link de Plantel (solo lectura) copiado'
             );
-          } else if (copyTextFallback(code)) {
-            showToast('Código copiado: ' + code);
+          });
+        }
+
+        window.addEventListener('beforeunload', function () {
+          if (cloudSession.user && cloudSession.activeClubId) {
+            syncPresenceNow(true);
           }
         });
 
@@ -8318,6 +9281,16 @@
             const prevClubId = cloudSession.activeClubId;
             const prevHadUser = Boolean(cloudSession.user);
             cloudSession = Object.assign({}, cloudSession, snap || {});
+
+            if (!cloudSession.user || !cloudSession.activeClubId || cloudSession.activeClubId !== prevClubId) {
+              collabState.following = false;
+              collabState.lastAppliedRev = -1;
+              collabState.lastLocalPushedRev = -1;
+              if (livePushTimer) {
+                clearTimeout(livePushTimer);
+                livePushTimer = null;
+              }
+            }
 
             if (cloudSession.user) {
               if (cloudSession.activeClubId && cloudSession.activeClub) {
@@ -8333,6 +9306,47 @@
                   state.clubLogo = cloudSession.profile.clubLogo;
                 }
               }
+
+              if (cloudSession.profile && collabState.pendingClubCode) {
+                processPendingClubInvite();
+              }
+
+              if (cloudSession.activeClubId && prevClubId !== cloudSession.activeClubId) {
+                ensurePresenceHeartbeat();
+              } else if (!cloudSession.activeClubId) {
+                stopPresenceHeartbeat();
+              }
+
+              if (cloudSession.activeClubId && cloudSession.liveSession) {
+                const ls = cloudSession.liveSession;
+                if (!ls.active) {
+                  if (collabState.following) {
+                    collabState.following = false;
+                    collabState.autoJoinLive = false;
+                    collabState.lastAppliedRev = -1;
+                    collabState.lastLocalPushedRev = -1;
+                    showToast('La sesión en vivo finalizó');
+                    syncPresenceNow(false);
+                  }
+                } else {
+                  if (collabState.autoJoinLive) {
+                    collabState.following = true;
+                    collabState.autoJoinLive = false;
+                    syncPresenceNow(false);
+                  }
+                  if (collabState.following) {
+                    const rev = Number(ls.rev) || 0;
+                    const uid = cloudSession.user.uid;
+                    const isOwnEcho = ls.updatedByUid === uid && rev <= collabState.lastLocalPushedRev;
+                    if (!isOwnEcho && rev > collabState.lastAppliedRev) {
+                      collabState.lastAppliedRev = rev;
+                      applyRemoteLiveSession(ls);
+                    }
+                  }
+                }
+              }
+            } else {
+              stopPresenceHeartbeat();
             }
 
             if (cloudModal.classList.contains('open')) {
@@ -8399,19 +9413,25 @@
         });
 
         window.addEventListener('hashchange', function () {
-          loadSharedPlayFromHash();
+          if (!processPendingClubInvite()) {
+            loadSharedPlayFromHash();
+          }
         });
 
         window.addEventListener('resize', renderCanvas);
 
         // Initial Boot
-        if (!loadSharedPlayFromHash()) {
+        const bootHasClubInvite = parseClubInviteFromHash(window.location.hash) !== null;
+        if (bootHasClubInvite || !loadSharedPlayFromHash()) {
           const initialPlays = loadPlaybookFromStorage();
           if (initialPlays.length > 0) {
             loadPlayIntoBoard(initialPlays[0]);
           } else {
             applyFormation(5, true);
             resetHistoryStack();
+          }
+          if (bootHasClubInvite) {
+            processPendingClubInvite();
           }
         }
       })();
@@ -8466,13 +9486,17 @@
         activeClubRole: '',
         joinedClubs: [],
         members: [],
-        cloudPlays: null
+        cloudPlays: null,
+        liveSession: null,
+        presenceList: []
       };
 
       let unsubProfile = null;
       let unsubPlays = null;
       let unsubClub = null;
       let unsubMembers = null;
+      let unsubSession = null;
+      let unsubPresence = null;
 
       function emitToUI() {
         if (window.__PizarraCloudHook && typeof window.__PizarraCloudHook.onCloudSnapshot === 'function') {
@@ -8486,7 +9510,9 @@
             activeClubRole: stateBridge.activeClubRole,
             joinedClubs: stateBridge.joinedClubs,
             members: stateBridge.members,
-            cloudPlays: stateBridge.cloudPlays
+            cloudPlays: stateBridge.cloudPlays,
+            liveSession: stateBridge.liveSession,
+            presenceList: stateBridge.presenceList
           });
         }
       }
@@ -8572,6 +9598,98 @@
         };
       }
 
+      function sanitizeLivePlay(rawPlay) {
+        const mode = rawPlay && rawPlay.mode === 'team' ? 'team' : 'lineout';
+        const phase = rawPlay && rawPlay.phase === 'defense' ? 'defense' : 'attack';
+        const lineCount = Math.round(Math.min(7, Math.max(3, Number(rawPlay && rawPlay.lineCount) || 5)));
+        const activePlayId =
+          rawPlay && typeof rawPlay.activePlayId === 'string' && rawPlay.activePlayId.trim()
+            ? rawPlay.activePlayId.trim().slice(0, 128)
+            : null;
+        const name = String((rawPlay && rawPlay.name) || '').slice(0, 120);
+        const notes = String((rawPlay && rawPlay.notes) || '').slice(0, 2000);
+        const showRival = !rawPlay || rawPlay.showRival !== false;
+        const onlyCelulas = Boolean(rawPlay && rawPlay.onlyCelulas);
+        const celulas =
+          mode === 'team' && Array.isArray(rawPlay && rawPlay.celulas)
+            ? rawPlay.celulas.slice(0, 20)
+            : [];
+        const bluePlayers = Array.isArray(rawPlay && rawPlay.bluePlayers)
+          ? rawPlay.bluePlayers.slice(0, 20)
+          : [];
+        const redPlayers = Array.isArray(rawPlay && rawPlay.redPlayers)
+          ? rawPlay.redPlayers.slice(0, 20)
+          : [];
+        const ball =
+          rawPlay && rawPlay.ball && typeof rawPlay.ball === 'object'
+            ? rawPlay.ball
+            : { mode: 'free', playerId: null, x: 300, y: 250 };
+        const steps =
+          Array.isArray(rawPlay && rawPlay.steps) && rawPlay.steps.length > 0
+            ? rawPlay.steps.slice(0, 40)
+            : [
+                {
+                  id: 'step_1',
+                  text: 'Formación inicial',
+                  bluePlayers: bluePlayers,
+                  redPlayers: redPlayers,
+                  ball: ball
+                }
+              ];
+        const activeStepIndex = Math.max(
+          0,
+          Math.min(39, Math.min(steps.length - 1, Math.round(Number(rawPlay && rawPlay.activeStepIndex) || 0)))
+        );
+
+        return {
+          activePlayId,
+          mode,
+          phase,
+          name,
+          notes,
+          lineCount,
+          showRival,
+          onlyCelulas,
+          celulas,
+          bluePlayers,
+          redPlayers,
+          ball,
+          steps,
+          activeStepIndex
+        };
+      }
+
+      function sanitizeLiveStrokes(rawStrokes) {
+        if (!Array.isArray(rawStrokes)) return [];
+        return rawStrokes
+          .filter((s) => s && typeof s === 'object')
+          .slice(0, 120)
+          .map((st) => {
+            const color = String(st.color || '#FACC15').slice(0, 24);
+            if (st.type === 'arrow' && st.from && st.to) {
+              return {
+                type: 'arrow',
+                color,
+                from: { x: Math.round(Number(st.from.x) || 0), y: Math.round(Number(st.from.y) || 0) },
+                to: { x: Math.round(Number(st.to.x) || 0), y: Math.round(Number(st.to.y) || 0) }
+              };
+            }
+            const pts = Array.isArray(st.points) ? st.points : [];
+            const stride = pts.length > 140 ? Math.ceil(pts.length / 140) : 1;
+            const cleanPts = [];
+            for (let i = 0; i < pts.length; i += stride) {
+              if (pts[i]) {
+                cleanPts.push({ x: Math.round(Number(pts[i].x) || 0), y: Math.round(Number(pts[i].y) || 0) });
+              }
+            }
+            return {
+              type: 'pen',
+              color,
+              points: cleanPts.length > 0 ? cleanPts : [{ x: 0, y: 0 }]
+            };
+          });
+      }
+
       function clearWorkspaceListeners() {
         if (unsubPlays) {
           unsubPlays();
@@ -8584,6 +9702,14 @@
         if (unsubMembers) {
           unsubMembers();
           unsubMembers = null;
+        }
+        if (unsubSession) {
+          unsubSession();
+          unsubSession = null;
+        }
+        if (unsubPresence) {
+          unsubPresence();
+          unsubPresence = null;
         }
       }
 
@@ -8611,7 +9737,6 @@
         const ids = Array.isArray(clubIds) ? clubIds.filter((id) => typeof id === 'string' && id.length > 0).slice(0, 10) : [];
         const results = [];
         for (const cid of ids) {
-          const path = 'clubs/' + cid;
           try {
             const snap = await getDoc(doc(db, 'clubs', cid));
             if (snap.exists()) {
@@ -8632,6 +9757,8 @@
         stateBridge.activeClub = null;
         stateBridge.activeClubRole = '';
         stateBridge.members = [];
+        stateBridge.liveSession = null;
+        stateBridge.presenceList = [];
 
         const playsPath = clubId ? `clubs/${clubId}/plays` : `users/${uid}/plays`;
         const playsQuery = query(collection(db, playsPath), orderBy('order', 'asc'), limit(100));
@@ -8698,6 +9825,43 @@
             },
             (error) => {
               handleFirestoreError(error, OperationType.LIST, membersPath);
+            }
+          );
+
+          const sessionPath = `clubs/${clubId}/sessions/active`;
+          unsubSession = onSnapshot(
+            doc(db, 'clubs', clubId, 'sessions', 'active'),
+            (snap) => {
+              stateBridge.liveSession = snap.exists() ? snap.data() : null;
+              emitToUI();
+            },
+            (error) => {
+              handleFirestoreError(error, OperationType.GET, sessionPath);
+            }
+          );
+
+          const presencePath = `clubs/${clubId}/presence`;
+          const presenceQuery = query(collection(db, presencePath), limit(30));
+          unsubPresence = onSnapshot(
+            presenceQuery,
+            (snap) => {
+              const list = [];
+              snap.forEach((d) => {
+                const p = d.data();
+                const lastMs =
+                  p.lastActiveAt && typeof p.lastActiveAt.toMillis === 'function'
+                    ? p.lastActiveAt.toMillis()
+                    : 0;
+                list.push({
+                  ...p,
+                  lastActiveMs: lastMs
+                });
+              });
+              stateBridge.presenceList = list;
+              emitToUI();
+            },
+            (error) => {
+              handleFirestoreError(error, OperationType.LIST, presencePath);
             }
           );
         } else {
@@ -8794,6 +9958,8 @@
             stateBridge.joinedClubs = [];
             stateBridge.members = [];
             stateBridge.cloudPlays = null;
+            stateBridge.liveSession = null;
+            stateBridge.presenceList = [];
             emitToUI();
             return;
           }
@@ -8836,10 +10002,25 @@
             return signInWithPopup(auth, provider);
           },
           signOut: async () => {
+            if (auth && auth.currentUser && stateBridge.activeClubId) {
+              try {
+                await deleteDoc(doc(db, 'clubs', stateBridge.activeClubId, 'presence', auth.currentUser.uid));
+              } catch (err) {
+                // ignore best-effort presence cleanup
+              }
+            }
             return signOut(auth);
           },
           setWorkspace: async (clubId) => {
             if (!auth.currentUser) return;
+            const prevClub = stateBridge.activeClubId;
+            if (prevClub && prevClub !== (clubId || '')) {
+              try {
+                await deleteDoc(doc(db, 'clubs', prevClub, 'presence', auth.currentUser.uid));
+              } catch (err) {
+                // ignore best-effort cleanup
+              }
+            }
             const path = `users/${auth.currentUser.uid}`;
             try {
               await updateDoc(doc(db, 'users', auth.currentUser.uid), {
@@ -8990,6 +10171,10 @@
             if (!clubName) return null;
             const clubId = sanitizeId('club_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6));
             const inviteCode = generateInviteCode(clubName);
+            let staffInviteCode = generateInviteCode('STF' + clubName);
+            if (staffInviteCode === inviteCode) {
+              staffInviteCode = (staffInviteCode.slice(0, 20) + '-S').slice(0, 24);
+            }
             const cleanLogo = String(logoDataRaw || '').slice(0, 65000);
             const prevJoined = Array.isArray(stateBridge.profile && stateBridge.profile.joinedClubIds)
               ? stateBridge.profile.joinedClubIds
@@ -9003,6 +10188,7 @@
               name: clubName,
               logoData: cleanLogo,
               inviteCode: inviteCode,
+              staffInviteCode: staffInviteCode,
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp()
             });
@@ -9011,7 +10197,7 @@
               clubId: clubId,
               displayName: String(auth.currentUser.displayName || 'Entrenador').slice(0, 100),
               role: 'coach',
-              inviteCode: inviteCode,
+              inviteCode: staffInviteCode,
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp()
             });
@@ -9019,6 +10205,17 @@
               code: inviteCode,
               clubId: clubId,
               clubName: clubName,
+              defaultRole: 'player',
+              createdBy: uid,
+              active: true,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            });
+            batch.set(doc(db, 'clubInvites', staffInviteCode), {
+              code: staffInviteCode,
+              clubId: clubId,
+              clubName: clubName,
+              defaultRole: 'coach',
               createdBy: uid,
               active: true,
               createdAt: serverTimestamp(),
@@ -9032,7 +10229,35 @@
 
             try {
               await batch.commit();
-              return { clubId, inviteCode };
+              return { clubId, inviteCode, staffInviteCode };
+            } catch (err) {
+              handleFirestoreError(err, OperationType.WRITE, `clubs/${clubId}`);
+            }
+          },
+          ensureStaffInviteCode: async (clubIdRaw, clubNameRaw) => {
+            if (!auth.currentUser || !clubIdRaw) return '';
+            const uid = auth.currentUser.uid;
+            const clubId = sanitizeId(clubIdRaw);
+            const clubName = String(clubNameRaw || (stateBridge.activeClub && stateBridge.activeClub.name) || 'Club').slice(0, 100);
+            const staffInviteCode = generateInviteCode('STF' + clubName);
+            const batch = writeBatch(db);
+            batch.set(doc(db, 'clubInvites', staffInviteCode), {
+              code: staffInviteCode,
+              clubId: clubId,
+              clubName: clubName,
+              defaultRole: 'coach',
+              createdBy: uid,
+              active: true,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            });
+            batch.update(doc(db, 'clubs', clubId), {
+              staffInviteCode: staffInviteCode,
+              updatedAt: serverTimestamp()
+            });
+            try {
+              await batch.commit();
+              return staffInviteCode;
             } catch (err) {
               handleFirestoreError(err, OperationType.WRITE, `clubs/${clubId}`);
             }
@@ -9060,11 +10285,12 @@
             }
             const inv = inviteSnap.data();
             const clubId = inv.clubId;
+            const targetRole = inv.defaultRole === 'coach' ? 'coach' : 'player';
             const memberPath = `clubs/${clubId}/members/${uid}`;
-            let alreadyMember = false;
+            const memberRef = doc(db, 'clubs', clubId, 'members', uid);
+            let mSnap = null;
             try {
-              const mSnap = await getDoc(doc(db, 'clubs', clubId, 'members', uid));
-              alreadyMember = mSnap.exists();
+              mSnap = await getDoc(memberRef);
             } catch (err) {
               handleFirestoreError(err, OperationType.GET, memberPath);
             }
@@ -9074,17 +10300,29 @@
               : [];
             const nextJoined = [clubId].concat(prevJoined.filter((id) => id !== clubId)).slice(0, 10);
 
+            let finalRole = targetRole;
             const batch = writeBatch(db);
-            if (!alreadyMember) {
-              batch.set(doc(db, 'clubs', clubId, 'members', uid), {
+            if (!mSnap.exists()) {
+              batch.set(memberRef, {
                 uid: uid,
                 clubId: clubId,
                 displayName: String(auth.currentUser.displayName || 'Miembro').slice(0, 100),
-                role: 'player',
+                role: targetRole,
                 inviteCode: code,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp()
               });
+            } else {
+              const existingMember = mSnap.data();
+              finalRole = existingMember.role === 'coach' ? 'coach' : targetRole;
+              if (existingMember.role !== 'coach' && targetRole === 'coach') {
+                batch.update(memberRef, {
+                  role: 'coach',
+                  inviteCode: code,
+                  displayName: String(auth.currentUser.displayName || existingMember.displayName || 'Entrenador').slice(0, 100),
+                  updatedAt: serverTimestamp()
+                });
+              }
             }
             batch.update(doc(db, 'users', uid), {
               activeClubId: clubId,
@@ -9094,7 +10332,7 @@
 
             try {
               await batch.commit();
-              return { clubId, clubName: inv.clubName };
+              return { clubId, clubName: inv.clubName, role: finalRole };
             } catch (err) {
               handleFirestoreError(err, OperationType.WRITE, memberPath);
             }
@@ -9110,6 +10348,167 @@
               });
             } catch (err) {
               handleFirestoreError(err, OperationType.UPDATE, path);
+            }
+          },
+          removeMember: async (clubId, memberUid) => {
+            if (!auth.currentUser || !clubId || !memberUid) return;
+            const path = `clubs/${clubId}/members/${memberUid}`;
+            try {
+              await deleteDoc(doc(db, 'clubs', clubId, 'members', memberUid));
+              try {
+                await deleteDoc(doc(db, 'clubs', clubId, 'presence', memberUid));
+              } catch (err2) {
+                // ignore if presence doc absent
+              }
+            } catch (err) {
+              handleFirestoreError(err, OperationType.DELETE, path);
+            }
+          },
+          startLiveSession: async (clubIdRaw, playData, strokesData, allowCoEdit) => {
+            if (!auth.currentUser || !clubIdRaw) return null;
+            const uid = auth.currentUser.uid;
+            const clubId = sanitizeId(clubIdRaw);
+            const displayName = String(auth.currentUser.displayName || 'Entrenador').slice(0, 100);
+            const sessionPath = `clubs/${clubId}/sessions/active`;
+            const ref = doc(db, 'clubs', clubId, 'sessions', 'active');
+
+            let snap = null;
+            try {
+              snap = await getDoc(ref);
+            } catch (err) {
+              handleFirestoreError(err, OperationType.GET, sessionPath);
+            }
+
+            if (snap.exists()) {
+              const existing = snap.data();
+              const isOwner = Boolean(stateBridge.activeClub && stateBridge.activeClub.ownerId === uid);
+              if (existing.active && existing.hostUid !== uid && !isOwner) {
+                return existing;
+              }
+              const nextRev = (Number(existing.rev) || 0) + 1;
+              const payload = {
+                active: true,
+                allowCoEdit: allowCoEdit !== false,
+                hostUid: uid,
+                hostName: displayName,
+                updatedByUid: uid,
+                updatedByName: displayName,
+                rev: nextRev,
+                play: sanitizeLivePlay(playData),
+                strokes: sanitizeLiveStrokes(strokesData),
+                updatedAt: serverTimestamp()
+              };
+              try {
+                await updateDoc(ref, payload);
+                return payload;
+              } catch (err) {
+                handleFirestoreError(err, OperationType.UPDATE, sessionPath);
+              }
+            } else {
+              const payload = {
+                id: 'active',
+                clubId: clubId,
+                active: true,
+                allowCoEdit: allowCoEdit !== false,
+                hostUid: uid,
+                hostName: displayName,
+                updatedByUid: uid,
+                updatedByName: displayName,
+                rev: 1,
+                play: sanitizeLivePlay(playData),
+                strokes: sanitizeLiveStrokes(strokesData),
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp()
+              };
+              try {
+                await setDoc(ref, payload);
+                return payload;
+              } catch (err) {
+                handleFirestoreError(err, OperationType.CREATE, sessionPath);
+              }
+            }
+          },
+          pushLiveSessionState: async (clubIdRaw, playData, strokesData, nextRev) => {
+            if (!auth.currentUser || !clubIdRaw) return;
+            const uid = auth.currentUser.uid;
+            const clubId = sanitizeId(clubIdRaw);
+            const displayName = String(auth.currentUser.displayName || 'Entrenador').slice(0, 100);
+            const sessionPath = `clubs/${clubId}/sessions/active`;
+            try {
+              await updateDoc(doc(db, 'clubs', clubId, 'sessions', 'active'), {
+                updatedByUid: uid,
+                updatedByName: displayName,
+                rev: Math.max(1, Math.round(Number(nextRev) || 1)),
+                play: sanitizeLivePlay(playData),
+                strokes: sanitizeLiveStrokes(strokesData),
+                updatedAt: serverTimestamp()
+              });
+            } catch (err) {
+              handleFirestoreError(err, OperationType.UPDATE, sessionPath);
+            }
+          },
+          setLiveSessionCoEdit: async (clubIdRaw, allowCoEdit) => {
+            if (!auth.currentUser || !clubIdRaw) return;
+            const uid = auth.currentUser.uid;
+            const clubId = sanitizeId(clubIdRaw);
+            const displayName = String(auth.currentUser.displayName || 'Entrenador').slice(0, 100);
+            const sessionPath = `clubs/${clubId}/sessions/active`;
+            try {
+              await updateDoc(doc(db, 'clubs', clubId, 'sessions', 'active'), {
+                allowCoEdit: Boolean(allowCoEdit),
+                updatedByUid: uid,
+                updatedByName: displayName,
+                updatedAt: serverTimestamp()
+              });
+            } catch (err) {
+              handleFirestoreError(err, OperationType.UPDATE, sessionPath);
+            }
+          },
+          endLiveSession: async (clubIdRaw) => {
+            if (!auth.currentUser || !clubIdRaw) return;
+            const uid = auth.currentUser.uid;
+            const clubId = sanitizeId(clubIdRaw);
+            const displayName = String(auth.currentUser.displayName || 'Entrenador').slice(0, 100);
+            const sessionPath = `clubs/${clubId}/sessions/active`;
+            try {
+              await updateDoc(doc(db, 'clubs', clubId, 'sessions', 'active'), {
+                active: false,
+                updatedByUid: uid,
+                updatedByName: displayName,
+                updatedAt: serverTimestamp()
+              });
+            } catch (err) {
+              handleFirestoreError(err, OperationType.UPDATE, sessionPath);
+            }
+          },
+          heartbeatPresence: async (clubIdRaw, roleRaw, editingLive) => {
+            if (!auth.currentUser || !clubIdRaw) return;
+            const uid = auth.currentUser.uid;
+            const clubId = sanitizeId(clubIdRaw);
+            const role = roleRaw === 'coach' ? 'coach' : 'player';
+            const displayName = String(auth.currentUser.displayName || 'Miembro').slice(0, 100);
+            const presencePath = `clubs/${clubId}/presence/${uid}`;
+            try {
+              await setDoc(doc(db, 'clubs', clubId, 'presence', uid), {
+                uid: uid,
+                clubId: clubId,
+                displayName: displayName,
+                role: role,
+                editingLive: Boolean(editingLive),
+                lastActiveAt: serverTimestamp()
+              });
+            } catch (err) {
+              handleFirestoreError(err, OperationType.WRITE, presencePath);
+            }
+          },
+          clearPresence: async (clubIdRaw) => {
+            if (!auth.currentUser || !clubIdRaw) return;
+            const uid = auth.currentUser.uid;
+            const clubId = sanitizeId(clubIdRaw);
+            try {
+              await deleteDoc(doc(db, 'clubs', clubId, 'presence', uid));
+            } catch (err) {
+              // ignore best-effort presence delete
             }
           }
         };
