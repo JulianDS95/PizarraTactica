@@ -31,8 +31,38 @@ service cloud.firestore {
       return code is string && code.size() >= 4 && code.size() <= 32 && code.matches('^[A-Z0-9_\\-]+$');
     }
 
+    function isValidSport(sport) {
+      return sport in ['rugby', 'football', 'basketball', 'volleyball', 'hockey', 'handball'];
+    }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidAdminEmailId(email) {
+      return email is string &&
+        email.size() >= 5 &&
+        email.size() <= 128 &&
+        email.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'juliandossantos95@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() &&
+        (
+          isBootstrapAdmin() ||
+          (
+            'email' in request.auth.token &&
+            request.auth.token.email is string &&
+            exists(/databases/$(database)/documents/appAdmins/$(request.auth.token.email.lower()))
+          )
+        );
     }
 
     // Validation Helpers
@@ -52,6 +82,9 @@ service cloud.firestore {
           'displayName',
           'clubName',
           'clubLogo',
+          'primarySport',
+          'defaultCategory',
+          'onboardingCompleted',
           'activeClubId',
           'joinedClubIds',
           'createdAt',
@@ -66,12 +99,105 @@ service cloud.firestore {
         data.clubName.size() <= 100 &&
         data.clubLogo is string &&
         data.clubLogo.size() <= 65000 &&
+        (!('primarySport' in data) || isValidSport(data.primarySport)) &&
+        (!('defaultCategory' in data) || (data.defaultCategory is string && data.defaultCategory.size() <= 60)) &&
+        (!('onboardingCompleted' in data) || data.onboardingCompleted is bool) &&
         data.activeClubId is string &&
         data.activeClubId.size() <= 128 &&
         (data.activeClubId == '' || isValidId(data.activeClubId)) &&
         data.joinedClubIds is list &&
         data.joinedClubIds.size() <= 10 &&
         (data.joinedClubIds.size() == 0 || isValidId(data.joinedClubIds[0])) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInitialTrialBilling(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'plan',
+          'status',
+          'trialStartedAt',
+          'trialEndsAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'plan',
+          'status',
+          'trialStartedAt',
+          'trialEndsAt',
+          'updatedAt'
+        ]) &&
+        data.uid is string &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.plan == 'trial' &&
+        data.status == 'trialing' &&
+        data.trialStartedAt is timestamp &&
+        data.trialStartedAt == request.time &&
+        data.trialEndsAt is timestamp &&
+        data.trialEndsAt > request.time &&
+        data.trialEndsAt <= request.time + duration.value(15, 'd') &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAdminBilling(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'plan',
+          'status',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'plan',
+          'status',
+          'adminEmail',
+          'trialStartedAt',
+          'trialEndsAt',
+          'updatedAt'
+        ]) &&
+        data.uid is string &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.plan == 'admin' &&
+        data.status == 'active' &&
+        (!('adminEmail' in data) || (data.adminEmail is string && data.adminEmail.size() <= 128)) &&
+        (!('trialStartedAt' in data) || data.trialStartedAt is timestamp) &&
+        (!('trialEndsAt' in data) || data.trialEndsAt is timestamp) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAppAdmin(data, adminEmail) {
+      return data.keys().hasAll([
+          'email',
+          'linkedUid',
+          'linkedByUid',
+          'role',
+          'unlimitedAccess',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'email',
+          'linkedUid',
+          'linkedByUid',
+          'role',
+          'unlimitedAccess',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidAdminEmailId(data.email) &&
+        data.email == adminEmail &&
+        data.linkedUid is string &&
+        data.linkedUid.size() <= 128 &&
+        (data.linkedUid == '' || isValidId(data.linkedUid)) &&
+        isValidId(data.linkedByUid) &&
+        data.role == 'admin' &&
+        data.unlimitedAccess == true &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -97,6 +223,8 @@ service cloud.firestore {
         data.keys().hasOnly([
           'id',
           'ownerId',
+          'sport',
+          'formationId',
           'mode',
           'phase',
           'name',
@@ -114,7 +242,9 @@ service cloud.firestore {
         isValidId(data.id) &&
         data.id == playId &&
         isValidId(data.ownerId) &&
-        data.mode in ['lineout', 'team'] &&
+        (!('sport' in data) || isValidSport(data.sport)) &&
+        (!('formationId' in data) || (data.formationId is string && data.formationId.size() <= 64)) &&
+        data.mode in ['lineout', 'team', 'full', 'half', 'setpiece'] &&
         data.phase in ['attack', 'defense'] &&
         data.name is string &&
         data.name.size() >= 1 &&
@@ -122,8 +252,8 @@ service cloud.firestore {
         data.notes is string &&
         data.notes.size() <= 2000 &&
         data.lineCount is int &&
-        data.lineCount >= 3 &&
-        data.lineCount <= 7 &&
+        data.lineCount >= 1 &&
+        data.lineCount <= 22 &&
         data.showRival is bool &&
         data.onlyCelulas is bool &&
         (data.order is int || data.order is float) &&
@@ -131,7 +261,7 @@ service cloud.firestore {
         data.celulas.size() <= 20 &&
         (data.celulas.size() == 0 || data.celulas[0] is map) &&
         data.redPlayers is list &&
-        data.redPlayers.size() <= 20 &&
+        data.redPlayers.size() <= 24 &&
         (data.redPlayers.size() == 0 || data.redPlayers[0] is map) &&
         data.steps is list &&
         data.steps.size() >= 1 &&
@@ -141,15 +271,39 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidPlayAck(data, memberId) {
+      return data.keys().hasAll(['uid', 'displayName', 'seenAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'seenAt']) &&
+        isValidId(data.uid) &&
+        data.uid == memberId &&
+        data.uid == request.auth.uid &&
+        data.displayName is string &&
+        data.displayName.size() <= 100 &&
+        data.seenAt is timestamp;
+    }
+
     function isValidClub(data, clubId) {
       return data.keys().hasAll(['id', 'ownerId', 'name', 'logoData', 'inviteCode', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['id', 'ownerId', 'name', 'logoData', 'inviteCode', 'staffInviteCode', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'name',
+          'sport',
+          'category',
+          'logoData',
+          'inviteCode',
+          'staffInviteCode',
+          'createdAt',
+          'updatedAt'
+        ]) &&
         isValidId(data.id) &&
         data.id == clubId &&
         isValidId(data.ownerId) &&
         data.name is string &&
         data.name.size() >= 1 &&
         data.name.size() <= 100 &&
+        (!('sport' in data) || isValidSport(data.sport)) &&
+        (!('category' in data) || (data.category is string && data.category.size() <= 60)) &&
         data.logoData is string &&
         data.logoData.size() <= 65000 &&
         isValidInviteCode(data.inviteCode) &&
@@ -208,6 +362,8 @@ service cloud.firestore {
         ]) &&
         play.keys().hasOnly([
           'activePlayId',
+          'sport',
+          'formationId',
           'mode',
           'phase',
           'name',
@@ -223,25 +379,27 @@ service cloud.firestore {
           'activeStepIndex'
         ]) &&
         (!('activePlayId' in play) || play.activePlayId == null || (play.activePlayId is string && play.activePlayId.size() <= 128)) &&
-        play.mode in ['lineout', 'team'] &&
+        (!('sport' in play) || isValidSport(play.sport)) &&
+        (!('formationId' in play) || (play.formationId is string && play.formationId.size() <= 64)) &&
+        play.mode in ['lineout', 'team', 'full', 'half', 'setpiece'] &&
         play.phase in ['attack', 'defense'] &&
         play.name is string &&
         play.name.size() <= 120 &&
         play.notes is string &&
         play.notes.size() <= 2000 &&
         play.lineCount is int &&
-        play.lineCount >= 3 &&
-        play.lineCount <= 7 &&
+        play.lineCount >= 1 &&
+        play.lineCount <= 22 &&
         play.showRival is bool &&
         play.onlyCelulas is bool &&
         play.celulas is list &&
         play.celulas.size() <= 20 &&
         (play.celulas.size() == 0 || play.celulas[0] is map) &&
         play.bluePlayers is list &&
-        play.bluePlayers.size() <= 20 &&
+        play.bluePlayers.size() <= 24 &&
         (play.bluePlayers.size() == 0 || play.bluePlayers[0] is map) &&
         play.redPlayers is list &&
-        play.redPlayers.size() <= 20 &&
+        play.redPlayers.size() <= 24 &&
         (play.redPlayers.size() == 0 || play.redPlayers[0] is map) &&
         play.ball is map &&
         play.steps is list &&
@@ -389,11 +547,37 @@ service cloud.firestore {
           'displayName',
           'clubName',
           'clubLogo',
+          'primarySport',
+          'defaultCategory',
+          'onboardingCompleted',
           'activeClubId',
           'joinedClubIds',
           'updatedAt'
         ]);
       allow delete: if false;
+
+      // 1b. Protected Billing / Trial Subscription & Admin Full-Access Record
+      match /billing/{billingId} {
+        allow get: if isValidId(userId) && billingId == 'subscription' && isOwner(userId);
+        allow list: if false;
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          billingId == 'subscription' &&
+          isOwner(userId) &&
+          (
+            isValidInitialTrialBilling(incoming(), userId) ||
+            (isAdmin() && isValidAdminBilling(incoming(), userId))
+          );
+        allow update: if isAdmin() &&
+          isValidId(userId) &&
+          billingId == 'subscription' &&
+          isOwner(userId) &&
+          isValidAdminBilling(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['plan', 'status', 'adminEmail', 'updatedAt']);
+        allow delete: if false;
+      }
 
       // 2. Personal Cloud Plays
       match /plays/{playId} {
@@ -417,6 +601,8 @@ service cloud.firestore {
           incoming().createdAt == existing().createdAt &&
           incoming().updatedAt == request.time &&
           incoming().diff(existing()).affectedKeys().hasOnly([
+            'sport',
+            'formationId',
             'mode',
             'phase',
             'name',
@@ -454,7 +640,7 @@ service cloud.firestore {
         incoming().inviteCode == existing().inviteCode &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'logoData', 'staffInviteCode', 'updatedAt']);
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'sport', 'category', 'logoData', 'staffInviteCode', 'updatedAt']);
       allow delete: if isVerifiedUser() && isValidId(clubId) && isClubOwner(clubId);
 
       // 4. Club Members Subcollection
@@ -546,6 +732,8 @@ service cloud.firestore {
           incoming().createdAt == existing().createdAt &&
           incoming().updatedAt == request.time &&
           incoming().diff(existing()).affectedKeys().hasOnly([
+            'sport',
+            'formationId',
             'mode',
             'phase',
             'name',
@@ -560,6 +748,25 @@ service cloud.firestore {
             'updatedAt'
           ]);
         allow delete: if isVerifiedUser() && isValidId(clubId) && isValidId(playId) && isClubCoach(clubId);
+
+        // 5b. Play Read/Seen Confirmations (any member can mark their own seen ack)
+        match /acks/{memberId} {
+          allow get: if isValidId(clubId) && isValidId(playId) && isValidId(memberId) && isClubMember(clubId);
+          allow list: if isValidId(clubId) && isValidId(playId) && isClubMember(clubId);
+          allow create, update: if isVerifiedUser() &&
+            isValidId(clubId) &&
+            isValidId(playId) &&
+            isValidId(memberId) &&
+            isOwner(memberId) &&
+            isClubMember(clubId) &&
+            isValidPlayAck(incoming(), memberId) &&
+            incoming().seenAt == request.time;
+          allow delete: if isVerifiedUser() &&
+            isValidId(clubId) &&
+            isValidId(playId) &&
+            isValidId(memberId) &&
+            (isOwner(memberId) || isClubCoach(clubId));
+        }
       }
 
       // 6. Real-Time Collaborative Club Board Session
@@ -699,6 +906,45 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly(['clubName', 'defaultRole', 'active', 'updatedAt']);
       allow delete: if isVerifiedUser() && isValidInviteCode(inviteCode) && isClubOwner(existing().clubId);
+    }
+
+    // 9. App Administrator Registry (Email-verified full access without subscription)
+    match /appAdmins/{adminEmail} {
+      allow get: if isValidAdminEmailId(adminEmail) &&
+        isVerifiedUser() &&
+        (
+          isBootstrapAdmin() ||
+          ('email' in request.auth.token && request.auth.token.email is string && request.auth.token.email.lower() == adminEmail)
+        );
+      allow list: if isBootstrapAdmin();
+      allow create: if isBootstrapAdmin() &&
+        isValidAdminEmailId(adminEmail) &&
+        isValidAppAdmin(incoming(), adminEmail) &&
+        incoming().linkedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidAdminEmailId(adminEmail) &&
+        isValidAppAdmin(incoming(), adminEmail) &&
+        incoming().email == existing().email &&
+        incoming().role == existing().role &&
+        incoming().unlimitedAccess == existing().unlimitedAccess &&
+        incoming().linkedByUid == existing().linkedByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['linkedUid', 'updatedAt']) &&
+        (
+          isBootstrapAdmin() ||
+          (
+            'email' in request.auth.token &&
+            request.auth.token.email is string &&
+            request.auth.token.email.lower() == adminEmail &&
+            incoming().linkedUid == request.auth.uid
+          )
+        );
+      allow delete: if isBootstrapAdmin() &&
+        isValidAdminEmailId(adminEmail) &&
+        adminEmail != 'juliandossantos95@gmail.com';
     }
   }
 }

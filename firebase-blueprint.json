@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Private user workspace settings and club references for tactical board sync.",
+      "description": "Private user workspace settings, primary sport, category, onboarding status, and club references.",
       "type": "object",
       "properties": {
         "uid": {
@@ -26,6 +26,18 @@
           "minLength": 0,
           "maxLength": 65000
         },
+        "primarySport": {
+          "type": "string",
+          "enum": ["rugby", "football", "basketball", "volleyball", "hockey", "handball"]
+        },
+        "defaultCategory": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "onboardingCompleted": {
+          "type": "boolean"
+        },
         "activeClubId": {
           "type": "string",
           "minLength": 0,
@@ -46,9 +58,48 @@
       },
       "required": ["uid", "displayName", "clubName", "clubLogo", "activeClubId", "joinedClubIds", "createdAt", "updatedAt"]
     },
+    "UserBilling": {
+      "title": "UserBilling",
+      "description": "Subscription status document. Initial 14-day trial can be created once; paid upgrades require verified server webhook.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["free", "trial", "pro", "club", "admin"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "trialing", "past_due", "canceled"]
+        },
+        "adminEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "trialStartedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "trialEndsAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "plan", "status", "updatedAt"]
+    },
     "PlayDocument": {
       "title": "PlayDocument",
-      "description": "A rugby tactical play with steps, player coordinates, rival positions, and celulas.",
+      "description": "Multi-sport tactical play with steps, player coordinates, rival positions, and tactical groups/cells.",
       "type": "object",
       "properties": {
         "id": {
@@ -63,9 +114,18 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
+        "sport": {
+          "type": "string",
+          "enum": ["rugby", "football", "basketball", "volleyball", "hockey", "handball"]
+        },
+        "formationId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
         "mode": {
           "type": "string",
-          "enum": ["lineout", "team"]
+          "enum": ["lineout", "team", "full", "half", "setpiece"]
         },
         "phase": {
           "type": "string",
@@ -129,9 +189,32 @@
         "updatedAt"
       ]
     },
+    "PlayAck": {
+      "title": "PlayAck",
+      "description": "Read/seen confirmation by a club member for a shared tactical play.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "seenAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "seenAt"]
+    },
     "Club": {
       "title": "Club",
-      "description": "Shared rugby club playbook container with club identity and invite code.",
+      "description": "Shared multi-sport club playbook container with sport, category, logo, and role-bound invite codes.",
       "type": "object",
       "properties": {
         "id": {
@@ -150,6 +233,15 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100
+        },
+        "sport": {
+          "type": "string",
+          "enum": ["rugby", "football", "basketball", "volleyball", "hockey", "handball"]
+        },
+        "category": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
         },
         "logoData": {
           "type": "string",
@@ -181,7 +273,7 @@
     },
     "ClubMember": {
       "title": "ClubMember",
-      "description": "Membership record controlling coach (write) vs player (read-only) access in a club.",
+      "description": "Membership record controlling coach (read/write) vs player (read-only) access in a club.",
       "type": "object",
       "properties": {
         "uid": {
@@ -318,7 +410,7 @@
         },
         "play": {
           "type": "object",
-          "description": "Live tactical board play snapshot including steps, players, rivals, ball, and step index."
+          "description": "Live tactical board play snapshot including sport, mode, steps, players, rivals, ball, and step index."
         },
         "strokes": {
           "type": "array",
@@ -370,12 +462,55 @@
         }
       },
       "required": ["uid", "clubId", "displayName", "role", "editingLive", "lastActiveAt"]
+    },
+    "AppAdmin": {
+      "title": "AppAdmin",
+      "description": "Verified administrator email grant providing unlimited full access without subscription.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 128
+        },
+        "linkedUid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "linkedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "unlimitedAccess": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "linkedUid", "linkedByUid", "role", "unlimitedAccess", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "Private user profile and active club settings."
+      "description": "Private user profile, sport defaults, and active club settings."
+    },
+    "/users/{userId}/billing/{billingId}": {
+      "schema": { "$ref": "#/entities/UserBilling" },
+      "description": "Subscription status, trial window, and unlimited admin plan linked to verified admin email."
     },
     "/users/{userId}/plays/{playId}": {
       "schema": { "$ref": "#/entities/PlayDocument" },
@@ -393,6 +528,10 @@
       "schema": { "$ref": "#/entities/PlayDocument" },
       "description": "Shared club playbook plays synced across staff and players."
     },
+    "/clubs/{clubId}/plays/{playId}/acks/{memberId}": {
+      "schema": { "$ref": "#/entities/PlayAck" },
+      "description": "Read confirmation tracking so players can mark shared plays as seen."
+    },
     "/clubs/{clubId}/sessions/{sessionId}": {
       "schema": { "$ref": "#/entities/ClubLiveSession" },
       "description": "Real-time collaborative board session state shared among club members."
@@ -404,6 +543,10 @@
     "/clubInvites/{inviteCode}": {
       "schema": { "$ref": "#/entities/ClubInvite" },
       "description": "Invite code lookup for joining a shared club."
+    },
+    "/appAdmins/{adminEmail}": {
+      "schema": { "$ref": "#/entities/AppAdmin" },
+      "description": "Administrator email registry with full unrestricted platform access."
     }
   }
 }

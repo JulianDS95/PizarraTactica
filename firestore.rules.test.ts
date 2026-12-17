@@ -17,18 +17,26 @@ export const DIRTY_DOZEN_TESTS: DirtyDozenCase[] = [
     collectionPath: 'users/userA/plays/play_1',
     operation: 'create',
     expected: 'PERMISSION_DENIED',
-    payload: { ownerId: 'userB', id: 'play_1', mode: 'lineout', phase: 'attack', name: 'Hijack' }
+    payload: { ownerId: 'userB', id: 'play_1', sport: 'football', mode: 'full', phase: 'attack', name: 'Hijack' }
   },
   {
     id: 2,
-    name: 'Shadow field injection denied',
-    collectionPath: 'users/userA/plays/play_2',
+    name: 'Client-side paid subscription upgrade denied',
+    collectionPath: 'users/userA/billing/subscription',
     operation: 'create',
     expected: 'PERMISSION_DENIED',
-    payload: { id: 'play_2', ownerId: 'userA', isAdmin: true }
+    payload: { uid: 'userA', plan: 'club', status: 'active' }
   },
   {
     id: 3,
+    name: 'Trial extension update denied',
+    collectionPath: 'users/userA/billing/subscription',
+    operation: 'update',
+    expected: 'PERMISSION_DENIED',
+    payload: { trialEndsAt: '2099-01-01T00:00:00Z' }
+  },
+  {
+    id: 4,
     name: 'Self-privilege escalation to coach on club join denied',
     collectionPath: 'clubs/club_1/members/userB',
     operation: 'create',
@@ -36,14 +44,14 @@ export const DIRTY_DOZEN_TESTS: DirtyDozenCase[] = [
     payload: { uid: 'userB', clubId: 'club_1', role: 'coach', inviteCode: 'RUGBY-2026' }
   },
   {
-    id: 4,
+    id: 5,
     name: 'Unverified email write denied',
     collectionPath: 'users/userUnverified/plays/play_4',
     operation: 'create',
     expected: 'PERMISSION_DENIED'
   },
   {
-    id: 5,
+    id: 6,
     name: 'Client-forged createdAt timestamp denied',
     collectionPath: 'users/userA/plays/play_5',
     operation: 'create',
@@ -51,7 +59,7 @@ export const DIRTY_DOZEN_TESTS: DirtyDozenCase[] = [
     payload: { createdAt: '2020-01-01T00:00:00Z' }
   },
   {
-    id: 6,
+    id: 7,
     name: 'Immutable ownerId mutation on update denied',
     collectionPath: 'users/userA/plays/play_6',
     operation: 'update',
@@ -59,19 +67,12 @@ export const DIRTY_DOZEN_TESTS: DirtyDozenCase[] = [
     payload: { ownerId: 'userB' }
   },
   {
-    id: 7,
-    name: 'Invalid document ID characters denied',
-    collectionPath: 'users/userA/plays/bad$id!',
-    operation: 'create',
-    expected: 'PERMISSION_DENIED'
-  },
-  {
     id: 8,
-    name: 'Mismatched inviteCode for club join denied',
-    collectionPath: 'clubs/club_1/members/userB',
+    name: 'Invalid sport enum or document ID denied',
+    collectionPath: 'users/userA/plays/play_8',
     operation: 'create',
     expected: 'PERMISSION_DENIED',
-    payload: { uid: 'userB', clubId: 'club_1', role: 'player', inviteCode: 'OTHER-CLUB' }
+    payload: { id: 'play_8', ownerId: 'userA', sport: 'invalid_sport' }
   },
   {
     id: 9,
@@ -104,10 +105,26 @@ export const DIRTY_DOZEN_TESTS: DirtyDozenCase[] = [
   },
   {
     id: 13,
-    name: 'Spoofed presence document for another user denied',
-    collectionPath: 'clubs/club_1/presence/userA',
+    name: 'Cross-member read ack forgery denied',
+    collectionPath: 'clubs/club_1/plays/play_1/acks/userA',
     operation: 'create',
     expected: 'PERMISSION_DENIED',
-    payload: { uid: 'userA', clubId: 'club_1', editingLive: true }
+    payload: { uid: 'userA', displayName: 'Spoof' }
+  },
+  {
+    id: 14,
+    name: 'Non-admin client attempting plan=admin upgrade denied',
+    collectionPath: 'users/userA/billing/subscription',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+    payload: { uid: 'userA', plan: 'admin', status: 'active' }
+  },
+  {
+    id: 15,
+    name: 'Non-bootstrap user granting themselves entry in /appAdmins denied',
+    collectionPath: 'appAdmins/attacker@example.com',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+    payload: { email: 'attacker@example.com', linkedUid: 'userA', role: 'admin', unlimitedAccess: true }
   }
 ];

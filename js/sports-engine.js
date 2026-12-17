@@ -1,0 +1,1483 @@
+// Multi-Sport Tactical Board Engine (6 Sports)
+// Logical canvas size: 1000 x 620
+
+export const BOARD_W = 1000;
+export const BOARD_H = 620;
+
+export const SPORTS_ORDER = ['rugby', 'football', 'basketball', 'volleyball', 'hockey', 'handball'];
+
+export const SPORTS_CATALOG = {
+  rugby: {
+    id: 'rugby',
+    name: 'Rugby',
+    shortLabel: 'Rugby XV',
+    headline: 'Line-Out 3–7, XV completo y células',
+    accent: '#10B981',
+    ballName: 'Pelota ovalada',
+    tokenRadius: 17,
+    categories: ['Plantel Superior', 'Intermedia', 'Pre-Intermedia', 'M19 / Juveniles', 'M17', 'M15', 'Femenino'],
+    modes: [
+      { id: 'lineout', label: 'Line-Out' },
+      { id: 'team', label: 'Equipo completo · Células' }
+    ],
+    defaultMode: 'lineout',
+    formations: [
+      { id: 'lo_5', label: 'Line-Out (5 en hilera)', mode: 'lineout' },
+      { id: 'xv_1331', label: 'XV Estructura 1-3-3-1', mode: 'team' }
+    ]
+  },
+  football: {
+    id: 'football',
+    name: 'Fútbol',
+    shortLabel: 'Fútbol 11 / 7',
+    headline: 'Sistemas 4-3-3, 4-4-2, presión y pelota parada',
+    accent: '#22C55E',
+    ballName: 'Pelota',
+    tokenRadius: 17,
+    categories: ['Primera División', 'Reserva', 'Sub-20 / Cuarta', 'Juveniles', 'Fútbol 7', 'Futsal', 'Femenino'],
+    modes: [
+      { id: 'full', label: 'Cancha completa (11v11)' },
+      { id: 'half', label: 'Media cancha · Pelota parada' }
+    ],
+    defaultMode: 'full',
+    formations: [
+      { id: 'f11_433', label: '11v11 · 4-3-3', mode: 'full' },
+      { id: 'f11_442', label: '11v11 · 4-4-2', mode: 'full' },
+      { id: 'f11_352', label: '11v11 · 3-5-2', mode: 'full' },
+      { id: 'f7_231', label: 'Fútbol 7 · 2-3-1', mode: 'full' },
+      { id: 'f_corner', label: 'Tiro de esquina / Área', mode: 'half' },
+      { id: 'f_freekick', label: 'Tiro libre frontal', mode: 'half' }
+    ]
+  },
+  basketball: {
+    id: 'basketball',
+    name: 'Básquet',
+    shortLabel: 'Básquet 5v5',
+    headline: 'Pick & Roll, Horns, 5-Out y defensa zonal',
+    accent: '#F59E0B',
+    ballName: 'Balón naranja',
+    tokenRadius: 19,
+    categories: ['Primera', 'Liga / Federal', 'U19', 'U17', 'U15', 'U13 / Formativas', 'Femenino'],
+    modes: [
+      { id: 'half', label: 'Media cancha ofensiva' },
+      { id: 'full', label: 'Cancha completa (transición)' }
+    ],
+    defaultMode: 'half',
+    formations: [
+      { id: 'b_5out', label: '5-Out Motion', mode: 'half' },
+      { id: 'b_horns', label: 'Horns (Cuernos)', mode: 'half' },
+      { id: 'b_23zone', label: 'Defensa Zona 2-3', mode: 'half' },
+      { id: 'b_full_press', label: 'Salida de presión 5v5', mode: 'full' }
+    ]
+  },
+  volleyball: {
+    id: 'volleyball',
+    name: 'Vóley',
+    shortLabel: 'Vóley 6v6',
+    headline: 'Rotaciones Z1–Z6, recepción K1 y cobertura',
+    accent: '#38BDF8',
+    ballName: 'Balón de vóley',
+    tokenRadius: 20,
+    categories: ['División de Honor / Primera', 'Sub-21', 'Sub-18', 'Sub-16', 'Sub-14', 'Maxivóley'],
+    modes: [
+      { id: 'half', label: 'Campo propio (Z1–Z6)' },
+      { id: 'full', label: 'Cancha completa con red' }
+    ],
+    defaultMode: 'half',
+    formations: [
+      { id: 'v_base', label: 'Rotación Z1–Z6 Base', mode: 'half' },
+      { id: 'v_receive_w', label: 'Recepción K1 en W', mode: 'half' },
+      { id: 'v_3pass', label: 'Recepción de 3 pasadores', mode: 'half' },
+      { id: 'v_full_block', label: '6v6 Doble bloqueo en red', mode: 'full' }
+    ]
+  },
+  hockey: {
+    id: 'hockey',
+    name: 'Hockey',
+    shortLabel: 'Hockey Césped',
+    headline: 'Área D, salidas de 23m y Córner Corto',
+    accent: '#06B6D4',
+    ballName: 'Bocha',
+    tokenRadius: 17,
+    categories: ['Primera A / B', 'Intermedia', 'Quinta', 'Sexta', 'Séptima', 'Caballeros'],
+    modes: [
+      { id: 'full', label: 'Cancha completa (11v11)' },
+      { id: 'half', label: 'Área D · Córner Corto' }
+    ],
+    defaultMode: 'full',
+    formations: [
+      { id: 'h_433', label: '11v11 · 4-3-3', mode: 'full' },
+      { id: 'h_343', label: '11v11 · 3-4-3 Salida', mode: 'full' },
+      { id: 'h_pc_attack', label: 'Córner Corto · Ataque', mode: 'half' },
+      { id: 'h_pc_defense', label: 'Córner Corto · Defensa', mode: 'half' }
+    ]
+  },
+  handball: {
+    id: 'handball',
+    name: 'Handball',
+    shortLabel: 'Handball 7v7',
+    headline: 'Cruces en 9m, pivote en 6m y defensa 6:0 / 5:1',
+    accent: '#EC4899',
+    ballName: 'Pelota de handball',
+    tokenRadius: 19,
+    categories: ['Liga de Honor / Primera', 'Juniors', 'Juveniles', 'Cadetes', 'Menores', 'Femenino'],
+    modes: [
+      { id: 'half', label: 'Posicional 6m / 9m' },
+      { id: 'full', label: 'Cancha completa (7v7)' }
+    ],
+    defaultMode: 'half',
+    formations: [
+      { id: 'hb_33', label: 'Ataque 3-3 (1 pivote)', mode: 'half' },
+      { id: 'hb_24', label: 'Ataque 2-4 (doble pivote)', mode: 'half' },
+      { id: 'hb_def60', label: 'Defensa 6:0 compacta', mode: 'half' },
+      { id: 'hb_full_fast', label: 'Contraataque 7v7', mode: 'full' }
+    ]
+  }
+};
+
+export function getSportMeta(sportId) {
+  return SPORTS_CATALOG[sportId] || SPORTS_CATALOG.rugby;
+}
+
+export function getSportModes(sportId) {
+  return getSportMeta(sportId).modes;
+}
+
+export function getSportFormations(sportId, mode) {
+  const meta = getSportMeta(sportId);
+  if (!mode) return meta.formations;
+  const filtered = meta.formations.filter((f) => f.mode === mode);
+  return filtered.length > 0 ? filtered : meta.formations;
+}
+
+function makeUid() {
+  return 'id_' + Math.random().toString(36).slice(2, 9) + '_' + Date.now().toString(36);
+}
+
+// ---------- FORMATION BUILDERS FOR NON-RUGBY SPORTS ----------
+
+export function buildSportBlueFormation(sportId, mode, phase, formationId) {
+  const isDef = phase === 'defense';
+  const fId = formationId || '';
+
+  if (sportId === 'football') {
+    if (mode === 'half') {
+      if (fId === 'f_freekick') {
+        return [
+          { id: '1', num: '1', role: 'Arq', x: 500, y: 570 },
+          { id: '4', num: '4', role: 'Cierre', x: 350, y: 450 },
+          { id: '5', num: '5', role: 'Cierre', x: 650, y: 450 },
+          { id: '8', num: '8', role: 'Barrera/Rebote', x: 380, y: 310 },
+          { id: '10', num: '10', role: 'Pateador', x: 470, y: 335 },
+          { id: '11', num: '11', role: 'Finta', x: 525, y: 335 },
+          { id: '9', num: '9', role: 'Área', x: 465, y: 175 },
+          { id: '7', num: '7', role: '2do palo', x: 615, y: 185 },
+          { id: '6', num: '6', role: '1er palo', x: 385, y: 195 },
+          { id: '2', num: '2', role: 'Arrastre', x: 260, y: 230 },
+          { id: '3', num: '3', role: 'Arrastre', x: 740, y: 230 }
+        ];
+      }
+      // Corner / box play
+      return [
+        { id: '1', num: '1', role: 'Arq', x: 500, y: 575 },
+        { id: '2', num: '2', role: 'Cierre', x: 370, y: 430 },
+        { id: '6', num: '6', role: 'Cierre', x: 630, y: 430 },
+        { id: '5', num: '5', role: 'Rebote', x: 500, y: 300 },
+        { id: '8', num: '8', role: 'Borde área', x: 390, y: 270 },
+        { id: '10', num: '10', role: 'Córner corto', x: 765, y: 145 },
+        { id: '7', num: '7', role: 'Ejecutante', x: 890, y: 66 },
+        { id: '4', num: '4', role: '1er palo', x: 445, y: 165 },
+        { id: '9', num: '9', role: 'Centro área', x: 510, y: 145 },
+        { id: '3', num: '3', role: '2do palo', x: 580, y: 155 },
+        { id: '11', num: '11', role: 'Arrastre', x: 390, y: 150 }
+      ];
+    }
+
+    if (fId === 'f7_231') {
+      return isDef
+        ? [
+            { id: '1', num: '1', role: 'Arq', x: 110, y: 310 },
+            { id: '2', num: '2', role: 'Def Izq', x: 260, y: 215 },
+            { id: '3', num: '3', role: 'Def Der', x: 260, y: 405 },
+            { id: '6', num: '6', role: 'Volante', x: 410, y: 310 },
+            { id: '8', num: '8', role: 'Int Izq', x: 445, y: 175 },
+            { id: '10', num: '10', role: 'Int Der', x: 445, y: 445 },
+            { id: '9', num: '9', role: 'Delantero', x: 585, y: 310 }
+          ]
+        : [
+            { id: '1', num: '1', role: 'Arq', x: 105, y: 310 },
+            { id: '2', num: '2', role: 'Def Izq', x: 270, y: 195 },
+            { id: '3', num: '3', role: 'Def Der', x: 270, y: 425 },
+            { id: '6', num: '6', role: 'Central', x: 445, y: 310 },
+            { id: '7', num: '7', role: 'Ext Izq', x: 495, y: 135 },
+            { id: '11', num: '11', role: 'Ext Der', x: 495, y: 485 },
+            { id: '9', num: '9', role: 'Punta', x: 675, y: 310 }
+          ];
+    }
+
+    if (fId === 'f11_442') {
+      return [
+        { id: '1', num: '1', role: 'Arq', x: 96, y: 310 },
+        { id: '2', num: '2', role: 'Lat Der', x: 250, y: 500 },
+        { id: '4', num: '4', role: 'Central', x: 235, y: 375 },
+        { id: '6', num: '6', role: 'Central', x: 235, y: 245 },
+        { id: '3', num: '3', role: 'Lat Izq', x: 250, y: 120 },
+        { id: '7', num: '7', role: 'Vol Der', x: 440, y: 505 },
+        { id: '5', num: '5', role: 'Medio', x: 420, y: 365 },
+        { id: '8', num: '8', role: 'Medio', x: 420, y: 255 },
+        { id: '11', num: '11', role: 'Vol Izq', x: 440, y: 115 },
+        { id: '10', num: '10', role: 'Enganche', x: 635, y: 370 },
+        { id: '9', num: '9', role: 'Punta', x: 660, y: 240 }
+      ];
+    }
+
+    if (fId === 'f11_352') {
+      return [
+        { id: '1', num: '1', role: 'Arq', x: 96, y: 310 },
+        { id: '2', num: '2', role: 'Stopper Der', x: 240, y: 430 },
+        { id: '4', num: '4', role: 'Líbero', x: 225, y: 310 },
+        { id: '6', num: '6', role: 'Stopper Izq', x: 240, y: 190 },
+        { id: '7', num: '7', role: 'Carril Der', x: 435, y: 525 },
+        { id: '5', num: '5', role: 'Pivote', x: 390, y: 310 },
+        { id: '8', num: '8', role: 'Interior', x: 460, y: 400 },
+        { id: '10', num: '10', role: 'Interior', x: 460, y: 220 },
+        { id: '3', num: '3', role: 'Carril Izq', x: 435, y: 95 },
+        { id: '9', num: '9', role: 'Punta', x: 670, y: 245 },
+        { id: '11', num: '11', role: 'Punta', x: 670, y: 375 }
+      ];
+    }
+
+    // Default 4-3-3
+    const shiftX = isDef ? -48 : 0;
+    return [
+      { id: '1', num: '1', role: 'Arq', x: 96, y: 310 },
+      { id: '3', num: '3', role: 'Lat Izq', x: 265 + shiftX, y: 112 },
+      { id: '6', num: '6', role: 'Central', x: 240 + shiftX, y: 242 },
+      { id: '4', num: '4', role: 'Central', x: 240 + shiftX, y: 378 },
+      { id: '2', num: '2', role: 'Lat Der', x: 265 + shiftX, y: 508 },
+      { id: '5', num: '5', role: 'Pivote', x: 405 + shiftX, y: 310 },
+      { id: '8', num: '8', role: 'Int Izq', x: 465 + shiftX, y: 195 },
+      { id: '10', num: '10', role: 'Int Der', x: 465 + shiftX, y: 425 },
+      { id: '11', num: '11', role: 'Ext Izq', x: 645 + shiftX, y: 120 },
+      { id: '9', num: '9', role: '9', x: 695 + shiftX, y: 310 },
+      { id: '7', num: '7', role: 'Ext Der', x: 645 + shiftX, y: 500 }
+    ];
+  }
+
+  if (sportId === 'basketball') {
+    if (mode === 'full') {
+      return [
+        { id: '1', num: '1', role: 'Base', x: 235, y: 310 },
+        { id: '2', num: '2', role: 'Escolta', x: 355, y: 145 },
+        { id: '3', num: '3', role: 'Alero', x: 385, y: 475 },
+        { id: '4', num: '4', role: 'Ala-Pívot', x: 280, y: 225 },
+        { id: '5', num: '5', role: 'Pívot', x: 165, y: 310 }
+      ];
+    }
+    if (fId === 'b_horns') {
+      return [
+        { id: '1', num: '1', role: 'Base', x: 500, y: 475 },
+        { id: '2', num: '2', role: 'Esquina Izq', x: 145, y: 175 },
+        { id: '3', num: '3', role: 'Esquina Der', x: 855, y: 175 },
+        { id: '4', num: '4', role: 'Codo Izq', x: 385, y: 335 },
+        { id: '5', num: '5', role: 'Codo Der', x: 615, y: 335 }
+      ];
+    }
+    if (fId === 'b_23zone' || isDef) {
+      return [
+        { id: '1', num: '1', role: 'Cabecera Izq', x: 425, y: 325 },
+        { id: '2', num: '2', role: 'Cabecera Der', x: 575, y: 325 },
+        { id: '3', num: '3', role: 'Fondo Izq', x: 345, y: 175 },
+        { id: '4', num: '4', role: 'Fondo Der', x: 655, y: 175 },
+        { id: '5', num: '5', role: 'Aro', x: 500, y: 165 }
+      ];
+    }
+    // 5-Out default
+    return [
+      { id: '1', num: '1', role: 'Base', x: 500, y: 495 },
+      { id: '2', num: '2', role: 'Ala Izq', x: 235, y: 375 },
+      { id: '3', num: '3', role: 'Ala Der', x: 765, y: 375 },
+      { id: '4', num: '4', role: 'Esquina Izq', x: 135, y: 165 },
+      { id: '5', num: '5', role: 'Esquina Der', x: 865, y: 165 }
+    ];
+  }
+
+  if (sportId === 'volleyball') {
+    if (mode === 'full') {
+      return [
+        { id: '4', num: 'Z4', role: 'Punta Red', x: 390, y: 165 },
+        { id: '3', num: 'Z3', role: 'Central', x: 390, y: 310 },
+        { id: '2', num: 'Z2', role: 'Opuesto', x: 390, y: 455 },
+        { id: '5', num: 'Z5', role: 'Defensa Izq', x: 205, y: 165 },
+        { id: '6', num: 'Z6', role: 'Líbero', x: 205, y: 310 },
+        { id: '1', num: 'Z1', role: 'Armador/Saque', x: 205, y: 455 }
+      ];
+    }
+    if (fId === 'v_receive_w') {
+      return [
+        { id: '2', num: 'A', role: 'Armador', x: 645, y: 135 },
+        { id: '3', num: 'C1', role: 'Central', x: 375, y: 195 },
+        { id: '4', num: 'P1', role: 'Receptor Izq', x: 280, y: 365 },
+        { id: '6', num: 'L', role: 'Líbero', x: 500, y: 435 },
+        { id: '1', num: 'P2', role: 'Receptor Der', x: 720, y: 365 },
+        { id: '5', num: 'Op', role: 'Opuesto', x: 500, y: 265 }
+      ];
+    }
+    if (fId === 'v_3pass') {
+      return [
+        { id: '2', num: 'A', role: 'Armador', x: 660, y: 130 },
+        { id: '3', num: 'C', role: 'Central', x: 475, y: 165 },
+        { id: '4', num: 'P1', role: 'Punta', x: 270, y: 405 },
+        { id: '6', num: 'L', role: 'Líbero', x: 500, y: 435 },
+        { id: '1', num: 'P2', role: 'Punta', x: 730, y: 405 },
+        { id: '5', num: 'Op', role: 'Opuesto', x: 790, y: 235 }
+      ];
+    }
+    // Base Z1-Z6 own court (net at top y = 90)
+    return [
+      { id: '4', num: 'Z4', role: 'Delantero Izq', x: 275, y: 185 },
+      { id: '3', num: 'Z3', role: 'Centro', x: 500, y: 185 },
+      { id: '2', num: 'Z2', role: 'Delantero Der', x: 725, y: 185 },
+      { id: '5', num: 'Z5', role: 'Zaguero Izq', x: 275, y: 425 },
+      { id: '6', num: 'Z6', role: 'Zaguero Centro', x: 500, y: 425 },
+      { id: '1', num: 'Z1', role: 'Zaguero Der', x: 725, y: 425 }
+    ];
+  }
+
+  if (sportId === 'hockey') {
+    if (mode === 'half') {
+      if (fId === 'h_pc_defense' || isDef) {
+        return [
+          { id: '1', num: 'GK', role: 'Arquero', x: 500, y: 98 },
+          { id: '2', num: '1', role: 'Salidor 1', x: 435, y: 105 },
+          { id: '3', num: '2', role: 'Salidor 2', x: 565, y: 105 },
+          { id: '4', num: '3', role: 'Poste', x: 380, y: 105 },
+          { id: '5', num: '4', role: 'Poste', x: 620, y: 105 }
+        ];
+      }
+      // Penalty Corner Attack (shooting D at top, goal at y = 78)
+      return [
+        { id: '2', num: '2', role: 'Servidora', x: 255, y: 78 },
+        { id: '5', num: '5', role: 'Paradora 1', x: 470, y: 365 },
+        { id: '9', num: '9', role: 'Arrastradora 1', x: 515, y: 365 },
+        { id: '4', num: '4', role: 'Paradora 2', x: 645, y: 345 },
+        { id: '10', num: '10', role: 'Opción 2', x: 685, y: 345 },
+        { id: '7', num: '7', role: 'Desvío Izq', x: 355, y: 205 },
+        { id: '11', num: '11', role: 'Rebote', x: 445, y: 175 },
+        { id: '8', num: '8', role: 'Desvío Der', x: 615, y: 200 }
+      ];
+    }
+
+    if (fId === 'h_343') {
+      return [
+        { id: '1', num: '1', role: 'GK', x: 92, y: 310 },
+        { id: '2', num: '2', role: 'Def', x: 230, y: 155 },
+        { id: '4', num: '4', role: 'Líbero', x: 210, y: 310 },
+        { id: '3', num: '3', role: 'Def', x: 230, y: 465 },
+        { id: '5', num: '5', role: 'Volante Central', x: 385, y: 250 },
+        { id: '6', num: '6', role: 'Volante Central', x: 385, y: 370 },
+        { id: '7', num: '7', role: 'Carril Izq', x: 440, y: 110 },
+        { id: '8', num: '8', role: 'Carril Der', x: 440, y: 510 },
+        { id: '11', num: '11', role: 'Del Izq', x: 655, y: 155 },
+        { id: '9', num: '9', role: 'Centro', x: 695, y: 310 },
+        { id: '10', num: '10', role: 'Del Der', x: 655, y: 465 }
+      ];
+    }
+
+    // Default Hockey 4-3-3
+    return [
+      { id: '1', num: '1', role: 'GK', x: 92, y: 310 },
+      { id: '2', num: '2', role: 'Lat Izq', x: 255, y: 118 },
+      { id: '4', num: '4', role: 'Central', x: 235, y: 245 },
+      { id: '5', num: '5', role: 'Central', x: 235, y: 375 },
+      { id: '3', num: '3', role: 'Lat Der', x: 255, y: 502 },
+      { id: '6', num: '6', role: '5', x: 410, y: 310 },
+      { id: '8', num: '8', role: 'Vol Izq', x: 460, y: 195 },
+      { id: '10', num: '10', role: 'Vol Der', x: 460, y: 425 },
+      { id: '11', num: '11', role: 'Del Izq', x: 650, y: 125 },
+      { id: '9', num: '9', role: 'Del Centro', x: 695, y: 310 },
+      { id: '7', num: '7', role: 'Del Der', x: 650, y: 495 }
+    ];
+  }
+
+  if (sportId === 'handball') {
+    if (mode === 'full') {
+      return [
+        { id: '1', num: '1', role: 'Arq', x: 100, y: 310 },
+        { id: '2', num: '2', role: 'Ext Izq', x: 350, y: 95 },
+        { id: '3', num: '3', role: 'Lat Izq', x: 430, y: 205 },
+        { id: '4', num: '4', role: 'Central', x: 465, y: 310 },
+        { id: '5', num: '5', role: 'Lat Der', x: 430, y: 415 },
+        { id: '6', num: '6', role: 'Ext Der', x: 350, y: 525 },
+        { id: '7', num: '7', role: 'Pivote', x: 615, y: 310 }
+      ];
+    }
+    if (fId === 'hb_def60' || isDef) {
+      return [
+        { id: '1', num: '1', role: 'Arq', x: 500, y: 74 },
+        { id: '2', num: '2', role: 'Ext Izq', x: 255, y: 135 },
+        { id: '3', num: '3', role: 'Lat Izq', x: 350, y: 215 },
+        { id: '4', num: '4', role: 'Central', x: 450, y: 245 },
+        { id: '5', num: '5', role: 'Central', x: 550, y: 245 },
+        { id: '6', num: '6', role: 'Lat Der', x: 650, y: 215 },
+        { id: '7', num: '7', role: 'Ext Der', x: 745, y: 135 }
+      ];
+    }
+    if (fId === 'hb_24') {
+      return [
+        { id: '2', num: 'EI', role: 'Ext Izq', x: 175, y: 155 },
+        { id: '7', num: 'P1', role: 'Pivote Izq', x: 365, y: 268 },
+        { id: '8', num: 'P2', role: 'Pivote Der', x: 635, y: 268 },
+        { id: '6', num: 'ED', role: 'Ext Der', x: 825, y: 155 },
+        { id: '3', num: 'LI', role: 'Lat Izq', x: 345, y: 445 },
+        { id: '5', num: 'LD', role: 'Lat Der', x: 655, y: 445 }
+      ];
+    }
+    // Attack 3-3 default (goal at top, 6m line ~245, 9m dashed ~355)
+    return [
+      { id: '2', num: 'EI', role: 'Ext Izq', x: 175, y: 150 },
+      { id: '7', num: 'PI', role: 'Pivote', x: 500, y: 265 },
+      { id: '6', num: 'ED', role: 'Ext Der', x: 825, y: 150 },
+      { id: '3', num: 'LI', role: 'Lat Izq', x: 290, y: 415 },
+      { id: '4', num: 'CE', role: 'Central', x: 500, y: 455 },
+      { id: '5', num: 'LD', role: 'Lat Der', x: 710, y: 415 }
+    ];
+  }
+
+  return [];
+}
+
+export function buildSportRedFormation(sportId, mode, phase) {
+  const isDef = phase === 'defense';
+
+  if (sportId === 'football') {
+    if (mode === 'half') {
+      return [
+        { id: 'r1', num: '1', role: 'Arq', x: 500, y: 74 },
+        { id: 'r2', num: '2', role: 'Marca', x: 395, y: 145 },
+        { id: 'r4', num: '4', role: 'Marca', x: 475, y: 135 },
+        { id: 'r5', num: '5', role: 'Marca', x: 550, y: 145 },
+        { id: 'r3', num: '3', role: 'Marca', x: 630, y: 155 },
+        { id: 'r6', num: '6', role: 'Barrera/Rebote', x: 470, y: 255 },
+        { id: 'r8', num: '8', role: 'Barrera', x: 515, y: 255 }
+      ];
+    }
+    return [
+      { id: 'r1', num: '1', role: 'Arq', x: 904, y: 310 },
+      { id: 'r2', num: '2', role: 'Lat', x: 755, y: 120 },
+      { id: 'r4', num: '4', role: 'Cent', x: 770, y: 245 },
+      { id: 'r5', num: '5', role: 'Cent', x: 770, y: 375 },
+      { id: 'r3', num: '3', role: 'Lat', x: 755, y: 500 },
+      { id: 'r6', num: '6', role: 'Medio', x: 615, y: 250 },
+      { id: 'r8', num: '8', role: 'Medio', x: 615, y: 370 },
+      { id: 'r10', num: '10', role: 'Enganche', x: 535, y: 310 },
+      { id: 'r9', num: '9', role: 'Punta', x: 430, y: 310 }
+    ];
+  }
+
+  if (sportId === 'basketball') {
+    if (mode === 'full') {
+      return [
+        { id: 'r1', num: '1', role: 'Def', x: 300, y: 310 },
+        { id: 'r2', num: '2', role: 'Def', x: 410, y: 170 },
+        { id: 'r3', num: '3', role: 'Def', x: 425, y: 450 },
+        { id: 'r4', num: '4', role: 'Def', x: 560, y: 260 },
+        { id: 'r5', num: '5', role: 'Def', x: 790, y: 310 }
+      ];
+    }
+    if (isDef) {
+      return [
+        { id: 'r1', num: '1', role: 'Base', x: 500, y: 485 },
+        { id: 'r2', num: '2', role: 'Ala', x: 245, y: 365 },
+        { id: 'r3', num: '3', role: 'Ala', x: 755, y: 365 },
+        { id: 'r4', num: '4', role: 'Poste', x: 360, y: 215 },
+        { id: 'r5', num: '5', role: 'Poste', x: 640, y: 215 }
+      ];
+    }
+    return [
+      { id: 'r1', num: '1', role: 'Marca 1', x: 500, y: 415 },
+      { id: 'r2', num: '2', role: 'Marca 2', x: 315, y: 325 },
+      { id: 'r3', num: '3', role: 'Marca 3', x: 685, y: 325 },
+      { id: 'r4', num: '4', role: 'Ayuda', x: 280, y: 185 },
+      { id: 'r5', num: '5', role: 'Aro', x: 720, y: 185 }
+    ];
+  }
+
+  if (sportId === 'volleyball') {
+    if (mode === 'full') {
+      return [
+        { id: 'r4', num: 'Z4', role: 'Red', x: 610, y: 165 },
+        { id: 'r3', num: 'Z3', role: 'Bloqueo', x: 610, y: 310 },
+        { id: 'r2', num: 'Z2', role: 'Red', x: 610, y: 455 },
+        { id: 'r5', num: 'Z5', role: 'Def', x: 795, y: 165 },
+        { id: 'r6', num: 'Z6', role: 'Def', x: 795, y: 310 },
+        { id: 'r1', num: 'Z1', role: 'Saque', x: 795, y: 455 }
+      ];
+    }
+    return [
+      { id: 'r1', num: 'B1', role: 'Bloqueo', x: 295, y: 62 },
+      { id: 'r2', num: 'B2', role: 'Bloqueo', x: 500, y: 62 },
+      { id: 'r3', num: 'B3', role: 'Bloqueo', x: 705, y: 62 }
+    ];
+  }
+
+  if (sportId === 'hockey') {
+    if (mode === 'half') {
+      return [
+        { id: 'r1', num: 'GK', role: 'GK', x: 500, y: 92 },
+        { id: 'r2', num: '1', role: 'Salidor 1', x: 465, y: 108 },
+        { id: 'r3', num: '2', role: 'Salidor 2', x: 535, y: 108 },
+        { id: 'r4', num: '3', role: 'Poste', x: 410, y: 108 },
+        { id: 'r5', num: '4', role: 'Poste', x: 590, y: 108 }
+      ];
+    }
+    return [
+      { id: 'r1', num: '1', role: 'GK', x: 908, y: 310 },
+      { id: 'r2', num: '2', role: 'Def', x: 765, y: 145 },
+      { id: 'r4', num: '4', role: 'Def', x: 780, y: 310 },
+      { id: 'r3', num: '3', role: 'Def', x: 765, y: 475 },
+      { id: 'r6', num: '6', role: 'Medio', x: 615, y: 230 },
+      { id: 'r8', num: '8', role: 'Medio', x: 615, y: 390 },
+      { id: 'r9', num: '9', role: 'Del', x: 455, y: 310 }
+    ];
+  }
+
+  if (sportId === 'handball') {
+    if (mode === 'full') {
+      return [
+        { id: 'r1', num: '1', role: 'Arq', x: 900, y: 310 },
+        { id: 'r2', num: '2', role: 'Def', x: 745, y: 155 },
+        { id: 'r3', num: '3', role: 'Def', x: 725, y: 255 },
+        { id: 'r4', num: '4', role: 'Def', x: 725, y: 365 },
+        { id: 'r5', num: '5', role: 'Def', x: 745, y: 465 }
+      ];
+    }
+    if (isDef) {
+      return [
+        { id: 'r1', num: 'EI', role: 'Rival', x: 175, y: 155 },
+        { id: 'r2', num: 'LI', role: 'Rival', x: 295, y: 425 },
+        { id: 'r3', num: 'CE', role: 'Rival', x: 500, y: 465 },
+        { id: 'r4', num: 'LD', role: 'Rival', x: 705, y: 425 },
+        { id: 'r5', num: 'ED', role: 'Rival', x: 825, y: 155 },
+        { id: 'r6', num: 'PI', role: 'Pivote', x: 500, y: 270 }
+      ];
+    }
+    return [
+      { id: 'r1', num: '1', role: 'Arq', x: 500, y: 74 },
+      { id: 'r2', num: '2', role: 'Ext', x: 265, y: 145 },
+      { id: 'r3', num: '3', role: 'Lat', x: 355, y: 225 },
+      { id: 'r4', num: '4', role: 'Cent', x: 455, y: 255 },
+      { id: 'r5', num: '5', role: 'Cent', x: 545, y: 255 },
+      { id: 'r6', num: '6', role: 'Lat', x: 645, y: 225 },
+      { id: 'r7', num: '7', role: 'Ext', x: 735, y: 145 }
+    ];
+  }
+
+  return [];
+}
+
+function setPos(arr, id, x, y) {
+  const item = arr.find((p) => p.id === id);
+  if (item) {
+    item.x = x;
+    item.y = y;
+  }
+}
+
+export function buildSportStarterPlays(sportId) {
+  if (sportId === 'football') {
+    const f1s1 = buildSportBlueFormation('football', 'full', 'attack', 'f11_433');
+    const f1s2 = JSON.parse(JSON.stringify(f1s1));
+    setPos(f1s2, '8', 530, 170);
+    setPos(f1s2, '11', 735, 110);
+    setPos(f1s2, '3', 440, 105);
+    const f1s3 = JSON.parse(JSON.stringify(f1s2));
+    setPos(f1s3, '11', 820, 165);
+    setPos(f1s3, '9', 810, 295);
+    setPos(f1s3, '7', 790, 420);
+
+    const c1s1 = buildSportBlueFormation('football', 'half', 'attack', 'f_corner');
+    const c1s2 = JSON.parse(JSON.stringify(c1s1));
+    setPos(c1s2, '4', 455, 125);
+    setPos(c1s2, '9', 515, 118);
+    setPos(c1s2, '10', 715, 125);
+
+    return [
+      {
+        id: 'starter_fb_433_' + makeUid().slice(0, 6),
+        sport: 'football',
+        formationId: 'f11_433',
+        mode: 'full',
+        phase: 'attack',
+        name: 'F11 · Salida 4-3-3 y ruptura por banda',
+        notes: 'Atraer por dentro con #5 y #8 para liberar banda izquierda al #11 y llegada de #9 al área.',
+        lineCount: 11,
+        showRival: true,
+        onlyCelulas: false,
+        celulas: [],
+        redPlayers: buildSportRedFormation('football', 'full', 'attack'),
+        steps: [
+          {
+            id: makeUid(),
+            text: 'Inicio: posesión de #5 ante presión media rival',
+            bluePlayers: f1s1,
+            redPlayers: buildSportRedFormation('football', 'full', 'attack'),
+            ball: { mode: 'player', playerId: '5', x: 405, y: 310 }
+          },
+          {
+            id: makeUid(),
+            text: 'Descarga rápida al interior #8 y desmarque de #11 en banda',
+            bluePlayers: f1s2,
+            redPlayers: buildSportRedFormation('football', 'full', 'attack'),
+            ball: { mode: 'player', playerId: '8', x: 530, y: 170 }
+          },
+          {
+            id: makeUid(),
+            text: 'Pase al espacio para #11 y centro al área para #9 y #7',
+            bluePlayers: f1s3,
+            redPlayers: buildSportRedFormation('football', 'full', 'attack'),
+            ball: { mode: 'player', playerId: '11', x: 820, y: 165 }
+          }
+        ],
+        updatedAt: new Date().toISOString()
+      },
+      {
+        id: 'starter_fb_corner_' + makeUid().slice(0, 6),
+        sport: 'football',
+        formationId: 'f_corner',
+        mode: 'half',
+        phase: 'attack',
+        name: 'BP · Córner al 1er palo y peinada',
+        notes: '#4 ataca primer palo para peinar al corazón del área donde llega #9 libre.',
+        lineCount: 11,
+        showRival: true,
+        onlyCelulas: false,
+        celulas: [],
+        redPlayers: buildSportRedFormation('football', 'half', 'attack'),
+        steps: [
+          {
+            id: makeUid(),
+            text: 'Posición inicial de córner con #7 perfilado',
+            bluePlayers: c1s1,
+            redPlayers: buildSportRedFormation('football', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '7', x: 890, y: 66 }
+          },
+          {
+            id: makeUid(),
+            text: 'Envío tenso al primer palo (#4) y ataque de #9 al segundo',
+            bluePlayers: c1s2,
+            redPlayers: buildSportRedFormation('football', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '9', x: 515, y: 118 }
+          }
+        ],
+        updatedAt: new Date().toISOString()
+      }
+    ];
+  }
+
+  if (sportId === 'basketball') {
+    const b1s1 = buildSportBlueFormation('basketball', 'half', 'attack', 'b_horns');
+    const b1s2 = JSON.parse(JSON.stringify(b1s1));
+    setPos(b1s2, '4', 455, 425);
+    setPos(b1s2, '1', 340, 395);
+    const b1s3 = JSON.parse(JSON.stringify(b1s2));
+    setPos(b1s3, '4', 475, 225);
+    setPos(b1s3, '1', 365, 295);
+    setPos(b1s3, '2', 145, 165);
+
+    const b2s1 = buildSportBlueFormation('basketball', 'half', 'defense', 'b_23zone');
+    const b2s2 = JSON.parse(JSON.stringify(b2s1));
+    setPos(b2s2, '1', 330, 325);
+    setPos(b2s2, '2', 515, 315);
+    setPos(b2s2, '3', 255, 190);
+    setPos(b2s2, '5', 450, 170);
+
+    return [
+      {
+        id: 'starter_bk_horns_' + makeUid().slice(0, 6),
+        sport: 'basketball',
+        formationId: 'b_horns',
+        mode: 'half',
+        phase: 'attack',
+        name: 'Horns · Pick & Roll lateral y esquina',
+        notes: '#4 sube a bloquear en cabecera. Si ayudan desde esquina izquierda, descarga rápida a #2.',
+        lineCount: 5,
+        showRival: true,
+        onlyCelulas: false,
+        celulas: [],
+        redPlayers: buildSportRedFormation('basketball', 'half', 'attack'),
+        steps: [
+          {
+            id: makeUid(),
+            text: 'Formación Horns: internos en los codos (#4 y #5)',
+            bluePlayers: b1s1,
+            redPlayers: buildSportRedFormation('basketball', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '1', x: 500, y: 475 }
+          },
+          {
+            id: makeUid(),
+            text: '#4 coloca cortina directa y #1 rompe hacia el ala izquierda',
+            bluePlayers: b1s2,
+            redPlayers: buildSportRedFormation('basketball', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '1', x: 340, y: 395 }
+          },
+          {
+            id: makeUid(),
+            text: 'Roll profundo de #4 al aro con opción de triple para #2',
+            bluePlayers: b1s3,
+            redPlayers: buildSportRedFormation('basketball', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '4', x: 475, y: 225 }
+          }
+        ],
+        updatedAt: new Date().toISOString()
+      },
+      {
+        id: 'starter_bk_zone_' + makeUid().slice(0, 6),
+        sport: 'basketball',
+        formationId: 'b_23zone',
+        mode: 'half',
+        phase: 'defense',
+        name: 'Zona 2-3 · Ajuste al lado fuerte',
+        notes: 'Ante balón en ala izquierda, #1 presiona balón, #3 sale al perímetro y #5 cierra pintura.',
+        lineCount: 5,
+        showRival: true,
+        onlyCelulas: false,
+        celulas: [],
+        redPlayers: buildSportRedFormation('basketball', 'half', 'defense'),
+        steps: [
+          {
+            id: makeUid(),
+            text: 'Zona 2-3 inicial equilibrada en pintura',
+            bluePlayers: b2s1,
+            redPlayers: buildSportRedFormation('basketball', 'half', 'defense'),
+            ball: { mode: 'free', playerId: null, x: 500, y: 485 }
+          },
+          {
+            id: makeUid(),
+            text: 'Desplazamiento al ala fuerte protegiendo línea de pase interior',
+            bluePlayers: b2s2,
+            redPlayers: buildSportRedFormation('basketball', 'half', 'defense'),
+            ball: { mode: 'free', playerId: null, x: 245, y: 365 }
+          }
+        ],
+        updatedAt: new Date().toISOString()
+      }
+    ];
+  }
+
+  if (sportId === 'volleyball') {
+    const v1s1 = buildSportBlueFormation('volleyball', 'half', 'attack', 'v_receive_w');
+    const v1s2 = JSON.parse(JSON.stringify(v1s1));
+    setPos(v1s2, '3', 485, 115);
+    setPos(v1s2, '4', 240, 225);
+    setPos(v1s2, '5', 745, 215);
+    const v1s3 = JSON.parse(JSON.stringify(v1s2));
+    setPos(v1s3, '4', 265, 108);
+
+    return [
+      {
+        id: 'starter_vb_k1_' + makeUid().slice(0, 6),
+        sport: 'volleyball',
+        formationId: 'v_receive_w',
+        mode: 'half',
+        phase: 'attack',
+        name: 'K1 · Recepción W y ataque por punta (Z4)',
+        notes: 'Recepción hacia zona 2-3 para armado rápido. Central fija primer tiempo y Punta ataca Z4.',
+        lineCount: 6,
+        showRival: true,
+        onlyCelulas: false,
+        celulas: [],
+        redPlayers: buildSportRedFormation('volleyball', 'half', 'attack'),
+        steps: [
+          {
+            id: makeUid(),
+            text: 'Recepción en W con Líbero y puntas cubriendo fondo',
+            bluePlayers: v1s1,
+            redPlayers: buildSportRedFormation('volleyball', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '6', x: 500, y: 435 }
+          },
+          {
+            id: makeUid(),
+            text: 'Pase positivo al Armador (A) y carrera simultánea de atacantes',
+            bluePlayers: v1s2,
+            redPlayers: buildSportRedFormation('volleyball', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '2', x: 645, y: 135 }
+          },
+          {
+            id: makeUid(),
+            text: 'Pelota alta a Punta (P1) atacando diagonal sobre bloqueo simple',
+            bluePlayers: v1s3,
+            redPlayers: buildSportRedFormation('volleyball', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '4', x: 265, y: 108 }
+          }
+        ],
+        updatedAt: new Date().toISOString()
+      }
+    ];
+  }
+
+  if (sportId === 'hockey') {
+    const h1s1 = buildSportBlueFormation('hockey', 'half', 'attack', 'h_pc_attack');
+    const h1s2 = JSON.parse(JSON.stringify(h1s1));
+    setPos(h1s2, '9', 500, 295);
+    setPos(h1s2, '7', 385, 155);
+    setPos(h1s2, '8', 595, 155);
+    const h1s3 = JSON.parse(JSON.stringify(h1s2));
+    setPos(h1s3, '7', 425, 118);
+
+    return [
+      {
+        id: 'starter_hk_pc_' + makeUid().slice(0, 6),
+        sport: 'hockey',
+        formationId: 'h_pc_attack',
+        mode: 'half',
+        phase: 'attack',
+        name: 'CC-01 · Córner Corto con desvío al palo',
+        notes: 'Servidora #2 juega a base #5. Arrastradora #9 amaga flick y busca desvío de #7 en primer palo.',
+        lineCount: 8,
+        showRival: true,
+        onlyCelulas: false,
+        celulas: [],
+        redPlayers: buildSportRedFormation('hockey', 'half', 'attack'),
+        steps: [
+          {
+            id: makeUid(),
+            text: 'Servidora #2 en marca de fondo; doble batería en borde de D',
+            bluePlayers: h1s1,
+            redPlayers: buildSportRedFormation('hockey', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '2', x: 255, y: 78 }
+          },
+          {
+            id: makeUid(),
+            text: 'Parada limpia de #5 y amague de flick de #9',
+            bluePlayers: h1s2,
+            redPlayers: buildSportRedFormation('hockey', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '9', x: 500, y: 295 }
+          },
+          {
+            id: makeUid(),
+            text: 'Pase tenso cruzado para desvío de #7 dentro del área',
+            bluePlayers: h1s3,
+            redPlayers: buildSportRedFormation('hockey', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '7', x: 425, y: 118 }
+          }
+        ],
+        updatedAt: new Date().toISOString()
+      }
+    ];
+  }
+
+  if (sportId === 'handball') {
+    const hb1s1 = buildSportBlueFormation('handball', 'half', 'attack', 'hb_33');
+    const hb1s2 = JSON.parse(JSON.stringify(hb1s1));
+    setPos(hb1s2, '4', 360, 385);
+    setPos(hb1s2, '3', 485, 365);
+    setPos(hb1s2, '7', 435, 255);
+    const hb1s3 = JSON.parse(JSON.stringify(hb1s2));
+    setPos(hb1s3, '3', 475, 295);
+    setPos(hb1s3, '5', 655, 325);
+
+    return [
+      {
+        id: 'starter_hb_cruce_' + makeUid().slice(0, 6),
+        sport: 'handball',
+        formationId: 'hb_33',
+        mode: 'half',
+        phase: 'attack',
+        name: 'HB-01 · Cruce Central-Lateral y bloqueo de pivote',
+        notes: 'Central cruza por delante de Lateral Izquierdo mientras Pivote bloquea al defensor 3 para tiro en 9m.',
+        lineCount: 6,
+        showRival: true,
+        onlyCelulas: false,
+        celulas: [],
+        redPlayers: buildSportRedFormation('handball', 'half', 'attack'),
+        steps: [
+          {
+            id: makeUid(),
+            text: 'Ataque 3-3 abierto con pelota en el Central (CE)',
+            bluePlayers: hb1s1,
+            redPlayers: buildSportRedFormation('handball', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '4', x: 500, y: 455 }
+          },
+          {
+            id: makeUid(),
+            text: 'Cruce CE–LI en 9m mientras Pivote (PI) fija bloque',
+            bluePlayers: hb1s2,
+            redPlayers: buildSportRedFormation('handball', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '3', x: 485, y: 365 }
+          },
+          {
+            id: makeUid(),
+            text: 'Penetración al intervalo o descarga sobre LD entrando en carrera',
+            bluePlayers: hb1s3,
+            redPlayers: buildSportRedFormation('handball', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '5', x: 655, y: 325 }
+          }
+        ],
+        updatedAt: new Date().toISOString()
+      }
+    ];
+  }
+
+  return [];
+}
+
+// ---------- COURT & PITCH BACKGROUND RENDERERS ----------
+
+function drawPhaseArrow(c, ax, bottomY, phase, darkText) {
+  const isDef = phase === 'defense';
+  const tint = isDef
+    ? darkText ? 'rgba(225, 29, 72, 0.78)' : 'rgba(253, 164, 175, 0.8)'
+    : darkText ? 'rgba(15, 23, 42, 0.65)' : 'rgba(255, 255, 255, 0.65)';
+  c.save();
+  c.fillStyle = tint;
+  c.strokeStyle = tint;
+  c.lineWidth = 2;
+  c.beginPath();
+  if (isDef) {
+    c.moveTo(ax, bottomY - 58);
+    c.lineTo(ax, bottomY - 6);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(ax, bottomY);
+    c.lineTo(ax - 6, bottomY - 12);
+    c.lineTo(ax + 6, bottomY - 12);
+  } else {
+    c.moveTo(ax, bottomY);
+    c.lineTo(ax, bottomY - 54);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(ax, bottomY - 60);
+    c.lineTo(ax - 6, bottomY - 48);
+    c.lineTo(ax + 6, bottomY - 48);
+  }
+  c.closePath();
+  c.fill();
+  c.font = '700 11px "Plus Jakarta Sans", sans-serif';
+  c.textAlign = 'center';
+  c.fillText(isDef ? 'DEFENSA' : 'ATAQUE', ax, bottomY + 14);
+  c.restore();
+}
+
+export function drawNonRugbyPitchBackground(c, sportId, mode, phase) {
+  const W = BOARD_W;
+  const H = BOARD_H;
+
+  if (sportId === 'football') {
+    c.fillStyle = '#1E6B3A';
+    c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 12; i++) {
+      if (i % 2 === 1) {
+        c.fillStyle = 'rgba(255, 255, 255, 0.035)';
+        c.fillRect(60 + i * 73.3, 36, 73.3, H - 72);
+      }
+    }
+    c.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+    c.lineWidth = 2.6;
+
+    if (mode === 'half') {
+      const left = 110;
+      const right = W - 110;
+      const top = 66;
+      const bot = H - 30;
+      c.strokeRect(left, top, right - left, bot - top);
+      // Penalty box
+      c.strokeRect(W / 2 - 220, top, 440, 185);
+      // 6-yard box
+      c.strokeRect(W / 2 - 105, top, 210, 68);
+      // Goal
+      c.fillStyle = 'rgba(255,255,255,0.16)';
+      c.fillRect(W / 2 - 58, top - 16, 116, 16);
+      c.strokeRect(W / 2 - 58, top - 16, 116, 16);
+      // Penalty spot & arc
+      c.beginPath();
+      c.arc(W / 2, top + 128, 4, 0, Math.PI * 2);
+      c.fillStyle = '#FFFFFF';
+      c.fill();
+      c.beginPath();
+      c.arc(W / 2, top + 128, 86, 0.72, Math.PI - 0.72);
+      c.stroke();
+      // Halfway bottom arc
+      c.beginPath();
+      c.arc(W / 2, bot, 92, Math.PI, Math.PI * 2);
+      c.stroke();
+      // Corner arcs
+      c.beginPath();
+      c.arc(left, top, 20, 0, Math.PI / 2);
+      c.stroke();
+      c.beginPath();
+      c.arc(right, top, 20, Math.PI / 2, Math.PI);
+      c.stroke();
+      drawPhaseArrow(c, right - 34, 165, phase, false);
+    } else {
+      const left = 60;
+      const right = W - 60;
+      const top = 36;
+      const bot = H - 36;
+      c.strokeRect(left, top, right - left, bot - top);
+      // Midline & center circle
+      c.beginPath();
+      c.moveTo(W / 2, top);
+      c.lineTo(W / 2, bot);
+      c.stroke();
+      c.beginPath();
+      c.arc(W / 2, H / 2, 74, 0, Math.PI * 2);
+      c.stroke();
+      c.beginPath();
+      c.arc(W / 2, H / 2, 4, 0, Math.PI * 2);
+      c.fillStyle = '#FFFFFF';
+      c.fill();
+      // Left & Right penalty boxes
+      c.strokeRect(left, H / 2 - 155, 138, 310);
+      c.strokeRect(left, H / 2 - 70, 52, 140);
+      c.strokeRect(right - 138, H / 2 - 155, 138, 310);
+      c.strokeRect(right - 52, H / 2 - 70, 52, 140);
+      // Goals
+      c.fillStyle = 'rgba(255,255,255,0.16)';
+      c.fillRect(left - 14, H / 2 - 42, 14, 84);
+      c.strokeRect(left - 14, H / 2 - 42, 14, 84);
+      c.fillRect(right, H / 2 - 42, 14, 84);
+      c.strokeRect(right, H / 2 - 42, 14, 84);
+      // Penalty arcs
+      c.beginPath();
+      c.arc(left + 96, H / 2, 68, -0.92, 0.92);
+      c.stroke();
+      c.beginPath();
+      c.arc(right - 96, H / 2, 68, Math.PI - 0.92, Math.PI + 0.92);
+      c.stroke();
+    }
+    return;
+  }
+
+  if (sportId === 'basketball') {
+    // Warm engineered hardwood court inside obsidian outer border
+    c.fillStyle = '#1E293B';
+    c.fillRect(0, 0, W, H);
+    const left = mode === 'half' ? 86 : 56;
+    const right = W - left;
+    const top = 36;
+    const bot = H - 36;
+    const cw = right - left;
+    const ch = bot - top;
+
+    c.fillStyle = '#C98A4B';
+    c.fillRect(left, top, cw, ch);
+    for (let p = 0; p < 14; p++) {
+      if (p % 2 === 0) {
+        c.fillStyle = 'rgba(120, 53, 15, 0.06)';
+        c.fillRect(left, top + p * (ch / 14), cw, ch / 14);
+      }
+    }
+
+    c.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    c.lineWidth = 2.6;
+    c.strokeRect(left, top, cw, ch);
+
+    if (mode === 'half') {
+      const hoopY = top + 58;
+      // Key / Paint
+      c.fillStyle = 'rgba(30, 58, 138, 0.34)';
+      c.fillRect(W / 2 - 96, top, 192, 230);
+      c.strokeRect(W / 2 - 96, top, 192, 230);
+      // Free throw circle
+      c.beginPath();
+      c.arc(W / 2, top + 230, 72, 0, Math.PI);
+      c.stroke();
+      c.save();
+      c.setLineDash([7, 7]);
+      c.beginPath();
+      c.arc(W / 2, top + 230, 72, Math.PI, Math.PI * 2);
+      c.stroke();
+      c.restore();
+      // Backboard & rim
+      c.strokeStyle = '#F8FAFC';
+      c.lineWidth = 3.5;
+      c.beginPath();
+      c.moveTo(W / 2 - 36, top + 34);
+      c.lineTo(W / 2 + 36, top + 34);
+      c.stroke();
+      c.strokeStyle = '#EA580C';
+      c.lineWidth = 3;
+      c.beginPath();
+      c.arc(W / 2, hoopY, 14, 0, Math.PI * 2);
+      c.stroke();
+      // 3-pt line
+      c.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+      c.lineWidth = 2.6;
+      const cornerXLeft = left + 56;
+      const cornerXRight = right - 56;
+      c.beginPath();
+      c.moveTo(cornerXLeft, top);
+      c.lineTo(cornerXLeft, top + 160);
+      c.moveTo(cornerXRight, top);
+      c.lineTo(cornerXRight, top + 160);
+      c.stroke();
+      c.beginPath();
+      c.arc(W / 2, hoopY, 345, 0.29, Math.PI - 0.29);
+      c.stroke();
+      // Half court arc bottom
+      c.beginPath();
+      c.arc(W / 2, bot, 72, Math.PI, Math.PI * 2);
+      c.stroke();
+      drawPhaseArrow(c, right - 34, bot - 40, phase, true);
+    } else {
+      // Full court horizontal
+      c.beginPath();
+      c.moveTo(W / 2, top);
+      c.lineTo(W / 2, bot);
+      c.stroke();
+      c.beginPath();
+      c.arc(W / 2, H / 2, 66, 0, Math.PI * 2);
+      c.stroke();
+      // Left & right keys
+      c.fillStyle = 'rgba(30, 58, 138, 0.34)';
+      c.fillRect(left, H / 2 - 74, 155, 148);
+      c.strokeRect(left, H / 2 - 74, 155, 148);
+      c.fillRect(right - 155, H / 2 - 74, 155, 148);
+      c.strokeRect(right - 155, H / 2 - 74, 155, 148);
+      c.beginPath();
+      c.arc(left + 155, H / 2, 54, -Math.PI / 2, Math.PI / 2);
+      c.stroke();
+      c.beginPath();
+      c.arc(right - 155, H / 2, 54, Math.PI / 2, (Math.PI * 3) / 2);
+      c.stroke();
+      // 3pt arcs
+      c.beginPath();
+      c.arc(left + 44, H / 2, 200, -1.2, 1.2);
+      c.stroke();
+      c.beginPath();
+      c.arc(right - 44, H / 2, 200, Math.PI - 1.2, Math.PI + 1.2);
+      c.stroke();
+    }
+    return;
+  }
+
+  if (sportId === 'volleyball') {
+    c.fillStyle = '#0F4C5C';
+    c.fillRect(0, 0, W, H);
+    c.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    c.lineWidth = 2.8;
+
+    if (mode === 'full') {
+      const left = 110;
+      const right = W - 110;
+      const top = 66;
+      const bot = H - 66;
+      c.fillStyle = '#D97736';
+      c.fillRect(left, top, right - left, bot - top);
+      c.strokeRect(left, top, right - left, bot - top);
+      // Net at center X
+      c.strokeStyle = '#FFFFFF';
+      c.lineWidth = 4;
+      c.beginPath();
+      c.moveTo(W / 2, top - 16);
+      c.lineTo(W / 2, bot + 16);
+      c.stroke();
+      // 3m attack lines
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(W / 2 - 130, top);
+      c.lineTo(W / 2 - 130, bot);
+      c.moveTo(W / 2 + 130, top);
+      c.lineTo(W / 2 + 130, bot);
+      c.stroke();
+      c.fillStyle = 'rgba(255,255,255,0.6)';
+      c.font = '700 12px "JetBrains Mono", monospace';
+      c.textAlign = 'center';
+      c.fillText('3m', W / 2 - 130, top - 16);
+      c.fillText('3m', W / 2 + 130, top - 16);
+      c.fillText('RED', W / 2, top - 24);
+    } else {
+      const left = 165;
+      const right = W - 165;
+      const top = 92;
+      const bot = H - 44;
+      c.fillStyle = '#D97736';
+      c.fillRect(left, top, right - left, bot - top);
+      c.strokeRect(left, top, right - left, bot - top);
+      // Net at top
+      c.strokeStyle = '#F8FAFC';
+      c.lineWidth = 5;
+      c.beginPath();
+      c.moveTo(left - 24, top);
+      c.lineTo(right + 24, top);
+      c.stroke();
+      // 3m attack line
+      const line3m = top + Math.round((bot - top) * 0.34);
+      c.lineWidth = 2.4;
+      c.beginPath();
+      c.moveTo(left, line3m);
+      c.lineTo(right, line3m);
+      c.stroke();
+      // Subtle Z1-Z6 zone grid
+      c.save();
+      c.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+      c.setLineDash([6, 8]);
+      c.lineWidth = 1.4;
+      const thirdW = (right - left) / 3;
+      c.beginPath();
+      c.moveTo(left + thirdW, top);
+      c.lineTo(left + thirdW, bot);
+      c.moveTo(left + thirdW * 2, top);
+      c.lineTo(left + thirdW * 2, bot);
+      c.stroke();
+      c.restore();
+
+      c.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      c.font = '700 12px "JetBrains Mono", monospace';
+      c.textAlign = 'center';
+      c.fillText('RED', W / 2, top - 16);
+      c.fillText('Z4', left + thirdW * 0.5, top + 28);
+      c.fillText('Z3', left + thirdW * 1.5, top + 28);
+      c.fillText('Z2', left + thirdW * 2.5, top + 28);
+      c.fillText('Z5', left + thirdW * 0.5, bot - 20);
+      c.fillText('Z6', left + thirdW * 1.5, bot - 20);
+      c.fillText('Z1', left + thirdW * 2.5, bot - 20);
+      c.fillText('3m', left - 26, line3m + 4);
+    }
+    return;
+  }
+
+  if (sportId === 'hockey') {
+    // Classic Olympic blue water-based turf with emerald surround
+    c.fillStyle = '#0B5345';
+    c.fillRect(0, 0, W, H);
+    const left = mode === 'half' ? 92 : 58;
+    const right = W - left;
+    const top = mode === 'half' ? 78 : 42;
+    const bot = H - (mode === 'half' ? 28 : 42);
+    c.fillStyle = '#0369A1';
+    c.fillRect(left, top, right - left, bot - top);
+    c.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    c.lineWidth = 2.6;
+    c.strokeRect(left, top, right - left, bot - top);
+
+    if (mode === 'half') {
+      // Shooting D (circle) at top
+      c.beginPath();
+      c.arc(W / 2, top, 215, 0, Math.PI);
+      c.stroke();
+      // Dashed 5m outside D
+      c.save();
+      c.setLineDash([8, 8]);
+      c.beginPath();
+      c.arc(W / 2, top, 285, 0, Math.PI);
+      c.stroke();
+      c.restore();
+      // 23m line
+      c.beginPath();
+      c.moveTo(left, top + 345);
+      c.lineTo(right, top + 345);
+      c.stroke();
+      // Penalty spot & goal
+      c.beginPath();
+      c.arc(W / 2, top + 92, 4, 0, Math.PI * 2);
+      c.fillStyle = '#FFFFFF';
+      c.fill();
+      c.strokeRect(W / 2 - 42, top - 16, 84, 16);
+      c.font = '700 12px "JetBrains Mono", monospace';
+      c.textAlign = 'center';
+      c.fillText('23m', left + 30, top + 332);
+      drawPhaseArrow(c, right - 34, 180, phase, false);
+    } else {
+      // Midline & 23m lines
+      const cw = right - left;
+      c.beginPath();
+      c.moveTo(W / 2, top);
+      c.lineTo(W / 2, bot);
+      c.moveTo(left + cw * 0.25, top);
+      c.lineTo(left + cw * 0.25, bot);
+      c.moveTo(right - cw * 0.25, top);
+      c.lineTo(right - cw * 0.25, bot);
+      c.stroke();
+      // Left & right D
+      c.beginPath();
+      c.arc(left, H / 2, 138, -Math.PI / 2, Math.PI / 2);
+      c.stroke();
+      c.beginPath();
+      c.arc(right, H / 2, 138, Math.PI / 2, (Math.PI * 3) / 2);
+      c.stroke();
+      c.save();
+      c.setLineDash([7, 7]);
+      c.beginPath();
+      c.arc(left, H / 2, 182, -Math.PI / 2, Math.PI / 2);
+      c.stroke();
+      c.beginPath();
+      c.arc(right, H / 2, 182, Math.PI / 2, (Math.PI * 3) / 2);
+      c.stroke();
+      c.restore();
+    }
+    return;
+  }
+
+  if (sportId === 'handball') {
+    c.fillStyle = '#1E293B';
+    c.fillRect(0, 0, W, H);
+    const left = mode === 'half' ? 88 : 58;
+    const right = W - left;
+    const top = mode === 'half' ? 66 : 46;
+    const bot = H - (mode === 'half' ? 30 : 46);
+
+    c.fillStyle = '#1D4ED8';
+    c.fillRect(left, top, right - left, bot - top);
+    c.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    c.lineWidth = 2.6;
+    c.strokeRect(left, top, right - left, bot - top);
+
+    if (mode === 'half') {
+      // 6m goal area
+      c.beginPath();
+      c.arc(W / 2, top, 215, 0, Math.PI);
+      c.fillStyle = '#C2410C';
+      c.fill();
+      c.stroke();
+      // Dashed 9m free-throw line
+      c.save();
+      c.setLineDash([10, 8]);
+      c.beginPath();
+      c.arc(W / 2, top, 325, 0.08, Math.PI - 0.08);
+      c.stroke();
+      c.restore();
+      // 7m penalty mark + Goal
+      c.beginPath();
+      c.moveTo(W / 2 - 18, top + 250);
+      c.lineTo(W / 2 + 18, top + 250);
+      c.stroke();
+      c.fillStyle = '#FFFFFF';
+      c.fillRect(W / 2 - 48, top - 16, 96, 16);
+      c.font = '700 12px "JetBrains Mono", monospace';
+      c.textAlign = 'center';
+      c.fillText('6m', W / 2, top + 196);
+      c.fillText('9m', W / 2, top + 345);
+      drawPhaseArrow(c, right - 34, bot - 40, phase, false);
+    } else {
+      c.beginPath();
+      c.moveTo(W / 2, top);
+      c.lineTo(W / 2, bot);
+      c.stroke();
+      // 6m arcs
+      c.beginPath();
+      c.arc(left, H / 2, 138, -Math.PI / 2, Math.PI / 2);
+      c.fillStyle = '#C2410C';
+      c.fill();
+      c.stroke();
+      c.beginPath();
+      c.arc(right, H / 2, 138, Math.PI / 2, (Math.PI * 3) / 2);
+      c.fill();
+      c.stroke();
+      // 9m dashed arcs
+      c.save();
+      c.setLineDash([8, 8]);
+      c.beginPath();
+      c.arc(left, H / 2, 206, -Math.PI / 2, Math.PI / 2);
+      c.stroke();
+      c.beginPath();
+      c.arc(right, H / 2, 206, Math.PI / 2, (Math.PI * 3) / 2);
+      c.stroke();
+      c.restore();
+    }
+  }
+}
+
+export function drawSportBall(c, sportId, x, y, scaleFactor) {
+  if (sportId === 'rugby') {
+    c.save();
+    c.translate(x, y);
+    c.rotate(-0.48);
+    c.scale(scaleFactor, scaleFactor);
+    c.shadowColor = 'rgba(0, 0, 0, 0.42)';
+    c.shadowBlur = 5;
+    c.shadowOffsetY = 2;
+    c.beginPath();
+    c.ellipse(0, 0, 12.5, 7.6, 0, 0, Math.PI * 2);
+    c.fillStyle = '#FEF3C7';
+    c.fill();
+    c.shadowColor = 'transparent';
+    c.lineWidth = 1.8;
+    c.strokeStyle = '#92400E';
+    c.stroke();
+    c.beginPath();
+    c.moveTo(-7.5, 0);
+    c.lineTo(7.5, 0);
+    for (let lx = -4; lx <= 4; lx += 2.6) {
+      c.moveTo(lx, -2.2);
+      c.lineTo(lx, 2.2);
+    }
+    c.strokeStyle = '#B45309';
+    c.lineWidth = 1.2;
+    c.stroke();
+    c.restore();
+    return;
+  }
+
+  c.save();
+  c.translate(x, y);
+  c.scale(scaleFactor, scaleFactor);
+  c.shadowColor = 'rgba(0, 0, 0, 0.4)';
+  c.shadowBlur = 4;
+  c.shadowOffsetY = 2;
+
+  if (sportId === 'basketball') {
+    c.beginPath();
+    c.arc(0, 0, 9.8, 0, Math.PI * 2);
+    c.fillStyle = '#F97316';
+    c.fill();
+    c.shadowColor = 'transparent';
+    c.lineWidth = 1.6;
+    c.strokeStyle = '#431407';
+    c.stroke();
+    c.beginPath();
+    c.moveTo(-9.5, 0);
+    c.lineTo(9.5, 0);
+    c.moveTo(0, -9.5);
+    c.lineTo(0, 9.5);
+    c.stroke();
+  } else if (sportId === 'volleyball') {
+    c.beginPath();
+    c.arc(0, 0, 9.5, 0, Math.PI * 2);
+    c.fillStyle = '#FACC15';
+    c.fill();
+    c.shadowColor = 'transparent';
+    c.lineWidth = 1.6;
+    c.strokeStyle = '#1E3A8A';
+    c.stroke();
+    c.beginPath();
+    c.arc(0, 0, 9.2, -0.4, 1.4);
+    c.strokeStyle = '#1D4ED8';
+    c.lineWidth = 2.6;
+    c.stroke();
+  } else if (sportId === 'hockey') {
+    c.beginPath();
+    c.arc(0, 0, 6.6, 0, Math.PI * 2);
+    c.fillStyle = '#F8FAFC';
+    c.fill();
+    c.shadowColor = 'transparent';
+    c.lineWidth = 1.6;
+    c.strokeStyle = '#0F172A';
+    c.stroke();
+  } else if (sportId === 'handball') {
+    c.beginPath();
+    c.arc(0, 0, 8.6, 0, Math.PI * 2);
+    c.fillStyle = '#FBBF24';
+    c.fill();
+    c.shadowColor = 'transparent';
+    c.lineWidth = 1.6;
+    c.strokeStyle = '#7C2D12';
+    c.stroke();
+  } else {
+    // Football
+    c.beginPath();
+    c.arc(0, 0, 9.2, 0, Math.PI * 2);
+    c.fillStyle = '#FFFFFF';
+    c.fill();
+    c.shadowColor = 'transparent';
+    c.lineWidth = 1.6;
+    c.strokeStyle = '#0F172A';
+    c.stroke();
+    c.beginPath();
+    c.arc(0, 0, 3.2, 0, Math.PI * 2);
+    c.fillStyle = '#0F172A';
+    c.fill();
+  }
+  c.restore();
+}
