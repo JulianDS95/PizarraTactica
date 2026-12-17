@@ -3080,7 +3080,7 @@
                 <div class="field-label-row">
                   <span class="field-label">Fase de juego</span>
                   <button id="btnQuickNewPlay" type="button" class="btn btn-ghost btn-sm" title="Limpiar la pizarra y empezar una jugada desde cero">
-                    + Nueva de cero
+                    + Nueva jugada
                   </button>
                 </div>
                 <div id="playPhaseGroup" class="phase-segmented" role="group" aria-label="Separación entre ataque y defensa">
@@ -3330,6 +3330,9 @@
             >
               Abrir en nueva pestaña para iniciar sesión
             </a>
+            <button id="btnQuickLiveFromCloudModal" type="button" class="btn btn-ghost btn-sm" style="margin-top:4px;border-top:1px solid var(--border-hairline);padding-top:10px;">
+              ¿Solo querés una sesión en vivo? Entrá con tu nombre sin registrarte →
+            </button>
           </div>
 
           <div id="cloudSignedInBox" class="is-hidden" style="display:flex;flex-direction:column;gap:12px;">
@@ -3359,24 +3362,6 @@
                   <span id="cloudPlanSub" class="cloud-banner-sub">Suscripción mensual configurable desde el perfil</span>
                 </div>
                 <button id="btnManagePlanModal" type="button" class="btn btn-primary btn-sm">Planes</button>
-              </div>
-
-              <div id="cloudAdminPanel" class="admin-card-box is-hidden">
-                <div class="section-heading">
-                  <span>Acceso Admin Full Ilimitado</span>
-                  <span class="play-phase-tag is-attack">Sin suscripción</span>
-                </div>
-                <div id="cloudAdminLinkedEmail" class="logo-uploader-sub">
-                  Cuenta administradora vinculada
-                </div>
-                <div id="cloudBootstrapAdminControls" class="is-hidden" style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
-                  <span class="field-label">Vincular otro correo con acceso Admin Full</span>
-                  <div class="cloud-inline-row">
-                    <input id="adminLinkEmailInput" type="email" class="input" maxlength="128" placeholder="otro-correo@gmail.com" />
-                    <button id="btnLinkAdminEmail" type="button" class="btn btn-primary btn-sm">Vincular mail</button>
-                  </div>
-                  <div id="adminLinkedList" class="cloud-members-list"></div>
-                </div>
               </div>
 
               <div class="cloud-banner-info">
@@ -3474,6 +3459,105 @@
               </div>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zero-Login Quick Live Session Modal (Name + Code only) -->
+    <div id="quickLiveModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quickLiveModalTitle">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <h2 id="quickLiveModalTitle" class="modal-title">Sesión en vivo rápida</h2>
+            <p style="margin:2px 0 0;font-size:12px;color:var(--text-secondary);">
+              No hace falta iniciar sesión: poné tu nombre y compartí la pizarra al instante.
+            </p>
+          </div>
+          <button id="btnCloseQuickLiveModal" type="button" class="icon-btn" aria-label="Cerrar">×</button>
+        </div>
+        <div class="modal-body">
+          <div id="quickLiveActiveBox" class="cloud-card-box is-hidden">
+            <div class="section-heading">
+              <span id="quickLiveRoleTag" class="play-phase-tag is-attack">Anfitrión en vivo</span>
+              <span id="quickLivePermHint" class="logo-uploader-sub">Solo lectura para invitados</span>
+            </div>
+
+            <div class="qr-box-card">
+              <div class="qr-canvas-frame">
+                <canvas id="quickLiveQrCanvas" width="128" height="128" aria-label="Código QR de la sesión en vivo"></canvas>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:0;">
+                <span class="field-label">Código para compartir</span>
+                <div id="quickLiveActiveCodeDisplay" class="club-invite-code">---</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button id="btnCopyQuickLiveCode" type="button" class="btn btn-primary btn-sm">Copiar código</button>
+                  <button id="btnCopyQuickLiveLink" type="button" class="btn btn-secondary btn-sm">Copiar link directo</button>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <span class="field-label">Conectados ahora</span>
+              <div id="quickLiveModalParticipants" class="collab-presence-list" style="margin-top:6px;"></div>
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btnOpenLiveBoardFromQuick" type="button" class="btn btn-live" style="flex:1;">
+                Abrir pizarra en vivo
+              </button>
+              <button id="btnLeaveQuickLiveFromModal" type="button" class="btn btn-danger-ghost">
+                Finalizar sesión
+              </button>
+            </div>
+          </div>
+
+          <div id="quickLiveSetupWrap" style="display:flex;flex-direction:column;gap:12px;">
+            <div id="quickLiveModeTabs" class="auth-tabs" role="tablist" aria-label="Modo de sesión en vivo">
+              <button type="button" class="auth-tab-btn active" data-quick-tab="host">Iniciar sesión</button>
+              <button type="button" class="auth-tab-btn" data-quick-tab="join">Unirme con código</button>
+            </div>
+
+            <div id="quickLiveHostPane" class="cloud-card-box">
+              <div>
+                <label for="quickHostNameInput" class="field-label">Tu nombre</label>
+                <input id="quickHostNameInput" type="text" class="input" maxlength="40" placeholder="Ej: Coach Lucas" />
+              </div>
+              <div>
+                <span class="field-label">Permiso para quienes se unan</span>
+                <div id="quickHostPermGroup" class="role-toggle-row" role="group" aria-label="Permiso de participantes">
+                  <button type="button" class="role-choice-btn active" data-quick-perm="readonly">
+                    <span class="role-choice-title">Solo lectura (Jugadores)</span>
+                    <span class="role-choice-sub">Ven tus movimientos y trazos en vivo</span>
+                  </button>
+                  <button type="button" class="role-choice-btn" data-quick-perm="coedit">
+                    <span class="role-choice-title">Pueden editar (Staff)</span>
+                    <span class="role-choice-sub">Todos pueden mover fichas y dibujar</span>
+                  </button>
+                </div>
+              </div>
+              <button id="btnStartQuickLive" type="button" class="btn btn-primary">
+                Iniciar sesión en vivo
+              </button>
+            </div>
+
+            <div id="quickLiveJoinPane" class="cloud-card-box is-hidden">
+              <div>
+                <label for="quickJoinCodeInput" class="field-label">Código de la sesión</label>
+                <input id="quickJoinCodeInput" type="text" class="input" maxlength="16" placeholder="Ej: VIVO-4829" style="text-transform:uppercase;font-family:var(--font-mono);font-weight:700;" />
+              </div>
+              <div>
+                <label for="quickJoinNameInput" class="field-label">Tu nombre</label>
+                <input id="quickJoinNameInput" type="text" class="input" maxlength="40" placeholder="Ej: Tomás · #10" />
+              </div>
+              <button id="btnJoinQuickLive" type="button" class="btn btn-primary">
+                Entrar a la sesión en vivo
+              </button>
+            </div>
+          </div>
+
+          <button id="btnSwitchQuickToCloud" type="button" class="btn btn-ghost btn-sm" style="align-self:flex-start;">
+            ¿Querés guardar tu Playbook en la nube con cuenta de Club? →
+          </button>
         </div>
       </div>
     </div>
@@ -3867,6 +3951,32 @@
         const cloudBannerTitle = document.getElementById('cloudBannerTitle');
         const cloudBannerSub = document.getElementById('cloudBannerSub');
         const btnOpenCloudModal = document.getElementById('btnOpenCloudModal');
+        const btnQuickLiveFromCloudModal = document.getElementById('btnQuickLiveFromCloudModal');
+
+        // Zero-Login Quick Live Session Modal DOM
+        const quickLiveModal = document.getElementById('quickLiveModal');
+        const btnCloseQuickLiveModal = document.getElementById('btnCloseQuickLiveModal');
+        const quickLiveActiveBox = document.getElementById('quickLiveActiveBox');
+        const quickLiveRoleTag = document.getElementById('quickLiveRoleTag');
+        const quickLivePermHint = document.getElementById('quickLivePermHint');
+        const quickLiveQrCanvas = document.getElementById('quickLiveQrCanvas');
+        const quickLiveActiveCodeDisplay = document.getElementById('quickLiveActiveCodeDisplay');
+        const btnCopyQuickLiveCode = document.getElementById('btnCopyQuickLiveCode');
+        const btnCopyQuickLiveLink = document.getElementById('btnCopyQuickLiveLink');
+        const quickLiveModalParticipants = document.getElementById('quickLiveModalParticipants');
+        const btnOpenLiveBoardFromQuick = document.getElementById('btnOpenLiveBoardFromQuick');
+        const btnLeaveQuickLiveFromModal = document.getElementById('btnLeaveQuickLiveFromModal');
+        const quickLiveSetupWrap = document.getElementById('quickLiveSetupWrap');
+        const quickLiveModeTabs = document.getElementById('quickLiveModeTabs');
+        const quickLiveHostPane = document.getElementById('quickLiveHostPane');
+        const quickHostNameInput = document.getElementById('quickHostNameInput');
+        const quickHostPermGroup = document.getElementById('quickHostPermGroup');
+        const btnStartQuickLive = document.getElementById('btnStartQuickLive');
+        const quickLiveJoinPane = document.getElementById('quickLiveJoinPane');
+        const quickJoinCodeInput = document.getElementById('quickJoinCodeInput');
+        const quickJoinNameInput = document.getElementById('quickJoinNameInput');
+        const btnJoinQuickLive = document.getElementById('btnJoinQuickLive');
+        const btnSwitchQuickToCloud = document.getElementById('btnSwitchQuickToCloud');
 
         // Cloud, Auth & Role Sharing Modal DOM
         const cloudModal = document.getElementById('cloudModal');
@@ -3896,12 +4006,6 @@
         const cloudPlanTitle = document.getElementById('cloudPlanTitle');
         const cloudPlanSub = document.getElementById('cloudPlanSub');
         const btnManagePlanModal = document.getElementById('btnManagePlanModal');
-        const cloudAdminPanel = document.getElementById('cloudAdminPanel');
-        const cloudAdminLinkedEmail = document.getElementById('cloudAdminLinkedEmail');
-        const cloudBootstrapAdminControls = document.getElementById('cloudBootstrapAdminControls');
-        const adminLinkEmailInput = document.getElementById('adminLinkEmailInput');
-        const btnLinkAdminEmail = document.getElementById('btnLinkAdminEmail');
-        const adminLinkedList = document.getElementById('adminLinkedList');
         const cloudWorkspaceList = document.getElementById('cloudWorkspaceList');
         const btnPushLocalToCloud = document.getElementById('btnPushLocalToCloud');
         const cloudNoClubShareGuide = document.getElementById('cloudNoClubShareGuide');
@@ -4173,11 +4277,54 @@
         let livePushTimer = null;
         let presenceHeartbeatTimer = null;
 
+        const QUICK_NAME_STORAGE_KEY = 'tactika_quick_name_v1';
+
+        function loadQuickDisplayName() {
+          try {
+            return localStorage.getItem(QUICK_NAME_STORAGE_KEY) || '';
+          } catch (err) {
+            return '';
+          }
+        }
+
+        function saveQuickDisplayName(name) {
+          try {
+            if (name) {
+              localStorage.setItem(QUICK_NAME_STORAGE_KEY, String(name).trim().slice(0, 40));
+            }
+          } catch (err) {
+            // ignore
+          }
+        }
+
+        let quickLiveState = {
+          active: false,
+          code: '',
+          participantId: '',
+          hostSecret: '',
+          isHost: false,
+          allowCoEdit: false,
+          displayName: loadQuickDisplayName(),
+          hostName: '',
+          participants: [],
+          rev: 0,
+          lastAppliedRev: -1,
+          lastLocalPushedRev: -1,
+          eventSource: null,
+          pollTimer: null,
+          modalTab: 'host',
+          hostAllowCoEdit: false,
+          busy: false
+        };
+
         function isCloudSyncActive() {
           return Boolean(cloudSession.user && Array.isArray(cloudSession.cloudPlays));
         }
 
         function canEditActivePlaybook() {
+          if (quickLiveState.active) {
+            return Boolean(quickLiveState.isHost || quickLiveState.allowCoEdit);
+          }
           if (!isCloudSyncActive()) return true;
           if (!cloudSession.activeClubId) return true;
           if (cloudSession.activeClub && cloudSession.activeClub.ownerId === cloudSession.user.uid) return true;
@@ -4185,6 +4332,7 @@
         }
 
         function isLiveCollabParticipating() {
+          if (quickLiveState.active) return true;
           return Boolean(
             cloudSession.user &&
               cloudSession.activeClubId &&
@@ -4195,6 +4343,9 @@
         }
 
         function canWriteLiveCollab() {
+          if (quickLiveState.active) {
+            return Boolean(quickLiveState.isHost || quickLiveState.allowCoEdit);
+          }
           if (!isLiveCollabParticipating()) return false;
           if (!canEditActivePlaybook()) return false;
           const ls = cloudSession.liveSession;
@@ -4231,6 +4382,28 @@
 
         function pushLiveSessionNow() {
           if (isApplyingRemoteCollab) return;
+          if (quickLiveState.active) {
+            if (!canWriteLiveCollab()) return;
+            const nextRev = Math.max(quickLiveState.rev, quickLiveState.lastLocalPushedRev, quickLiveState.lastAppliedRev, 0) + 1;
+            quickLiveState.lastLocalPushedRev = nextRev;
+            quickLiveState.rev = nextRev;
+            const payloadPlay = serializeBoardForLiveSession();
+            const payloadStrokes = clone(liveState.strokes || []).slice(0, 120);
+            fetch('/api/quick-sessions/' + encodeURIComponent(quickLiveState.code) + '/sync', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                participantId: quickLiveState.participantId,
+                hostSecret: quickLiveState.hostSecret || undefined,
+                rev: nextRev,
+                play: payloadPlay,
+                strokes: payloadStrokes
+              })
+            }).catch(function () {
+              // fallback handled by stream/poll
+            });
+            return;
+          }
           if (!isLiveCollabParticipating() || !canWriteLiveCollab() || !window.PizarraCloud) return;
           const baseRev = Number(cloudSession.liveSession && cloudSession.liveSession.rev) || 0;
           const nextRev = Math.max(baseRev, collabState.lastLocalPushedRev, collabState.lastAppliedRev, 0) + 1;
@@ -10325,7 +10498,441 @@
           }, 55000);
         }
 
+        // Zero-Login Quick Live Session Helpers & Real-Time SSE Client
+        function getQuickLiveUrl(code) {
+          const cleanCode = String(code || '').trim().toUpperCase();
+          if (!cleanCode) return '';
+          const baseUrl = window.location.href.split('#')[0];
+          return baseUrl + '#live=' + encodeURIComponent(cleanCode);
+        }
+
+        function parseQuickLiveFromHash(hashStr) {
+          if (!hashStr || hashStr.indexOf('#live=') !== 0) return null;
+          try {
+            const raw = hashStr.slice(1);
+            const params = new URLSearchParams(raw);
+            const code = String(params.get('live') || '')
+              .trim()
+              .toUpperCase()
+              .replace(/[^A-Z0-9-]/g, '')
+              .slice(0, 16);
+            return code.length >= 4 ? code : null;
+          } catch (err) {
+            return null;
+          }
+        }
+
+        function clearQuickLiveHashFromUrl() {
+          try {
+            if (window.location.hash && window.location.hash.indexOf('#live=') === 0) {
+              history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+          } catch (err) {
+            // ignore
+          }
+        }
+
+        function stopQuickLiveLocal(clearTimersOnly) {
+          if (quickLiveState.eventSource) {
+            try {
+              quickLiveState.eventSource.close();
+            } catch (err) {
+              // ignore
+            }
+            quickLiveState.eventSource = null;
+          }
+          if (quickLiveState.pollTimer) {
+            clearInterval(quickLiveState.pollTimer);
+            quickLiveState.pollTimer = null;
+          }
+          if (livePushTimer && !isLiveCollabParticipating()) {
+            clearTimeout(livePushTimer);
+            livePushTimer = null;
+          }
+          quickLiveState.active = false;
+          quickLiveState.code = '';
+          quickLiveState.participantId = '';
+          quickLiveState.hostSecret = '';
+          quickLiveState.isHost = false;
+          quickLiveState.allowCoEdit = false;
+          quickLiveState.hostName = '';
+          quickLiveState.participants = [];
+          quickLiveState.rev = 0;
+          quickLiveState.lastAppliedRev = -1;
+          quickLiveState.lastLocalPushedRev = -1;
+          if (!clearTimersOnly) {
+            renderQuickLiveModal();
+            updateUI();
+          }
+        }
+
+        function applyQuickLiveSnapshot(session, eventType) {
+          if (!quickLiveState.active) return;
+          if (eventType === 'ended' || !session || !session.active) {
+            stopQuickLiveLocal(false);
+            showToast('La sesión en vivo finalizó');
+            return;
+          }
+          const prevCanWrite = canWriteLiveCollab();
+          quickLiveState.hostName = session.hostName || quickLiveState.hostName || 'Anfitrión';
+          quickLiveState.allowCoEdit = Boolean(session.allowCoEdit);
+          quickLiveState.participants = Array.isArray(session.participants) ? session.participants : [];
+          const rev = Number(session.rev) || 0;
+          quickLiveState.rev = Math.max(quickLiveState.rev, rev);
+
+          const isOwnEcho =
+            session.updatedById === quickLiveState.participantId &&
+            rev <= quickLiveState.lastLocalPushedRev;
+
+          if (!isOwnEcho && rev > quickLiveState.lastAppliedRev) {
+            quickLiveState.lastAppliedRev = rev;
+            applyRemoteLiveSession(session);
+          } else {
+            updateCollabUI();
+          }
+
+          if (!quickLiveState.isHost && prevCanWrite !== canWriteLiveCollab()) {
+            showToast(
+              canWriteLiveCollab()
+                ? 'El anfitrión habilitó tu edición en vivo'
+                : 'La sesión pasó a modo solo lectura'
+            );
+          }
+
+          if (quickLiveModal && quickLiveModal.classList.contains('open')) {
+            renderQuickLiveModal();
+          }
+        }
+
+        function connectQuickLiveStream(code, participantId) {
+          if (quickLiveState.eventSource) {
+            try {
+              quickLiveState.eventSource.close();
+            } catch (err) {
+              // ignore
+            }
+            quickLiveState.eventSource = null;
+          }
+          if (quickLiveState.pollTimer) {
+            clearInterval(quickLiveState.pollTimer);
+            quickLiveState.pollTimer = null;
+          }
+
+          const streamUrl =
+            '/api/quick-sessions/' +
+            encodeURIComponent(code) +
+            '/stream?participantId=' +
+            encodeURIComponent(participantId || '');
+
+          if (typeof EventSource !== 'undefined') {
+            const es = new EventSource(streamUrl);
+            quickLiveState.eventSource = es;
+            es.onmessage = function (evt) {
+              try {
+                const payload = JSON.parse(evt.data);
+                if (payload && payload.session) {
+                  applyQuickLiveSnapshot(payload.session, payload.type || 'snapshot');
+                }
+              } catch (err) {
+                // ignore malformed frame
+              }
+            };
+          }
+
+          // Backup heartbeat poll for environments/proxies that buffer SSE
+          quickLiveState.pollTimer = setInterval(function () {
+            if (!quickLiveState.active || !quickLiveState.code) return;
+            if (quickLiveState.eventSource && quickLiveState.eventSource.readyState === 1 && document.visibilityState === 'hidden') {
+              return;
+            }
+            fetch('/api/quick-sessions/' + encodeURIComponent(quickLiveState.code))
+              .then(function (resp) {
+                if (resp.status === 404) {
+                  applyQuickLiveSnapshot(null, 'ended');
+                  return null;
+                }
+                return resp.ok ? resp.json() : null;
+              })
+              .then(function (data) {
+                if (data && data.session) {
+                  applyQuickLiveSnapshot(data.session, 'snapshot');
+                }
+              })
+              .catch(function () {
+                // ignore transient network error
+              });
+          }, 9000);
+        }
+
+        async function startQuickLiveSession(displayName, allowCoEdit) {
+          const cleanName = String(displayName || '').trim();
+          if (!cleanName) {
+            showToast('Escribí tu nombre para iniciar la sesión en vivo');
+            if (quickHostNameInput) quickHostNameInput.focus();
+            return;
+          }
+          if (quickLiveState.busy) return;
+          quickLiveState.busy = true;
+          renderQuickLiveModal();
+          try {
+            saveQuickDisplayName(cleanName);
+            quickLiveState.displayName = cleanName;
+            const resp = await fetch('/api/quick-sessions', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                displayName: cleanName,
+                allowCoEdit: Boolean(allowCoEdit),
+                play: serializeBoardForLiveSession(),
+                strokes: clone(liveState.strokes || []).slice(0, 120)
+              })
+            });
+            const data = await resp.json().catch(function () { return {}; });
+            if (!resp.ok || !data.code) {
+              showToast((data && data.error) || 'No se pudo iniciar la sesión en vivo');
+              return;
+            }
+            quickLiveState.active = true;
+            quickLiveState.code = data.code;
+            quickLiveState.participantId = data.participantId;
+            quickLiveState.hostSecret = data.hostSecret || '';
+            quickLiveState.isHost = true;
+            quickLiveState.allowCoEdit = Boolean(allowCoEdit);
+            quickLiveState.hostName = cleanName;
+            quickLiveState.participants = (data.session && data.session.participants) || [];
+            quickLiveState.rev = Number((data.session && data.session.rev) || 1);
+            quickLiveState.lastAppliedRev = quickLiveState.rev;
+            quickLiveState.lastLocalPushedRev = quickLiveState.rev;
+            connectQuickLiveStream(data.code, data.participantId);
+            clearQuickLiveHashFromUrl();
+            renderQuickLiveModal();
+            updateUI();
+            showToast('¡Sesión en vivo iniciada! Código: ' + data.code);
+          } catch (err) {
+            showToast('No se pudo conectar con el servidor de sesiones en vivo');
+          } finally {
+            quickLiveState.busy = false;
+            renderQuickLiveModal();
+          }
+        }
+
+        async function joinQuickLiveSession(codeRaw, displayName) {
+          const cleanCode = String(codeRaw || '')
+            .trim()
+            .toUpperCase()
+            .replace(/[^A-Z0-9-]/g, '');
+          const cleanName = String(displayName || '').trim();
+          if (!cleanCode || cleanCode.length < 4) {
+            showToast('Ingresá el código de la sesión (ej: VIVO-4829)');
+            if (quickJoinCodeInput) quickJoinCodeInput.focus();
+            return;
+          }
+          if (!cleanName) {
+            showToast('Escribí tu nombre para entrar a la sesión');
+            if (quickJoinNameInput) quickJoinNameInput.focus();
+            return;
+          }
+          if (quickLiveState.busy) return;
+          quickLiveState.busy = true;
+          renderQuickLiveModal();
+          try {
+            saveQuickDisplayName(cleanName);
+            quickLiveState.displayName = cleanName;
+            const resp = await fetch('/api/quick-sessions/' + encodeURIComponent(cleanCode) + '/join', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ displayName: cleanName })
+            });
+            const data = await resp.json().catch(function () { return {}; });
+            if (!resp.ok || !data.session) {
+              showToast((data && data.error) || 'No encontramos ninguna sesión activa con ese código');
+              return;
+            }
+            const sess = data.session;
+            quickLiveState.active = true;
+            quickLiveState.code = sess.code || cleanCode;
+            quickLiveState.participantId = data.participantId || '';
+            quickLiveState.hostSecret = '';
+            quickLiveState.isHost = false;
+            quickLiveState.allowCoEdit = Boolean(sess.allowCoEdit);
+            quickLiveState.hostName = sess.hostName || 'Anfitrión';
+            quickLiveState.participants = Array.isArray(sess.participants) ? sess.participants : [];
+            quickLiveState.rev = Number(sess.rev) || 1;
+            quickLiveState.lastAppliedRev = quickLiveState.rev;
+            quickLiveState.lastLocalPushedRev = -1;
+            applyRemoteLiveSession(sess);
+            connectQuickLiveStream(quickLiveState.code, quickLiveState.participantId);
+            clearQuickLiveHashFromUrl();
+            closeQuickLiveModal();
+            updateUI();
+            showToast('Te sumaste en vivo con ' + quickLiveState.hostName);
+          } catch (err) {
+            showToast('No se pudo conectar con la sesión en vivo');
+          } finally {
+            quickLiveState.busy = false;
+            renderQuickLiveModal();
+          }
+        }
+
+        function leaveOrEndQuickLiveSession(useKeepalive) {
+          if (!quickLiveState.active || !quickLiveState.code) return;
+          const code = quickLiveState.code;
+          const wasHost = quickLiveState.isHost;
+          const payload = JSON.stringify({
+            participantId: quickLiveState.participantId,
+            hostSecret: quickLiveState.hostSecret || undefined
+          });
+          fetch('/api/quick-sessions/' + encodeURIComponent(code) + '/leave', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: payload,
+            keepalive: Boolean(useKeepalive)
+          }).catch(function () {
+            // ignore
+          });
+          if (!useKeepalive) {
+            stopQuickLiveLocal(false);
+            showToast(wasHost ? 'Sesión en vivo finalizada' : 'Saliste de la sesión en vivo');
+          }
+        }
+
+        function toggleQuickLiveCoEdit() {
+          if (!quickLiveState.active || !quickLiveState.isHost || !quickLiveState.hostSecret) return;
+          const nextVal = !quickLiveState.allowCoEdit;
+          fetch('/api/quick-sessions/' + encodeURIComponent(quickLiveState.code) + '/coedit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              hostSecret: quickLiveState.hostSecret,
+              allowCoEdit: nextVal
+            })
+          })
+            .then(function (resp) { return resp.ok ? resp.json() : null; })
+            .then(function (data) {
+              if (data && data.session) {
+                applyQuickLiveSnapshot(data.session, 'snapshot');
+                showToast(
+                  nextVal
+                    ? 'Co-edición habilitada: quienes se unan también pueden editar'
+                    : 'Solo lectura para invitados: solo vos editás la pizarra'
+                );
+              }
+            })
+            .catch(function () {
+              showToast('No se pudo actualizar el permiso de edición');
+            });
+        }
+
+        function renderQuickLiveModal() {
+          if (!quickLiveModal) return;
+          const active = Boolean(quickLiveState.active);
+          if (quickLiveActiveBox) quickLiveActiveBox.classList.toggle('is-hidden', !active);
+          if (quickLiveSetupWrap) quickLiveSetupWrap.classList.toggle('is-hidden', active);
+
+          if (active) {
+            if (quickLiveRoleTag) {
+              quickLiveRoleTag.textContent = quickLiveState.isHost ? 'Anfitrión en vivo' : 'Conectado en vivo';
+              quickLiveRoleTag.className = 'play-phase-tag ' + (canWriteLiveCollab() ? 'is-attack' : 'is-defense');
+            }
+            if (quickLivePermHint) {
+              quickLivePermHint.textContent = quickLiveState.isHost
+                ? quickLiveState.allowCoEdit
+                  ? 'Invitados pueden editar'
+                  : 'Invitados solo lectura'
+                : canWriteLiveCollab()
+                  ? 'Podés editar junto al anfitrión'
+                  : 'Solo lectura · Dirige ' + (quickLiveState.hostName || 'Anfitrión');
+            }
+            if (quickLiveActiveCodeDisplay) {
+              quickLiveActiveCodeDisplay.textContent = quickLiveState.code || '---';
+            }
+            if (quickLiveQrCanvas && quickLiveState.code) {
+              renderQrToCanvas(quickLiveQrCanvas, getQuickLiveUrl(quickLiveState.code), 128);
+            }
+            if (quickLiveModalParticipants) {
+              quickLiveModalParticipants.innerHTML = '';
+              (quickLiveState.participants || []).slice(0, 12).forEach(function (p) {
+                const chip = document.createElement('span');
+                chip.className = 'collab-member-chip' + (p.role === 'coach' ? ' is-coach' : '');
+                chip.textContent = p.name + (p.id === quickLiveState.participantId ? ' (vos)' : '');
+                quickLiveModalParticipants.appendChild(chip);
+              });
+            }
+            if (btnLeaveQuickLiveFromModal) {
+              btnLeaveQuickLiveFromModal.textContent = quickLiveState.isHost ? 'Finalizar sesión' : 'Salir de la sesión';
+            }
+            return;
+          }
+
+          if (quickLiveModeTabs) {
+            quickLiveModeTabs.querySelectorAll('.auth-tab-btn').forEach(function (btn) {
+              btn.classList.toggle('active', btn.dataset.quickTab === quickLiveState.modalTab);
+            });
+          }
+          if (quickLiveHostPane) {
+            quickLiveHostPane.classList.toggle('is-hidden', quickLiveState.modalTab !== 'host');
+          }
+          if (quickLiveJoinPane) {
+            quickLiveJoinPane.classList.toggle('is-hidden', quickLiveState.modalTab !== 'join');
+          }
+          if (quickHostPermGroup) {
+            quickHostPermGroup.querySelectorAll('.role-choice-btn').forEach(function (btn) {
+              const isCoedit = btn.dataset.quickPerm === 'coedit';
+              btn.classList.toggle('active', isCoedit === Boolean(quickLiveState.hostAllowCoEdit));
+            });
+          }
+          if (btnStartQuickLive) {
+            btnStartQuickLive.disabled = quickLiveState.busy;
+            btnStartQuickLive.textContent = quickLiveState.busy ? 'Iniciando...' : 'Iniciar sesión en vivo';
+          }
+          if (btnJoinQuickLive) {
+            btnJoinQuickLive.disabled = quickLiveState.busy;
+            btnJoinQuickLive.textContent = quickLiveState.busy ? 'Entrando...' : 'Entrar a la sesión en vivo';
+          }
+        }
+
+        function openQuickLiveModal(initialTab, prefillCode) {
+          if (!quickLiveModal) return;
+          if (initialTab === 'host' || initialTab === 'join') {
+            quickLiveState.modalTab = initialTab;
+          }
+          const savedName =
+            quickLiveState.displayName ||
+            loadQuickDisplayName() ||
+            (cloudSession.profile && cloudSession.profile.displayName) ||
+            (cloudSession.user && cloudSession.user.displayName) ||
+            '';
+          if (quickHostNameInput && !quickHostNameInput.value && savedName) {
+            quickHostNameInput.value = savedName;
+          }
+          if (quickJoinNameInput && !quickJoinNameInput.value && savedName) {
+            quickJoinNameInput.value = savedName;
+          }
+          if (prefillCode && quickJoinCodeInput) {
+            quickJoinCodeInput.value = String(prefillCode).toUpperCase();
+          }
+          renderQuickLiveModal();
+          quickLiveModal.classList.add('open');
+          setTimeout(function () {
+            if (quickLiveState.active) return;
+            if (quickLiveState.modalTab === 'join') {
+              if (quickJoinCodeInput && !quickJoinCodeInput.value) {
+                quickJoinCodeInput.focus();
+              } else if (quickJoinNameInput) {
+                quickJoinNameInput.focus();
+              }
+            } else if (quickHostNameInput) {
+              quickHostNameInput.focus();
+            }
+          }, 50);
+        }
+
+        function closeQuickLiveModal() {
+          if (quickLiveModal) quickLiveModal.classList.remove('open');
+        }
+
         function updateCollabUI() {
+          const quickActive = Boolean(quickLiveState.active);
           const synced = Boolean(cloudSession.user);
           const hasClub = synced && Boolean(cloudSession.activeClubId);
           const uid = synced ? cloudSession.user.uid : '';
@@ -10343,8 +10950,9 @@
             btnShareClubSession.classList.toggle('btn-secondary', !participating);
             const spanEl = btnShareClubSession.querySelector('span');
             if (spanEl) {
+              const count = quickActive ? Math.max(1, (quickLiveState.participants || []).length) : Math.max(1, onlineMembers.length);
               spanEl.innerHTML = participating
-                ? 'En vivo (' + Math.max(1, onlineMembers.length) + ')'
+                ? 'En vivo (' + count + ')'
                 : '<span class="hide-xs">Compartir </span>sesión';
             }
           }
@@ -10352,11 +10960,50 @@
           if (liveCollabBadge) {
             liveCollabBadge.classList.toggle('is-hidden', !participating);
             if (participating) {
-              liveCollabBadge.textContent = canWrite ? '● Sesión compartida' : '● Sesión compartida (lectura)';
+              liveCollabBadge.textContent = canWrite ? '● Sesión en vivo' : '● Sesión en vivo (lectura)';
             }
           }
 
           if (!collabSessionBar) return;
+
+          if (quickActive) {
+            collabSessionBar.classList.remove('is-hidden', 'has-incoming');
+            collabSessionBar.classList.add('is-live');
+
+            if (collabCodePill && collabCodeText) {
+              collabCodeText.textContent = quickLiveState.code || '---';
+              collabCodePill.classList.remove('is-hidden');
+            }
+            if (collabPresenceList) {
+              collabPresenceList.innerHTML = '';
+              (quickLiveState.participants || []).slice(0, 8).forEach(function (p) {
+                const chip = document.createElement('span');
+                chip.className = 'collab-member-chip' + (p.role === 'coach' ? ' is-coach' : '');
+                chip.textContent = p.name + (p.id === quickLiveState.participantId ? ' (vos)' : '');
+                chip.title = p.name + ' · ' + (p.role === 'coach' ? 'Puede editar' : 'Solo lectura');
+                collabPresenceList.appendChild(chip);
+              });
+            }
+            collabStatusText.textContent =
+              'En vivo · ' +
+              (quickLiveState.hostName || 'Anfitrión') +
+              (canWrite ? (quickLiveState.allowCoEdit ? ' · Co-edición activa' : ' · Dirige anfitrión') : ' · Solo lectura');
+
+            if (btnToggleCoEdit) {
+              btnToggleCoEdit.classList.toggle('is-hidden', !quickLiveState.isHost);
+              btnToggleCoEdit.textContent = quickLiveState.allowCoEdit ? 'Co-edición: Sí' : 'Co-edición: Solo anfitrión';
+            }
+            if (btnToggleLiveCollab) {
+              btnToggleLiveCollab.disabled = false;
+              btnToggleLiveCollab.classList.remove('is-hidden');
+              btnToggleLiveCollab.className = quickLiveState.isHost ? 'btn btn-danger-ghost btn-sm' : 'btn btn-secondary btn-sm';
+              btnToggleLiveCollab.textContent = quickLiveState.isHost ? 'Finalizar sesión' : 'Salir del vivo';
+            }
+            if (btnCopyLiveClubLink) {
+              btnCopyLiveClubLink.classList.remove('is-hidden');
+            }
+            return;
+          }
 
           if (!hasClub) {
             collabSessionBar.classList.add('is-hidden');
@@ -10761,12 +11408,11 @@
         function getBillingSummary() {
           const b = cloudSession.billing;
           if (isUserAdminActive()) {
-            const email = (cloudSession.user && cloudSession.user.email) || (b && b.adminEmail) || ADMIN_BOOTSTRAP_EMAIL;
             return {
               isAdmin: true,
               badge: 'Admin · Full',
               title: 'Admin · Plan Full Ilimitado',
-              sub: 'Vinculado a ' + email + ' · Sin suscripción ni límites'
+              sub: 'Acceso completo habilitado sin suscripción ni límites'
             };
           }
           if (!b) {
@@ -10825,48 +11471,6 @@
           if (btnActivateTrialFromBilling) {
             btnActivateTrialFromBilling.classList.toggle('is-hidden', isAdmin || Boolean(cloudSession.billing));
           }
-        }
-
-        function renderAdminLinkedEmailsList() {
-          if (!adminLinkedList) return;
-          adminLinkedList.innerHTML = '';
-          const rows = Array.isArray(cloudSession.linkedAdmins) ? cloudSession.linkedAdmins : [];
-          rows.forEach(function (item) {
-            if (!item || !item.email) return;
-            const row = document.createElement('div');
-            row.className = 'cloud-member-row';
-            const left = document.createElement('span');
-            left.textContent = item.email + (item.email === ADMIN_BOOTSTRAP_EMAIL ? ' (principal)' : '');
-            const right = document.createElement('div');
-            right.style.display = 'flex';
-            right.style.alignItems = 'center';
-            right.style.gap = '6px';
-            const badge = document.createElement('span');
-            badge.className = 'play-item-meta';
-            badge.textContent = item.linkedUid ? 'Vinculado' : 'Autorizado';
-            right.appendChild(badge);
-            if (item.email !== ADMIN_BOOTSTRAP_EMAIL && window.PizarraCloud && window.PizarraCloud.unlinkAdminEmail) {
-              const delBtn = document.createElement('button');
-              delBtn.type = 'button';
-              delBtn.className = 'btn btn-ghost btn-sm';
-              delBtn.textContent = '×';
-              delBtn.title = 'Quitar permiso Admin a este correo';
-              delBtn.addEventListener('click', function () {
-                window.PizarraCloud.unlinkAdminEmail(item.email).then(
-                  function () {
-                    showToast('Correo quitado de administradores');
-                  },
-                  function () {
-                    showToast('No se pudo quitar el correo');
-                  }
-                );
-              });
-              right.appendChild(delBtn);
-            }
-            row.appendChild(left);
-            row.appendChild(right);
-            adminLinkedList.appendChild(row);
-          });
         }
 
         function renderCloudModal() {
@@ -10936,25 +11540,6 @@
           cloudUserEmail.textContent =
             (user.email || 'Cuenta conectada') + (user.emailVerified ? '' : ' · Pendiente verificar correo');
           updateBillingUI();
-
-          const isAdmin = isUserAdminActive();
-          if (cloudAdminPanel) {
-            cloudAdminPanel.classList.toggle('is-hidden', !isAdmin);
-            if (isAdmin && cloudAdminLinkedEmail) {
-              cloudAdminLinkedEmail.textContent =
-                'Cuenta vinculada: ' + (user.email || ADMIN_BOOTSTRAP_EMAIL) + ' · Todos los módulos habilitados sin suscripción.';
-            }
-          }
-          if (cloudBootstrapAdminControls) {
-            const isBoot = Boolean(
-              cloudSession.isBootstrapAdmin ||
-                (user.emailVerified && String(user.email || '').trim().toLowerCase() === ADMIN_BOOTSTRAP_EMAIL)
-            );
-            cloudBootstrapAdminControls.classList.toggle('is-hidden', !isBoot);
-            if (isBoot) {
-              renderAdminLinkedEmailsList();
-            }
-          }
 
           cloudWorkspaceList.innerHTML = '';
           const workspaces = [{ id: '', name: 'Mi Playbook Personal (Nube privada)' }].concat(
@@ -11343,33 +11928,125 @@
         }
 
         function handleShareClubSessionClick() {
-          if (!cloudSession.user || !cloudSession.user.emailVerified || !cloudSession.activeClubId || !cloudSession.activeClub) {
+          if (
+            !quickLiveState.active &&
+            cloudSession.user &&
+            cloudSession.user.emailVerified &&
+            cloudSession.activeClubId &&
+            cloudSession.activeClub
+          ) {
             openCloudModal();
-            if (cloudSession.user && !cloudSession.user.emailVerified) {
-              showToast('Verificá tu correo electrónico para habilitar clubes');
-            } else if (cloudSession.user && newClubNameInput) {
-              setTimeout(function () {
-                const guideEl = cloudNoClubShareGuide || newClubNameInput;
-                if (guideEl && guideEl.scrollIntoView) guideEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                newClubNameInput.focus();
-              }, 80);
-              showToast('Creá tu Club o pegá un código para unirte');
-            } else {
-              showToast('Iniciá sesión para crear un Club o ingresar con código');
-            }
+            updateShareRoleCard();
+            setTimeout(function () {
+              if (cloudActiveClubAdminBox && cloudActiveClubAdminBox.scrollIntoView) {
+                cloudActiveClubAdminBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
+            }, 80);
             return;
           }
-          openCloudModal();
-          updateShareRoleCard();
-          setTimeout(function () {
-            if (cloudActiveClubAdminBox && cloudActiveClubAdminBox.scrollIntoView) {
-              cloudActiveClubAdminBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-          }, 80);
+          openQuickLiveModal();
         }
 
         if (btnShareClubSession) {
           btnShareClubSession.addEventListener('click', handleShareClubSessionClick);
+        }
+
+        if (btnCloseQuickLiveModal) {
+          btnCloseQuickLiveModal.addEventListener('click', closeQuickLiveModal);
+        }
+        if (quickLiveModal) {
+          quickLiveModal.addEventListener('click', function (e) {
+            if (e.target === quickLiveModal) closeQuickLiveModal();
+          });
+        }
+        if (quickLiveModeTabs) {
+          quickLiveModeTabs.addEventListener('click', function (e) {
+            const btn = e.target.closest('.auth-tab-btn');
+            if (!btn || !btn.dataset.quickTab) return;
+            quickLiveState.modalTab = btn.dataset.quickTab === 'join' ? 'join' : 'host';
+            renderQuickLiveModal();
+          });
+        }
+        if (quickHostPermGroup) {
+          quickHostPermGroup.addEventListener('click', function (e) {
+            const btn = e.target.closest('.role-choice-btn');
+            if (!btn || !btn.dataset.quickPerm) return;
+            quickLiveState.hostAllowCoEdit = btn.dataset.quickPerm === 'coedit';
+            renderQuickLiveModal();
+          });
+        }
+        if (btnStartQuickLive) {
+          btnStartQuickLive.addEventListener('click', function () {
+            startQuickLiveSession(
+              quickHostNameInput ? quickHostNameInput.value : '',
+              quickLiveState.hostAllowCoEdit
+            );
+          });
+        }
+        if (quickHostNameInput) {
+          quickHostNameInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              startQuickLiveSession(quickHostNameInput.value, quickLiveState.hostAllowCoEdit);
+            }
+          });
+        }
+        if (btnJoinQuickLive) {
+          btnJoinQuickLive.addEventListener('click', function () {
+            joinQuickLiveSession(
+              quickJoinCodeInput ? quickJoinCodeInput.value : '',
+              quickJoinNameInput ? quickJoinNameInput.value : ''
+            );
+          });
+        }
+        if (quickJoinNameInput) {
+          quickJoinNameInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              joinQuickLiveSession(
+                quickJoinCodeInput ? quickJoinCodeInput.value : '',
+                quickJoinNameInput.value
+              );
+            }
+          });
+        }
+        if (btnCopyQuickLiveCode) {
+          btnCopyQuickLiveCode.addEventListener('click', function () {
+            if (quickLiveState.code) {
+              copyTextWithFeedback(quickLiveState.code, 'Código copiado: ' + quickLiveState.code);
+            }
+          });
+        }
+        if (btnCopyQuickLiveLink) {
+          btnCopyQuickLiveLink.addEventListener('click', function () {
+            if (quickLiveState.code) {
+              copyTextWithFeedback(getQuickLiveUrl(quickLiveState.code), 'Link directo de la sesión copiado');
+            }
+          });
+        }
+        if (btnOpenLiveBoardFromQuick) {
+          btnOpenLiveBoardFromQuick.addEventListener('click', function () {
+            closeQuickLiveModal();
+            openLiveMode();
+          });
+        }
+        if (btnLeaveQuickLiveFromModal) {
+          btnLeaveQuickLiveFromModal.addEventListener('click', function () {
+            leaveOrEndQuickLiveSession(false);
+            closeQuickLiveModal();
+          });
+        }
+        if (btnSwitchQuickToCloud) {
+          btnSwitchQuickToCloud.addEventListener('click', function () {
+            closeQuickLiveModal();
+            openCloudModal();
+          });
+        }
+        if (btnQuickLiveFromCloudModal) {
+          btnQuickLiveFromCloudModal.addEventListener('click', function () {
+            closeCloudModal();
+            openQuickLiveModal();
+          });
         }
 
         if (btnCopyQuickCode) {
@@ -11413,6 +12090,13 @@
 
         if (btnCopyLiveClubLink) {
           btnCopyLiveClubLink.addEventListener('click', function () {
+            if (quickLiveState.active && quickLiveState.code) {
+              copyTextWithFeedback(
+                getQuickLiveUrl(quickLiveState.code),
+                'Link de sesión en vivo copiado'
+              );
+              return;
+            }
             if (!cloudSession.activeClub) return;
             const isCoach = canEditActivePlaybook();
             const staffCode = cloudSession.activeClub.staffInviteCode || '';
@@ -11426,6 +12110,10 @@
 
         if (btnToggleLiveCollab) {
           btnToggleLiveCollab.addEventListener('click', function () {
+            if (quickLiveState.active) {
+              leaveOrEndQuickLiveSession(false);
+              return;
+            }
             if (!cloudSession.user || !cloudSession.activeClubId || !window.PizarraCloud) return;
             const ls = cloudSession.liveSession;
             const liveActive = Boolean(ls && ls.active);
@@ -11503,6 +12191,10 @@
 
         if (btnToggleCoEdit) {
           btnToggleCoEdit.addEventListener('click', function () {
+            if (quickLiveState.active) {
+              toggleQuickLiveCoEdit();
+              return;
+            }
             if (!cloudSession.activeClubId || !cloudSession.liveSession || !window.PizarraCloud) return;
             const nextVal = !cloudSession.liveSession.allowCoEdit;
             window.PizarraCloud.setLiveSessionCoEdit(cloudSession.activeClubId, nextVal).then(
@@ -11524,10 +12216,24 @@
         let activeLiveQrUrl = '';
         if (btnLiveShowQr) {
           btnLiveShowQr.addEventListener('click', function () {
+            if (quickLiveState.active && quickLiveState.code) {
+              activeLiveQrUrl = getQuickLiveUrl(quickLiveState.code);
+              if (liveQrSubText) {
+                liveQrSubText.textContent = quickLiveState.allowCoEdit
+                  ? 'Sesión en vivo (pueden editar) · Poné tu nombre y entrás'
+                  : 'Sesión en vivo (solo lectura) · Poné tu nombre y entrás';
+              }
+              if (liveQrCodeText) liveQrCodeText.textContent = quickLiveState.code;
+              if (liveQrCanvas) {
+                renderQrToCanvas(liveQrCanvas, activeLiveQrUrl, 210);
+              }
+              if (liveQrBackdrop) liveQrBackdrop.classList.add('open');
+              return;
+            }
             if (!cloudSession.user || !cloudSession.activeClubId || !cloudSession.activeClub) {
               closeLiveMode();
-              openCloudModal();
-              showToast('Conectá o creá un Club para generar el QR en vivo del plantel');
+              openQuickLiveModal('host');
+              showToast('Poné tu nombre para iniciar la sesión y generar el código QR');
               return;
             }
             const code = cloudSession.activeClub.inviteCode || '';
@@ -11711,23 +12417,6 @@
         btnGoogleSignIn.addEventListener('click', function () {
           startGoogleAuthFlow('');
         });
-
-        if (btnLinkAdminEmail) {
-          btnLinkAdminEmail.addEventListener('click', async function () {
-            if (!window.PizarraCloud || !window.PizarraCloud.linkAdminEmail) return;
-            const rawEmail = (adminLinkEmailInput && adminLinkEmailInput.value) || '';
-            btnLinkAdminEmail.disabled = true;
-            try {
-              const linked = await window.PizarraCloud.linkAdminEmail(rawEmail);
-              if (adminLinkEmailInput) adminLinkEmailInput.value = '';
-              showToast('Correo vinculado como Admin Full: ' + linked);
-            } catch (err) {
-              showToast((err && err.message) || 'Ingresá un correo válido para vincular');
-            } finally {
-              btnLinkAdminEmail.disabled = false;
-            }
-          });
-        }
 
         btnGoogleSignOut.addEventListener('click', function () {
           if (!window.PizarraCloud) return;
@@ -12114,6 +12803,9 @@
         });
 
         window.addEventListener('beforeunload', function () {
+          if (quickLiveState.active) {
+            leaveOrEndQuickLiveSession(true);
+          }
           if (cloudSession.user && cloudSession.activeClubId) {
             syncPresenceNow(true);
           }
@@ -12262,6 +12954,10 @@
               closeOnboardingModal();
               return;
             }
+            if (quickLiveModal && quickLiveModal.classList.contains('open')) {
+              closeQuickLiveModal();
+              return;
+            }
             if (cloudModal.classList.contains('open')) {
               closeCloudModal();
               return;
@@ -12303,7 +12999,11 @@
         });
 
         window.addEventListener('hashchange', function () {
-          if (parseClubInviteFromHash(window.location.hash)) {
+          const quickCode = parseQuickLiveFromHash(window.location.hash);
+          if (quickCode) {
+            showAppView();
+            openQuickLiveModal('join', quickCode);
+          } else if (parseClubInviteFromHash(window.location.hash)) {
             showAppView();
             processPendingClubInvite();
           } else if (window.location.hash.indexOf('#play=') === 0) {
@@ -12320,9 +13020,10 @@
         loadLandingDemoSport('rugby');
 
         ensureSportSeeded(state.sport);
+        const bootQuickLiveCode = parseQuickLiveFromHash(window.location.hash);
         const bootHasClubInvite = parseClubInviteFromHash(window.location.hash) !== null;
         const bootHasSharedPlay = window.location.hash.indexOf('#play=') === 0;
-        if (bootHasClubInvite || !loadSharedPlayFromHash()) {
+        if (bootQuickLiveCode || bootHasClubInvite || !loadSharedPlayFromHash()) {
           const initialPlays = loadPlaybookFromStorage().filter(function (p) {
             return getPlaySport(p) === state.sport;
           });
@@ -12333,7 +13034,10 @@
           }
         }
 
-        if (bootHasClubInvite || bootHasSharedPlay) {
+        if (bootQuickLiveCode) {
+          showAppView();
+          openQuickLiveModal('join', bootQuickLiveCode);
+        } else if (bootHasClubInvite || bootHasSharedPlay) {
           showAppView();
           if (bootHasClubInvite) {
             processPendingClubInvite();
