@@ -394,7 +394,14 @@ function isAdminEmail(email: string, emailVerified: boolean): boolean {
   const MAX_PARTICIPANTS_PER_SESSION = 60;
   const SESSION_IDLE_TTL_MS = 12 * 60 * 60 * 1000;
   const PARTICIPANT_STALE_MS = 3 * 60 * 1000;
+  const QUICK_SESSIONS_CACHE_FILE = path.resolve(process.cwd(), '.quick-sessions-cache.json');
   const quickLiveSessions = new Map<string, QuickLiveSession>();
+  let saveCacheTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function sanitizeHexColor(raw: unknown, fallback: string): string {
+    const val = String(raw || '').trim();
+    return /^#[0-9a-fA-F]{3,8}$/.test(val) ? val : fallback;
+  }
 
   function timingSafeUtf8Equal(a: string, b: string): boolean {
     try {
@@ -484,7 +491,8 @@ function isAdminEmail(email: string, emailVerified: boolean): boolean {
         durationMs: clampNum(st.durationMs, 200, 15000, 1200),
         bluePlayers: sanitizePlayersArray(st.bluePlayers),
         redPlayers: sanitizePlayersArray(st.redPlayers),
-        ball: sanitizeBall(st.ball)
+        ball: sanitizeBall(st.ball),
+        strokes: sanitizeQuickStrokes(st.strokes)
       };
     });
 
@@ -494,7 +502,7 @@ function isAdminEmail(email: string, emailVerified: boolean): boolean {
       return {
         id: String(item.id || '').slice(0, 32),
         name: String(item.name || '').slice(0, 40),
-        color: String(item.color || '#2563EB').slice(0, 16),
+        color: sanitizeHexColor(item.color, '#2563EB'),
         members: Array.isArray(item.members)
           ? item.members.slice(0, 24).map((m) => String(m).slice(0, 32))
           : []
@@ -512,6 +520,8 @@ function isAdminEmail(email: string, emailVerified: boolean): boolean {
       lineCount: Math.round(clampNum(p.lineCount, 1, 22, 5)),
       showRival: p.showRival !== false,
       onlyCelulas: Boolean(p.onlyCelulas),
+      teamColor: sanitizeHexColor(p.teamColor, '#2563EB'),
+      rivalColor: sanitizeHexColor(p.rivalColor, '#DC2626'),
       celulas,
       bluePlayers: sanitizePlayersArray(p.bluePlayers),
       redPlayers: sanitizePlayersArray(p.redPlayers),
@@ -604,8 +614,99 @@ function isAdminEmail(email: string, emailVerified: boolean): boolean {
     }
   }
 
+  function saveQuickSessionsToDiskImmediate(): void {
+    try {
+      const serializable: Array<Record<string, unknown>> = [];
+      for (const s of quickLiveSessions.values()) {
+        if (!s.active) continue;
+        serializable.push({
+          code: s.code,
+          hostId: s.hostId,
+          hostSecret: s.hostSecret,
+          hostName: s.hostName,
+          allowCoEdit: s.allowCoEdit,
+          active: s.active,
+          rev: s.rev,
+          updatedById: s.updatedById,
+          createdAt: s.createdAt,
+          updatedAt: s.updatedAt,
+          play: s.play,
+          strokes: s.strokes,
+          participants: Array.from(s.participants.values())
+        });
+      }
+      const tmpFile = `${QUICK_SESSIONS_CACHE_FILE}.tmp`;
+      fs.writeFileSync(tmpFile, JSON.stringify({ savedAt: Date.now(), sessions: serializable }), 'utf8');
+      fs.renameSync(tmpFile, QUICK_SESSIONS_CACHE_FILE);
+    } catch (err) {
+      console.warn('No se pudo guardar la caché de sesiones en vivo:', err);
+    }
+  }
+
+  function scheduleQuickSessionsSave(): void {
+    if (saveCacheTimer) clearTimeout(saveCacheTimer);
+    saveCacheTimer = setTimeout(() => {
+      saveCacheTimer = null;
+      saveQuickSessionsToDiskImmediate();
+    }, 400);
+  }
+
+  function loadQuickSessionsFromDisk(): void {
+    try {
+      if (!fs.existsSync(QUICK_SESSIONS_CACHE_FILE)) return;
+      const raw = fs.readFileSync(QUICK_SESSIONS_CACHE_FILE, 'utf8');
+      const parsed = JSON.parse(raw) as { sessions?: Array<Record<string, unknown>> };
+      if (!parsed || !Array.isArray(parsed.sessions)) return;
+      const now = Date.now();
+      for (const item of parsed.sessions) {
+        if (!item || typeof item !== 'object') continue;
+        const code = normalizeQuickCode(item.code);
+        if (!code || !item.active) continue;
+        const updatedAt = Number(item.updatedAt) || 0;
+        if (now - updatedAt > SESSION_IDLE_TTL_MS) continue;
+        const participantsMap = new Map<string, QuickLiveParticipant>();
+        if (Array.isArray(item.participants)) {
+          for (const p of item.participants) {
+            if (!p || typeof p !== 'object') continue;
+            const pRec = p as Record<string, unknown>;
+            const pid = String(pRec.id || '').slice(0, 40);
+            if (!pid) continue;
+            participantsMap.set(pid, {
+              id: pid,
+              name: sanitizeDisplayName(pRec.name, 'Participante'),
+              role: pRec.role === 'coach' ? 'coach' : 'player',
+              joinedAt: Number(pRec.joinedAt) || now,
+              lastSeen: Number(pRec.lastSeen) || updatedAt
+            });
+          }
+        }
+        quickLiveSessions.set(code, {
+          code,
+          hostId: String(item.hostId || ''),
+          hostSecret: String(item.hostSecret || ''),
+          hostName: sanitizeDisplayName(item.hostName, 'Entrenador'),
+          allowCoEdit: Boolean(item.allowCoEdit),
+          active: true,
+          rev: Math.max(1, Number(item.rev) || 1),
+          updatedById: String(item.updatedById || item.hostId || ''),
+          createdAt: Number(item.createdAt) || updatedAt,
+          updatedAt,
+          play: sanitizeQuickPlay(item.play),
+          strokes: sanitizeQuickStrokes(item.strokes),
+          participants: participantsMap,
+          sseClients: new Map()
+        });
+      }
+    } catch (err) {
+      console.warn('No se pudo leer la caché de sesiones en vivo:', err);
+    }
+  }
+
+  loadQuickSessionsFromDisk();
+
   function pruneQuickSessions(): void {
     const now = Date.now();
+    let changed = false;
     for (const [code, s] of quickLiveSessions.entries()) {
       const stale = now - s.updatedAt > SESSION_IDLE_TTL_MS && s.sseClients.size === 0;
       if (!s.active || stale) {
@@ -619,7 +720,11 @@ function isAdminEmail(email: string, emailVerified: boolean): boolean {
           }
         }
         quickLiveSessions.delete(code);
+        changed = true;
       }
+    }
+    if (changed) {
+      scheduleQuickSessionsSave();
     }
   }
 
@@ -697,6 +802,7 @@ function isAdminEmail(email: string, emailVerified: boolean): boolean {
     };
 
     quickLiveSessions.set(code, session);
+    scheduleQuickSessionsSave();
     res.status(201).json({
       code,
       participantId: hostId,
@@ -750,6 +856,7 @@ function isAdminEmail(email: string, emailVerified: boolean): boolean {
       session.hostName = name;
     }
     session.updatedAt = now;
+    scheduleQuickSessionsSave();
 
     broadcastQuickSession(session, 'snapshot');
     res.json({
@@ -847,6 +954,7 @@ function isAdminEmail(email: string, emailVerified: boolean): boolean {
     session.strokes = sanitizeQuickStrokes(body.strokes);
     session.updatedById = isHost ? session.hostId : pid;
     session.updatedAt = now;
+    scheduleQuickSessionsSave();
 
     broadcastQuickSession(session, 'snapshot');
     res.json({ ok: true, rev: session.rev });
@@ -873,6 +981,7 @@ function isAdminEmail(email: string, emailVerified: boolean): boolean {
     for (const p of session.participants.values()) {
       p.role = p.id === session.hostId || session.allowCoEdit ? 'coach' : 'player';
     }
+    scheduleQuickSessionsSave();
 
     broadcastQuickSession(session, 'snapshot');
     res.json({ ok: true, session: serializePublicQuickSession(session) });
@@ -898,9 +1007,11 @@ function isAdminEmail(email: string, emailVerified: boolean): boolean {
       session.active = false;
       session.rev += 1;
       session.updatedAt = Date.now();
+      scheduleQuickSessionsSave();
       broadcastQuickSession(session, 'ended');
       setTimeout(() => {
         quickLiveSessions.delete(code);
+        scheduleQuickSessionsSave();
       }, 4000);
     } else if (pid && session.participants.has(pid)) {
       session.participants.delete(pid);
@@ -916,6 +1027,7 @@ function isAdminEmail(email: string, emailVerified: boolean): boolean {
         session.sseClients.delete(pid);
       }
       session.updatedAt = Date.now();
+      scheduleQuickSessionsSave();
       broadcastQuickSession(session, 'snapshot');
     }
 
@@ -940,6 +1052,17 @@ function isAdminEmail(email: string, emailVerified: boolean): boolean {
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Táctika server listening on http://0.0.0.0:${PORT}`);
   });
+
+  const handleShutdown = () => {
+    if (saveCacheTimer) {
+      clearTimeout(saveCacheTimer);
+      saveCacheTimer = null;
+    }
+    saveQuickSessionsToDiskImmediate();
+    process.exit(0);
+  };
+  process.once('SIGINT', handleShutdown);
+  process.once('SIGTERM', handleShutdown);
 }
 
 startServer().catch((err) => {

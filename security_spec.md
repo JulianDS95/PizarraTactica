@@ -24,3 +24,5 @@
 11. **Host-Locked Session Hijack:** Co-coach tries to update `/clubs/{clubId}/sessions/active` when `allowCoEdit == false`, or mutate `hostUid`. -> `PERMISSION_DENIED`
 12. **Oversized Array / String Payload (Denial of Wallet):** User writes `steps` with `> 40` items, `strokes` with `> 120` items, or `name` with `> 120` chars. -> `PERMISSION_DENIED`
 13. **Cross-Member Read Ack Forgery:** User B writes `/clubs/club_1/plays/play_1/acks/userA` pretending User A read the play. -> `PERMISSION_DENIED`
+14. **Rugby Squad Division Tampering or Oversized Roster:** User writes `/users/userA/rugbySquads/cuarta` (invalid division enum) or `players` with `> 23` items. -> `PERMISSION_DENIED`
+15. **Player Writing Club Matchday Squad:** Club member with `role: 'player'` tries to update `/clubs/club_1/rugbySquads/primera`. -> `PERMISSION_DENIED`

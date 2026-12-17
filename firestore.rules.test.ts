@@ -126,5 +126,21 @@ export const DIRTY_DOZEN_TESTS: DirtyDozenCase[] = [
     operation: 'create',
     expected: 'PERMISSION_DENIED',
     payload: { email: 'attacker@example.com', linkedUid: 'userA', role: 'admin', unlimitedAccess: true }
+  },
+  {
+    id: 16,
+    name: 'Invalid rugby squad division enum denied',
+    collectionPath: 'users/userA/rugbySquads/cuarta',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+    payload: { division: 'cuarta', ownerId: 'userA', players: [] }
+  },
+  {
+    id: 17,
+    name: 'Player role attempting to write club rugby squad denied',
+    collectionPath: 'clubs/club_1/rugbySquads/primera',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+    payload: { division: 'primera', ownerId: 'userPlayer', clubId: 'club_1', players: [] }
   }
 ];

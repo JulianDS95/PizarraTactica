@@ -32,7 +32,7 @@ service cloud.firestore {
     }
 
     function isValidSport(sport) {
-      return sport in ['rugby', 'football', 'basketball', 'volleyball', 'hockey', 'handball'];
+      return sport in ['rugby', 'football', 'futsal', 'basketball', 'volleyball', 'hockey', 'handball'];
     }
 
     function isOwner(userId) {
@@ -63,6 +63,17 @@ service cloud.firestore {
             exists(/databases/$(database)/documents/appAdmins/$(request.auth.token.email.lower()))
           )
         );
+    }
+
+    function isClubPlanUser() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)/billing/subscription) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)/billing/subscription).data.plan == 'club' &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)/billing/subscription).data.status in ['active', 'trialing'];
+    }
+
+    function hasMultiSportPrivilege() {
+      return isAdmin() || isClubPlanUser();
     }
 
     // Validation Helpers
@@ -232,6 +243,8 @@ service cloud.firestore {
           'lineCount',
           'showRival',
           'onlyCelulas',
+          'teamColor',
+          'rivalColor',
           'order',
           'celulas',
           'redPlayers',
@@ -244,6 +257,8 @@ service cloud.firestore {
         isValidId(data.ownerId) &&
         (!('sport' in data) || isValidSport(data.sport)) &&
         (!('formationId' in data) || (data.formationId is string && data.formationId.size() <= 64)) &&
+        (!('teamColor' in data) || (data.teamColor is string && data.teamColor.size() >= 4 && data.teamColor.size() <= 16 && data.teamColor.matches('^#[0-9a-fA-F]{3,8}$'))) &&
+        (!('rivalColor' in data) || (data.rivalColor is string && data.rivalColor.size() >= 4 && data.rivalColor.size() <= 16 && data.rivalColor.matches('^#[0-9a-fA-F]{3,8}$'))) &&
         data.mode in ['lineout', 'team', 'full', 'half', 'setpiece'] &&
         data.phase in ['attack', 'defense'] &&
         data.name is string &&
@@ -314,7 +329,7 @@ service cloud.firestore {
 
     function isValidClubMember(data, clubId, memberId) {
       return data.keys().hasAll(['uid', 'clubId', 'displayName', 'role', 'inviteCode', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['uid', 'clubId', 'displayName', 'role', 'inviteCode', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'clubId', 'displayName', 'role', 'assignedSport', 'email', 'inviteCode', 'createdAt', 'updatedAt']) &&
         isValidId(data.uid) &&
         data.uid == memberId &&
         isValidId(data.clubId) &&
@@ -322,7 +337,57 @@ service cloud.firestore {
         data.displayName is string &&
         data.displayName.size() <= 100 &&
         data.role in ['coach', 'player'] &&
+        (!('assignedSport' in data) || data.assignedSport == '' || isValidSport(data.assignedSport)) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 128)) &&
         isValidInviteCode(data.inviteCode) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidClubSubUser(data, clubId, subEmail) {
+      return data.keys().hasAll([
+          'email',
+          'uid',
+          'clubId',
+          'clubName',
+          'displayName',
+          'role',
+          'assignedSport',
+          'createdBy',
+          'active',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'email',
+          'uid',
+          'clubId',
+          'clubName',
+          'displayName',
+          'role',
+          'assignedSport',
+          'createdBy',
+          'active',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidAdminEmailId(subEmail) &&
+        data.email == subEmail &&
+        data.uid is string &&
+        data.uid.size() <= 128 &&
+        (data.uid == '' || isValidId(data.uid)) &&
+        isValidId(data.clubId) &&
+        data.clubId == clubId &&
+        data.clubName is string &&
+        data.clubName.size() >= 1 &&
+        data.clubName.size() <= 100 &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 100 &&
+        data.role in ['coach', 'player'] &&
+        isValidSport(data.assignedSport) &&
+        isValidId(data.createdBy) &&
+        data.active is bool &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -371,6 +436,8 @@ service cloud.firestore {
           'lineCount',
           'showRival',
           'onlyCelulas',
+          'teamColor',
+          'rivalColor',
           'celulas',
           'bluePlayers',
           'redPlayers',
@@ -381,6 +448,8 @@ service cloud.firestore {
         (!('activePlayId' in play) || play.activePlayId == null || (play.activePlayId is string && play.activePlayId.size() <= 128)) &&
         (!('sport' in play) || isValidSport(play.sport)) &&
         (!('formationId' in play) || (play.formationId is string && play.formationId.size() <= 64)) &&
+        (!('teamColor' in play) || (play.teamColor is string && play.teamColor.size() >= 4 && play.teamColor.size() <= 16 && play.teamColor.matches('^#[0-9a-fA-F]{3,8}$'))) &&
+        (!('rivalColor' in play) || (play.rivalColor is string && play.rivalColor.size() >= 4 && play.rivalColor.size() <= 16 && play.rivalColor.matches('^#[0-9a-fA-F]{3,8}$'))) &&
         play.mode in ['lineout', 'team', 'full', 'half', 'setpiece'] &&
         play.phase in ['attack', 'defense'] &&
         play.name is string &&
@@ -494,6 +563,51 @@ service cloud.firestore {
         data.lastActiveAt is timestamp;
     }
 
+    function isValidRugbyDivision(divisionId) {
+      return divisionId in ['primera', 'intermedia', 'pre'];
+    }
+
+    function isValidRugbyDivisionSquad(data, divisionId, expectedClubId) {
+      return data.keys().hasAll([
+          'division',
+          'ownerId',
+          'clubId',
+          'title',
+          'showOnBoard',
+          'players',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'division',
+          'ownerId',
+          'clubId',
+          'title',
+          'showOnBoard',
+          'players',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidRugbyDivision(divisionId) &&
+        data.division == divisionId &&
+        isValidId(data.ownerId) &&
+        data.clubId is string &&
+        data.clubId == expectedClubId &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 60 &&
+        data.showOnBoard is bool &&
+        data.players is list &&
+        data.players.size() <= 23 &&
+        (data.players.size() == 0 || data.players[0] is map) &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // Club Membership Helpers
     function isClubOwner(clubId) {
       return isSignedIn() &&
@@ -553,7 +667,21 @@ service cloud.firestore {
           'activeClubId',
           'joinedClubIds',
           'updatedAt'
-        ]);
+        ]) &&
+        (
+          !('primarySport' in existing()) ||
+          incoming().primarySport == existing().primarySport ||
+          !('onboardingCompleted' in existing()) ||
+          existing().onboardingCompleted == false ||
+          hasMultiSportPrivilege() ||
+          (
+            'email' in request.auth.token &&
+            request.auth.token.email is string &&
+            exists(/databases/$(database)/documents/subUserAssignments/$(request.auth.token.email.lower())) &&
+            get(/databases/$(database)/documents/subUserAssignments/$(request.auth.token.email.lower())).data.active == true &&
+            get(/databases/$(database)/documents/subUserAssignments/$(request.auth.token.email.lower())).data.assignedSport == incoming().primarySport
+          )
+        );
       allow delete: if false;
 
       // 1b. Protected Billing / Trial Subscription & Admin Full-Access Record
@@ -610,6 +738,8 @@ service cloud.firestore {
             'lineCount',
             'showRival',
             'onlyCelulas',
+            'teamColor',
+            'rivalColor',
             'order',
             'celulas',
             'redPlayers',
@@ -617,6 +747,36 @@ service cloud.firestore {
             'updatedAt'
           ]);
         allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(playId) && isOwner(userId);
+      }
+
+      // 2b. Personal Rugby Plantel Superior Matchday Squads
+      match /rugbySquads/{divisionId} {
+        allow get: if isValidId(userId) && isValidRugbyDivision(divisionId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isOwner(userId) &&
+          isValidRugbyDivisionSquad(incoming(), divisionId, '') &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isOwner(userId) &&
+          isValidRugbyDivisionSquad(incoming(), divisionId, '') &&
+          incoming().division == existing().division &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().clubId == existing().clubId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'showOnBoard',
+            'players',
+            'updatedByUid',
+            'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidRugbyDivision(divisionId) && isOwner(userId);
       }
     }
 
@@ -650,15 +810,28 @@ service cloud.firestore {
         allow create: if isVerifiedUser() &&
           isValidId(clubId) &&
           isValidId(memberId) &&
-          isOwner(memberId) &&
           isValidClubMember(incoming(), clubId, memberId) &&
           incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
           (
             // Owner bootstrapping their coach membership atomically
-            (incoming().role == 'coach' && isClubOwnerAfter(clubId)) ||
+            (isOwner(memberId) && incoming().role == 'coach' && isClubOwnerAfter(clubId)) ||
+            // Club Owner (Club Plan or Admin) directly creating a sub-user member assigned to a sport
+            (isClubOwner(clubId) && hasMultiSportPrivilege()) ||
+            // Verified user claiming their manual sub-user assignment doc
+            (
+              isOwner(memberId) &&
+              'email' in request.auth.token &&
+              request.auth.token.email is string &&
+              exists(/databases/$(database)/documents/subUserAssignments/$(request.auth.token.email.lower())) &&
+              get(/databases/$(database)/documents/subUserAssignments/$(request.auth.token.email.lower())).data.active == true &&
+              get(/databases/$(database)/documents/subUserAssignments/$(request.auth.token.email.lower())).data.clubId == clubId &&
+              get(/databases/$(database)/documents/subUserAssignments/$(request.auth.token.email.lower())).data.role == incoming().role &&
+              (!('assignedSport' in incoming()) || incoming().assignedSport == get(/databases/$(database)/documents/subUserAssignments/$(request.auth.token.email.lower())).data.assignedSport)
+            ) ||
             // Member joining via valid active invite code with role bound to invite.defaultRole
             (
+              isOwner(memberId) &&
               exists(/databases/$(database)/documents/clubInvites/$(incoming().inviteCode)) &&
               get(/databases/$(database)/documents/clubInvites/$(incoming().inviteCode)).data.clubId == clubId &&
               get(/databases/$(database)/documents/clubInvites/$(incoming().inviteCode)).data.active == true &&
@@ -683,11 +856,31 @@ service cloud.firestore {
           incoming().createdAt == existing().createdAt &&
           incoming().updatedAt == request.time &&
           (
-            // Owner updating member role or displayName
+            // Owner updating member role, displayName, or manually assigned sport
             (
               isClubOwner(clubId) &&
               incoming().inviteCode == existing().inviteCode &&
-              incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName', 'updatedAt'])
+              incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName', 'assignedSport', 'email', 'updatedAt']) &&
+              (
+                !('assignedSport' in incoming()) ||
+                (
+                  ('assignedSport' in existing() && incoming().assignedSport == existing().assignedSport) ||
+                  hasMultiSportPrivilege()
+                )
+              )
+            ) ||
+            // Verified sub-user syncing role/assignedSport from their active subUserAssignments record
+            (
+              isOwner(memberId) &&
+              incoming().inviteCode == existing().inviteCode &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['role', 'assignedSport', 'displayName', 'email', 'updatedAt']) &&
+              'email' in request.auth.token &&
+              request.auth.token.email is string &&
+              exists(/databases/$(database)/documents/subUserAssignments/$(request.auth.token.email.lower())) &&
+              get(/databases/$(database)/documents/subUserAssignments/$(request.auth.token.email.lower())).data.active == true &&
+              get(/databases/$(database)/documents/subUserAssignments/$(request.auth.token.email.lower())).data.clubId == clubId &&
+              get(/databases/$(database)/documents/subUserAssignments/$(request.auth.token.email.lower())).data.role == incoming().role &&
+              (!('assignedSport' in incoming()) || incoming().assignedSport == get(/databases/$(database)/documents/subUserAssignments/$(request.auth.token.email.lower())).data.assignedSport)
             ) ||
             // Member updating only their own displayName
             (
@@ -708,6 +901,56 @@ service cloud.firestore {
             )
           );
         allow delete: if isVerifiedUser() && isValidId(clubId) && isValidId(memberId) && (isClubOwner(clubId) || isOwner(memberId));
+      }
+
+      // 4b. Club Sub-Users & Manual Sport Assignments (Club Plan or Admin only)
+      match /subUsers/{subEmail} {
+        allow get: if isVerifiedUser() &&
+          isValidId(clubId) &&
+          isValidAdminEmailId(subEmail) &&
+          (
+            isClubOwner(clubId) ||
+            isAdmin() ||
+            ('email' in request.auth.token && request.auth.token.email is string && request.auth.token.email.lower() == subEmail)
+          );
+        allow list: if isVerifiedUser() && isValidId(clubId) && (isClubOwner(clubId) || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(clubId) &&
+          isValidAdminEmailId(subEmail) &&
+          isClubOwner(clubId) &&
+          hasMultiSportPrivilege() &&
+          isValidClubSubUser(incoming(), clubId, subEmail) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() &&
+          isValidId(clubId) &&
+          isValidAdminEmailId(subEmail) &&
+          isValidClubSubUser(incoming(), clubId, subEmail) &&
+          incoming().email == existing().email &&
+          incoming().clubId == existing().clubId &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            (
+              isClubOwner(clubId) &&
+              hasMultiSportPrivilege() &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'clubName', 'role', 'assignedSport', 'active', 'uid', 'updatedAt'])
+            ) ||
+            (
+              'email' in request.auth.token &&
+              request.auth.token.email is string &&
+              request.auth.token.email.lower() == subEmail &&
+              incoming().uid == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['uid', 'updatedAt'])
+            )
+          );
+        allow delete: if isVerifiedUser() &&
+          isValidId(clubId) &&
+          isValidAdminEmailId(subEmail) &&
+          (isClubOwner(clubId) || isAdmin()) &&
+          hasMultiSportPrivilege();
       }
 
       // 5. Shared Club Plays Subcollection
@@ -741,6 +984,8 @@ service cloud.firestore {
             'lineCount',
             'showRival',
             'onlyCelulas',
+            'teamColor',
+            'rivalColor',
             'order',
             'celulas',
             'redPlayers',
@@ -882,6 +1127,36 @@ service cloud.firestore {
           isValidId(memberId) &&
           (isOwner(memberId) || isClubOwner(clubId));
       }
+
+      // 8. Shared Club Rugby Plantel Superior Matchday Squads
+      match /rugbySquads/{divisionId} {
+        allow get: if isValidId(clubId) && isValidRugbyDivision(divisionId) && isClubMember(clubId);
+        allow list: if isValidId(clubId) && isClubMember(clubId);
+        allow create: if isVerifiedUser() &&
+          isValidId(clubId) &&
+          isClubCoach(clubId) &&
+          isValidRugbyDivisionSquad(incoming(), divisionId, clubId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() &&
+          isValidId(clubId) &&
+          isClubCoach(clubId) &&
+          isValidRugbyDivisionSquad(incoming(), divisionId, clubId) &&
+          incoming().division == existing().division &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().clubId == existing().clubId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'showOnBoard',
+            'players',
+            'updatedByUid',
+            'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isValidId(clubId) && isValidRugbyDivision(divisionId) && isClubCoach(clubId);
+      }
     }
 
     // 8. Invite Lookup (Get-only by exact code; no list enumeration)
@@ -945,6 +1220,52 @@ service cloud.firestore {
       allow delete: if isBootstrapAdmin() &&
         isValidAdminEmailId(adminEmail) &&
         adminEmail != 'juliandossantos95@gmail.com';
+    }
+
+    // 10. Club Sub-User Email Assignment Lookup (Exact-email get only; no list)
+    match /subUserAssignments/{subEmail} {
+      allow get: if isVerifiedUser() &&
+        isValidAdminEmailId(subEmail) &&
+        (
+          isAdmin() ||
+          ('email' in request.auth.token && request.auth.token.email is string && request.auth.token.email.lower() == subEmail) ||
+          (resource != null && existing().createdBy == request.auth.uid)
+        );
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidAdminEmailId(subEmail) &&
+        isClubOwner(incoming().clubId) &&
+        hasMultiSportPrivilege() &&
+        isValidClubSubUser(incoming(), incoming().clubId, subEmail) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidAdminEmailId(subEmail) &&
+        isValidClubSubUser(incoming(), existing().clubId, subEmail) &&
+        incoming().email == existing().email &&
+        incoming().clubId == existing().clubId &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isClubOwner(existing().clubId) &&
+            hasMultiSportPrivilege() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'clubName', 'role', 'assignedSport', 'active', 'uid', 'updatedAt'])
+          ) ||
+          (
+            'email' in request.auth.token &&
+            request.auth.token.email is string &&
+            request.auth.token.email.lower() == subEmail &&
+            incoming().uid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['uid', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() &&
+        isValidAdminEmailId(subEmail) &&
+        isClubOwner(existing().clubId) &&
+        hasMultiSportPrivilege();
     }
   }
 }

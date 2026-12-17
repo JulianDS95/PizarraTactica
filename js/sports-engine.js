@@ -1,10 +1,10 @@
-// Multi-Sport Tactical Board Engine (6 Sports)
+// Multi-Sport Tactical Board Engine (7 Sports)
 // Logical canvas size: 1000 x 620
 
 export const BOARD_W = 1000;
 export const BOARD_H = 620;
 
-export const SPORTS_ORDER = ['rugby', 'football', 'basketball', 'volleyball', 'hockey', 'handball'];
+export const SPORTS_ORDER = ['rugby', 'football', 'futsal', 'basketball', 'volleyball', 'hockey', 'handball'];
 
 export const SPORTS_CATALOG = {
   rugby: {
@@ -29,24 +29,55 @@ export const SPORTS_CATALOG = {
   football: {
     id: 'football',
     name: 'Fútbol',
-    shortLabel: 'Fútbol 11 / 7',
-    headline: 'Sistemas 4-3-3, 4-4-2, presión y pelota parada',
+    shortLabel: 'Fútbol 11 / 9 / 7 / 5',
+    headline: 'Variantes 11v11, 9v9, 7v7, 5v5 y pelota parada',
     accent: '#22C55E',
     ballName: 'Pelota',
     tokenRadius: 17,
-    categories: ['Primera División', 'Reserva', 'Sub-20 / Cuarta', 'Juveniles', 'Fútbol 7', 'Futsal', 'Femenino'],
+    categories: ['Primera División', 'Reserva', 'Sub-20 / Cuarta', 'Juveniles', 'Fútbol 9', 'Fútbol 7', 'Fútbol 5', 'Femenino'],
     modes: [
-      { id: 'full', label: 'Cancha completa (11v11)' },
+      { id: 'full', label: 'Cancha completa' },
       { id: 'half', label: 'Media cancha · Pelota parada' }
     ],
     defaultMode: 'full',
     formations: [
-      { id: 'f11_433', label: '11v11 · 4-3-3', mode: 'full' },
-      { id: 'f11_442', label: '11v11 · 4-4-2', mode: 'full' },
-      { id: 'f11_352', label: '11v11 · 3-5-2', mode: 'full' },
-      { id: 'f7_231', label: 'Fútbol 7 · 2-3-1', mode: 'full' },
-      { id: 'f_corner', label: 'Tiro de esquina / Área', mode: 'half' },
-      { id: 'f_freekick', label: 'Tiro libre frontal', mode: 'half' }
+      { id: 'f11_433', label: '11v11 · 4-3-3', mode: 'full', teamSize: 11 },
+      { id: 'f11_442', label: '11v11 · 4-4-2', mode: 'full', teamSize: 11 },
+      { id: 'f11_352', label: '11v11 · 3-5-2', mode: 'full', teamSize: 11 },
+      { id: 'f9_332', label: '9v9 · 3-3-2', mode: 'full', teamSize: 9 },
+      { id: 'f9_341', label: '9v9 · 3-4-1', mode: 'full', teamSize: 9 },
+      { id: 'f7_231', label: '7v7 · 2-3-1', mode: 'full', teamSize: 7 },
+      { id: 'f7_321', label: '7v7 · 3-2-1', mode: 'full', teamSize: 7 },
+      { id: 'f5_121', label: '5v5 · 1-2-1 (Rombo)', mode: 'full', teamSize: 5 },
+      { id: 'f5_22', label: '5v5 · 2-2 (Cuadrado)', mode: 'full', teamSize: 5 },
+      { id: 'f_corner', label: '11v11 · Tiro de esquina / Área', mode: 'half', teamSize: 11 },
+      { id: 'f_freekick', label: '11v11 · Tiro libre frontal', mode: 'half', teamSize: 11 },
+      { id: 'f9_corner', label: '9v9 · Tiro de esquina / Área', mode: 'half', teamSize: 9 },
+      { id: 'f7_corner', label: '7v7 · Tiro de esquina / Área', mode: 'half', teamSize: 7 },
+      { id: 'f5_corner', label: '5v5 · Balón parado / Córner', mode: 'half', teamSize: 5 }
+    ]
+  },
+  futsal: {
+    id: 'futsal',
+    name: 'Futsal',
+    shortLabel: 'Futsal 5v5',
+    headline: 'Rotaciones 4-0, 3-1 pívot, arquero-jugador y 10m',
+    accent: '#14B8A6',
+    ballName: 'Balón de futsal',
+    tokenRadius: 20,
+    categories: ['Primera / AFA', 'Reserva', 'Inferiores', 'Sub-20', 'Femenino', 'Amateur'],
+    modes: [
+      { id: 'full', label: 'Cancha completa (5v5)' },
+      { id: 'half', label: 'Media cancha · Balón parado' }
+    ],
+    defaultMode: 'full',
+    formations: [
+      { id: 'fs_31', label: '3-1 con Pívot', mode: 'full' },
+      { id: 'fs_40', label: '4-0 Rotación en línea', mode: 'full' },
+      { id: 'fs_121', label: 'Rombo 1-2-1', mode: 'full' },
+      { id: 'fs_fly5', label: 'Arquero-jugador (5v4)', mode: 'half' },
+      { id: 'fs_corner', label: 'Córner / Lateral ofensivo', mode: 'half' },
+      { id: 'fs_freekick', label: 'Tiro libre / Doble penal (10m)', mode: 'half' }
     ]
   },
   basketball: {
@@ -162,6 +193,39 @@ export function buildSportBlueFormation(sportId, mode, phase, formationId) {
 
   if (sportId === 'football') {
     if (mode === 'half') {
+      if (fId === 'f5_corner') {
+        return [
+          { id: '1', num: '1', role: 'Arq', x: 500, y: 565 },
+          { id: '2', num: '2', role: 'Cierre', x: 500, y: 375 },
+          { id: '7', num: '7', role: 'Ejecutante', x: 882, y: 74 },
+          { id: '10', num: '10', role: 'Apoyo corto', x: 715, y: 155 },
+          { id: '9', num: '9', role: 'Área', x: 485, y: 165 }
+        ];
+      }
+      if (fId === 'f7_corner') {
+        return [
+          { id: '1', num: '1', role: 'Arq', x: 500, y: 568 },
+          { id: '2', num: '2', role: 'Cierre', x: 390, y: 410 },
+          { id: '3', num: '3', role: 'Cierre', x: 610, y: 410 },
+          { id: '8', num: '8', role: 'Rebote', x: 495, y: 275 },
+          { id: '7', num: '7', role: 'Ejecutante', x: 885, y: 68 },
+          { id: '10', num: '10', role: '1er palo', x: 445, y: 155 },
+          { id: '9', num: '9', role: '2do palo', x: 565, y: 150 }
+        ];
+      }
+      if (fId === 'f9_corner') {
+        return [
+          { id: '1', num: '1', role: 'Arq', x: 500, y: 572 },
+          { id: '2', num: '2', role: 'Cierre', x: 375, y: 420 },
+          { id: '6', num: '6', role: 'Cierre', x: 625, y: 420 },
+          { id: '5', num: '5', role: 'Rebote', x: 500, y: 295 },
+          { id: '8', num: '8', role: 'Borde área', x: 390, y: 265 },
+          { id: '7', num: '7', role: 'Ejecutante', x: 888, y: 66 },
+          { id: '4', num: '4', role: '1er palo', x: 445, y: 162 },
+          { id: '9', num: '9', role: 'Centro área', x: 515, y: 145 },
+          { id: '11', num: '11', role: '2do palo', x: 585, y: 155 }
+        ];
+      }
       if (fId === 'f_freekick') {
         return [
           { id: '1', num: '1', role: 'Arq', x: 500, y: 570 },
@@ -177,7 +241,7 @@ export function buildSportBlueFormation(sportId, mode, phase, formationId) {
           { id: '3', num: '3', role: 'Arrastre', x: 740, y: 230 }
         ];
       }
-      // Corner / box play
+      // Corner / box play (11v11)
       return [
         { id: '1', num: '1', role: 'Arq', x: 500, y: 575 },
         { id: '2', num: '2', role: 'Cierre', x: 370, y: 430 },
@@ -190,6 +254,41 @@ export function buildSportBlueFormation(sportId, mode, phase, formationId) {
         { id: '9', num: '9', role: 'Centro área', x: 510, y: 145 },
         { id: '3', num: '3', role: '2do palo', x: 580, y: 155 },
         { id: '11', num: '11', role: 'Arrastre', x: 390, y: 150 }
+      ];
+    }
+
+    if (fId === 'f5_121') {
+      const shiftX = isDef ? -40 : 0;
+      return [
+        { id: '1', num: '1', role: 'Arq', x: 108, y: 310 },
+        { id: '2', num: '2', role: 'Cierre', x: 265 + shiftX, y: 310 },
+        { id: '7', num: '7', role: 'Ala Izq', x: 445 + shiftX, y: 155 },
+        { id: '10', num: '10', role: 'Ala Der', x: 445 + shiftX, y: 465 },
+        { id: '9', num: '9', role: 'Pívot', x: 640 + shiftX, y: 310 }
+      ];
+    }
+
+    if (fId === 'f5_22') {
+      const shiftX = isDef ? -40 : 0;
+      return [
+        { id: '1', num: '1', role: 'Arq', x: 108, y: 310 },
+        { id: '2', num: '2', role: 'Base Izq', x: 280 + shiftX, y: 200 },
+        { id: '3', num: '3', role: 'Base Der', x: 280 + shiftX, y: 420 },
+        { id: '10', num: '10', role: 'Punta Izq', x: 545 + shiftX, y: 185 },
+        { id: '9', num: '9', role: 'Punta Der', x: 545 + shiftX, y: 435 }
+      ];
+    }
+
+    if (fId === 'f7_321') {
+      const shiftX = isDef ? -42 : 0;
+      return [
+        { id: '1', num: '1', role: 'Arq', x: 105, y: 310 },
+        { id: '3', num: '3', role: 'Lat Izq', x: 265 + shiftX, y: 145 },
+        { id: '4', num: '4', role: 'Central', x: 245 + shiftX, y: 310 },
+        { id: '2', num: '2', role: 'Lat Der', x: 265 + shiftX, y: 475 },
+        { id: '8', num: '8', role: 'Int Izq', x: 460 + shiftX, y: 220 },
+        { id: '10', num: '10', role: 'Int Der', x: 460 + shiftX, y: 400 },
+        { id: '9', num: '9', role: 'Punta', x: 665 + shiftX, y: 310 }
       ];
     }
 
@@ -213,6 +312,36 @@ export function buildSportBlueFormation(sportId, mode, phase, formationId) {
             { id: '11', num: '11', role: 'Ext Der', x: 495, y: 485 },
             { id: '9', num: '9', role: 'Punta', x: 675, y: 310 }
           ];
+    }
+
+    if (fId === 'f9_332') {
+      const shiftX = isDef ? -44 : 0;
+      return [
+        { id: '1', num: '1', role: 'Arq', x: 98, y: 310 },
+        { id: '3', num: '3', role: 'Def Izq', x: 255 + shiftX, y: 145 },
+        { id: '4', num: '4', role: 'Central', x: 235 + shiftX, y: 310 },
+        { id: '2', num: '2', role: 'Def Der', x: 255 + shiftX, y: 475 },
+        { id: '8', num: '8', role: 'Vol Izq', x: 455 + shiftX, y: 165 },
+        { id: '5', num: '5', role: 'Medio', x: 425 + shiftX, y: 310 },
+        { id: '10', num: '10', role: 'Vol Der', x: 455 + shiftX, y: 455 },
+        { id: '11', num: '11', role: 'Punta Izq', x: 660 + shiftX, y: 225 },
+        { id: '9', num: '9', role: 'Punta Der', x: 660 + shiftX, y: 395 }
+      ];
+    }
+
+    if (fId === 'f9_341') {
+      const shiftX = isDef ? -44 : 0;
+      return [
+        { id: '1', num: '1', role: 'Arq', x: 98, y: 310 },
+        { id: '3', num: '3', role: 'Stopper Izq', x: 250 + shiftX, y: 155 },
+        { id: '4', num: '4', role: 'Líbero', x: 230 + shiftX, y: 310 },
+        { id: '2', num: '2', role: 'Stopper Der', x: 250 + shiftX, y: 465 },
+        { id: '11', num: '11', role: 'Carril Izq', x: 450 + shiftX, y: 112 },
+        { id: '5', num: '5', role: 'Pivote', x: 415 + shiftX, y: 248 },
+        { id: '8', num: '8', role: 'Interior', x: 415 + shiftX, y: 372 },
+        { id: '7', num: '7', role: 'Carril Der', x: 450 + shiftX, y: 508 },
+        { id: '9', num: '9', role: 'Punta', x: 685 + shiftX, y: 310 }
+      ];
     }
 
     if (fId === 'f11_442') {
@@ -261,6 +390,69 @@ export function buildSportBlueFormation(sportId, mode, phase, formationId) {
       { id: '11', num: '11', role: 'Ext Izq', x: 645 + shiftX, y: 120 },
       { id: '9', num: '9', role: '9', x: 695 + shiftX, y: 310 },
       { id: '7', num: '7', role: 'Ext Der', x: 645 + shiftX, y: 500 }
+    ];
+  }
+
+  if (sportId === 'futsal') {
+    if (mode === 'half') {
+      if (fId === 'fs_fly5') {
+        return [
+          { id: '5', num: 'AJ', role: 'Arq-Jugador', x: 500, y: 455 },
+          { id: '7', num: '7', role: 'Ala Izq', x: 235, y: 335 },
+          { id: '8', num: '8', role: 'Ala Der', x: 765, y: 335 },
+          { id: '4', num: '4', role: '2do Palo', x: 290, y: 155 },
+          { id: '10', num: '10', role: 'Pívot / Línea', x: 695, y: 165 }
+        ];
+      }
+      if (fId === 'fs_freekick') {
+        return [
+          { id: '1', num: '1', role: 'Arq', x: 500, y: 558 },
+          { id: '10', num: '10', role: 'Pateador', x: 485, y: 375 },
+          { id: '7', num: '7', role: 'Finta', x: 545, y: 375 },
+          { id: '8', num: '8', role: '2do Palo', x: 660, y: 195 },
+          { id: '4', num: '4', role: 'Rebote', x: 345, y: 245 }
+        ];
+      }
+      // Corner / kick-in attack
+      return [
+        { id: '1', num: '1', role: 'Arq', x: 500, y: 558 },
+        { id: '7', num: '7', role: 'Ejecutante', x: 878, y: 74 },
+        { id: '4', num: '4', role: 'Cierre', x: 495, y: 385 },
+        { id: '8', num: '8', role: 'Bloqueo', x: 415, y: 235 },
+        { id: '10', num: '10', role: '2do Palo', x: 365, y: 165 }
+      ];
+    }
+
+    if (fId === 'fs_40') {
+      const shiftX = isDef ? -45 : 0;
+      return [
+        { id: '1', num: '1', role: 'Arq', x: 102, y: 310 },
+        { id: '4', num: '4', role: 'Cierre Izq', x: 335 + shiftX, y: 230 },
+        { id: '5', num: '5', role: 'Cierre Der', x: 335 + shiftX, y: 390 },
+        { id: '7', num: '7', role: 'Ala Izq', x: 485 + shiftX, y: 135 },
+        { id: '10', num: '10', role: 'Ala Der', x: 485 + shiftX, y: 485 }
+      ];
+    }
+
+    if (fId === 'fs_121') {
+      const shiftX = isDef ? -45 : 0;
+      return [
+        { id: '1', num: '1', role: 'Arq', x: 102, y: 310 },
+        { id: '4', num: '4', role: 'Cierre', x: 280 + shiftX, y: 310 },
+        { id: '7', num: '7', role: 'Ala Izq', x: 455 + shiftX, y: 155 },
+        { id: '8', num: '8', role: 'Ala Der', x: 455 + shiftX, y: 465 },
+        { id: '9', num: '9', role: 'Pívot', x: 645 + shiftX, y: 310 }
+      ];
+    }
+
+    // Default Futsal 3-1 con Pívot
+    const shiftX = isDef ? -45 : 0;
+    return [
+      { id: '1', num: '1', role: 'Arq', x: 102, y: 310 },
+      { id: '4', num: '4', role: 'Cierre', x: 260 + shiftX, y: 310 },
+      { id: '7', num: '7', role: 'Ala Izq', x: 420 + shiftX, y: 140 },
+      { id: '8', num: '8', role: 'Ala Der', x: 420 + shiftX, y: 480 },
+      { id: '10', num: '10', role: 'Pívot', x: 650 + shiftX, y: 295 }
     ];
   }
 
@@ -447,11 +639,32 @@ export function buildSportBlueFormation(sportId, mode, phase, formationId) {
   return [];
 }
 
-export function buildSportRedFormation(sportId, mode, phase) {
+export function buildSportRedFormation(sportId, mode, phase, formationId) {
   const isDef = phase === 'defense';
+  const fId = String(formationId || '');
 
   if (sportId === 'football') {
     if (mode === 'half') {
+      if (fId.startsWith('f5_')) {
+        return [
+          { id: 'r1', num: '1', role: 'Arq', x: 500, y: 76 },
+          { id: 'r2', num: '2', role: 'Marca', x: 435, y: 165 },
+          { id: 'r4', num: '4', role: 'Marca', x: 555, y: 165 },
+          { id: 'r3', num: '3', role: 'Cierre', x: 495, y: 235 },
+          { id: 'r5', num: '5', role: 'Rebote', x: 645, y: 195 }
+        ];
+      }
+      if (fId.startsWith('f7_')) {
+        return [
+          { id: 'r1', num: '1', role: 'Arq', x: 500, y: 74 },
+          { id: 'r2', num: '2', role: 'Marca', x: 405, y: 150 },
+          { id: 'r4', num: '4', role: 'Marca', x: 495, y: 140 },
+          { id: 'r5', num: '5', role: 'Marca', x: 585, y: 150 },
+          { id: 'r3', num: '3', role: 'Primer palo', x: 660, y: 165 },
+          { id: 'r6', num: '6', role: 'Barrera', x: 515, y: 245 },
+          { id: 'r8', num: '8', role: 'Rebote', x: 420, y: 255 }
+        ];
+      }
       return [
         { id: 'r1', num: '1', role: 'Arq', x: 500, y: 74 },
         { id: 'r2', num: '2', role: 'Marca', x: 395, y: 145 },
@@ -462,16 +675,90 @@ export function buildSportRedFormation(sportId, mode, phase) {
         { id: 'r8', num: '8', role: 'Barrera', x: 515, y: 255 }
       ];
     }
+    if (fId.startsWith('f5_')) {
+      return [
+        { id: 'r1', num: '1', role: 'Arq', x: 896, y: 310 },
+        { id: 'r2', num: '2', role: 'Cierre', x: 745, y: 310 },
+        { id: 'r4', num: '4', role: 'Ala', x: 615, y: 175 },
+        { id: 'r5', num: '5', role: 'Ala', x: 615, y: 445 },
+        { id: 'r9', num: '9', role: 'Pívot', x: 475, y: 310 }
+      ];
+    }
+    if (fId.startsWith('f7_')) {
+      return [
+        { id: 'r1', num: '1', role: 'Arq', x: 898, y: 310 },
+        { id: 'r2', num: '2', role: 'Def Izq', x: 755, y: 195 },
+        { id: 'r3', num: '3', role: 'Def Der', x: 755, y: 425 },
+        { id: 'r6', num: '6', role: 'Central', x: 615, y: 310 },
+        { id: 'r7', num: '7', role: 'Vol Izq', x: 560, y: 145 },
+        { id: 'r11', num: '11', role: 'Vol Der', x: 560, y: 475 },
+        { id: 'r9', num: '9', role: 'Punta', x: 435, y: 310 }
+      ];
+    }
+    if (fId.startsWith('f9_')) {
+      return [
+        { id: 'r1', num: '1', role: 'Arq', x: 902, y: 310 },
+        { id: 'r2', num: '2', role: 'Def Izq', x: 765, y: 155 },
+        { id: 'r4', num: '4', role: 'Central', x: 780, y: 310 },
+        { id: 'r3', num: '3', role: 'Def Der', x: 765, y: 465 },
+        { id: 'r6', num: '6', role: 'Vol Izq', x: 615, y: 185 },
+        { id: 'r5', num: '5', role: 'Medio', x: 630, y: 310 },
+        { id: 'r8', num: '8', role: 'Vol Der', x: 615, y: 435 },
+        { id: 'r10', num: '10', role: 'Punta', x: 465, y: 235 },
+        { id: 'r9', num: '9', role: 'Punta', x: 465, y: 385 }
+      ];
+    }
+    // 11v11 rival
     return [
       { id: 'r1', num: '1', role: 'Arq', x: 904, y: 310 },
       { id: 'r2', num: '2', role: 'Lat', x: 755, y: 120 },
       { id: 'r4', num: '4', role: 'Cent', x: 770, y: 245 },
       { id: 'r5', num: '5', role: 'Cent', x: 770, y: 375 },
       { id: 'r3', num: '3', role: 'Lat', x: 755, y: 500 },
-      { id: 'r6', num: '6', role: 'Medio', x: 615, y: 250 },
-      { id: 'r8', num: '8', role: 'Medio', x: 615, y: 370 },
-      { id: 'r10', num: '10', role: 'Enganche', x: 535, y: 310 },
-      { id: 'r9', num: '9', role: 'Punta', x: 430, y: 310 }
+      { id: 'r6', num: '6', role: 'Medio', x: 615, y: 230 },
+      { id: 'r8', num: '8', role: 'Medio', x: 615, y: 390 },
+      { id: 'r10', num: '10', role: 'Enganche', x: 540, y: 310 },
+      { id: 'r7', num: '7', role: 'Ext', x: 470, y: 155 },
+      { id: 'r9', num: '9', role: 'Punta', x: 430, y: 310 },
+      { id: 'r11', num: '11', role: 'Ext', x: 470, y: 465 }
+    ];
+  }
+
+  if (sportId === 'futsal') {
+    if (mode === 'half') {
+      if (fId === 'fs_fly5') {
+        // 4 defenders in tight diamond/box against 5v4 overload
+        return [
+          { id: 'r1', num: '1', role: 'Arq', x: 500, y: 80 },
+          { id: 'r2', num: '2', role: 'Cierre Izq', x: 385, y: 190 },
+          { id: 'r3', num: '3', role: 'Cierre Der', x: 615, y: 190 },
+          { id: 'r4', num: '4', role: 'Punta Izq', x: 420, y: 295 },
+          { id: 'r5', num: '5', role: 'Punta Der', x: 580, y: 295 }
+        ];
+      }
+      return [
+        { id: 'r1', num: '1', role: 'Arq', x: 500, y: 78 },
+        { id: 'r2', num: '2', role: '1er Palo', x: 615, y: 145 },
+        { id: 'r3', num: '3', role: 'Zona', x: 495, y: 185 },
+        { id: 'r4', num: '4', role: '2do Palo', x: 390, y: 165 },
+        { id: 'r5', num: '5', role: 'Rebote', x: 555, y: 270 }
+      ];
+    }
+    if (isDef) {
+      return [
+        { id: 'r1', num: '1', role: 'Arq', x: 896, y: 310 },
+        { id: 'r2', num: '2', role: 'Cierre', x: 715, y: 310 },
+        { id: 'r3', num: '3', role: 'Ala Izq', x: 560, y: 175 },
+        { id: 'r4', num: '4', role: 'Ala Der', x: 560, y: 445 },
+        { id: 'r5', num: '5', role: 'Pívot', x: 405, y: 310 }
+      ];
+    }
+    return [
+      { id: 'r1', num: '1', role: 'Arq', x: 896, y: 310 },
+      { id: 'r2', num: '2', role: 'Cierre', x: 735, y: 310 },
+      { id: 'r3', num: '3', role: 'Ala', x: 605, y: 180 },
+      { id: 'r4', num: '4', role: 'Ala', x: 605, y: 440 },
+      { id: 'r5', num: '5', role: 'Punta', x: 465, y: 310 }
     ];
   }
 
@@ -596,6 +883,15 @@ export function buildSportStarterPlays(sportId) {
     setPos(f1s3, '9', 810, 295);
     setPos(f1s3, '7', 790, 420);
 
+    const f7s1 = buildSportBlueFormation('football', 'full', 'attack', 'f7_231');
+    const f7s2 = JSON.parse(JSON.stringify(f7s1));
+    setPos(f7s2, '6', 495, 295);
+    setPos(f7s2, '7', 610, 130);
+    setPos(f7s2, '9', 725, 340);
+    const f7s3 = JSON.parse(JSON.stringify(f7s2));
+    setPos(f7s3, '7', 765, 180);
+    setPos(f7s3, '11', 750, 430);
+
     const c1s1 = buildSportBlueFormation('football', 'half', 'attack', 'f_corner');
     const c1s2 = JSON.parse(JSON.stringify(c1s1));
     setPos(c1s2, '4', 455, 125);
@@ -615,28 +911,66 @@ export function buildSportStarterPlays(sportId) {
         showRival: true,
         onlyCelulas: false,
         celulas: [],
-        redPlayers: buildSportRedFormation('football', 'full', 'attack'),
+        redPlayers: buildSportRedFormation('football', 'full', 'attack', 'f11_433'),
         steps: [
           {
             id: makeUid(),
             text: 'Inicio: posesión de #5 ante presión media rival',
             bluePlayers: f1s1,
-            redPlayers: buildSportRedFormation('football', 'full', 'attack'),
+            redPlayers: buildSportRedFormation('football', 'full', 'attack', 'f11_433'),
             ball: { mode: 'player', playerId: '5', x: 405, y: 310 }
           },
           {
             id: makeUid(),
             text: 'Descarga rápida al interior #8 y desmarque de #11 en banda',
             bluePlayers: f1s2,
-            redPlayers: buildSportRedFormation('football', 'full', 'attack'),
+            redPlayers: buildSportRedFormation('football', 'full', 'attack', 'f11_433'),
             ball: { mode: 'player', playerId: '8', x: 530, y: 170 }
           },
           {
             id: makeUid(),
             text: 'Pase al espacio para #11 y centro al área para #9 y #7',
             bluePlayers: f1s3,
-            redPlayers: buildSportRedFormation('football', 'full', 'attack'),
+            redPlayers: buildSportRedFormation('football', 'full', 'attack', 'f11_433'),
             ball: { mode: 'player', playerId: '11', x: 820, y: 165 }
+          }
+        ],
+        updatedAt: new Date().toISOString()
+      },
+      {
+        id: 'starter_fb_f7_' + makeUid().slice(0, 6),
+        sport: 'football',
+        formationId: 'f7_231',
+        mode: 'full',
+        phase: 'attack',
+        name: 'F7 · Salida 2-3-1 y diagonal al espacio',
+        notes: 'Central #6 fija por dentro y lanza en profundidad sobre #7 mientras #9 arrastra marca hacia el lado opuesto.',
+        lineCount: 7,
+        showRival: true,
+        onlyCelulas: false,
+        celulas: [],
+        redPlayers: buildSportRedFormation('football', 'full', 'attack', 'f7_231'),
+        steps: [
+          {
+            id: makeUid(),
+            text: 'Inicio en 2-3-1 con posesión en el eje (#6)',
+            bluePlayers: f7s1,
+            redPlayers: buildSportRedFormation('football', 'full', 'attack', 'f7_231'),
+            ball: { mode: 'player', playerId: '6', x: 445, y: 310 }
+          },
+          {
+            id: makeUid(),
+            text: 'Movimiento de #9 arrastrando marca y ruptura de #7',
+            bluePlayers: f7s2,
+            redPlayers: buildSportRedFormation('football', 'full', 'attack', 'f7_231'),
+            ball: { mode: 'player', playerId: '6', x: 495, y: 295 }
+          },
+          {
+            id: makeUid(),
+            text: 'Definición o pase atrás a la llegada de #11',
+            bluePlayers: f7s3,
+            redPlayers: buildSportRedFormation('football', 'full', 'attack', 'f7_231'),
+            ball: { mode: 'player', playerId: '7', x: 765, y: 180 }
           }
         ],
         updatedAt: new Date().toISOString()
@@ -653,21 +987,121 @@ export function buildSportStarterPlays(sportId) {
         showRival: true,
         onlyCelulas: false,
         celulas: [],
-        redPlayers: buildSportRedFormation('football', 'half', 'attack'),
+        redPlayers: buildSportRedFormation('football', 'half', 'attack', 'f_corner'),
         steps: [
           {
             id: makeUid(),
             text: 'Posición inicial de córner con #7 perfilado',
             bluePlayers: c1s1,
-            redPlayers: buildSportRedFormation('football', 'half', 'attack'),
+            redPlayers: buildSportRedFormation('football', 'half', 'attack', 'f_corner'),
             ball: { mode: 'player', playerId: '7', x: 890, y: 66 }
           },
           {
             id: makeUid(),
             text: 'Envío tenso al primer palo (#4) y ataque de #9 al segundo',
             bluePlayers: c1s2,
-            redPlayers: buildSportRedFormation('football', 'half', 'attack'),
+            redPlayers: buildSportRedFormation('football', 'half', 'attack', 'f_corner'),
             ball: { mode: 'player', playerId: '9', x: 515, y: 118 }
+          }
+        ],
+        updatedAt: new Date().toISOString()
+      }
+    ];
+  }
+
+  if (sportId === 'futsal') {
+    const fs1s1 = buildSportBlueFormation('futsal', 'full', 'attack', 'fs_31');
+    const fs1s2 = JSON.parse(JSON.stringify(fs1s1));
+    setPos(fs1s2, '4', 355, 195);
+    setPos(fs1s2, '7', 540, 118);
+    setPos(fs1s2, '10', 710, 210);
+    const fs1s3 = JSON.parse(JSON.stringify(fs1s2));
+    setPos(fs1s3, '7', 665, 155);
+    setPos(fs1s3, '8', 685, 425);
+    setPos(fs1s3, '10', 765, 290);
+
+    const fs2s1 = buildSportBlueFormation('futsal', 'half', 'attack', 'fs_fly5');
+    const fs2s2 = JSON.parse(JSON.stringify(fs2s1));
+    setPos(fs2s2, '5', 435, 395);
+    setPos(fs2s2, '7', 215, 255);
+    setPos(fs2s2, '4', 325, 130);
+    const fs2s3 = JSON.parse(JSON.stringify(fs2s2));
+    setPos(fs2s3, '8', 755, 240);
+    setPos(fs2s3, '10', 610, 145);
+
+    return [
+      {
+        id: 'starter_fs_31_' + makeUid().slice(0, 6),
+        sport: 'futsal',
+        formationId: 'fs_31',
+        mode: 'full',
+        phase: 'attack',
+        name: 'FS-01 · Salida 3-1 y paralela al Pívot',
+        notes: 'Cierre (#4) juega con Ala (#7), pasa y corta por el eje mientras Pívot (#10) fija y descarga al 2do palo (#8).',
+        lineCount: 5,
+        showRival: true,
+        onlyCelulas: false,
+        celulas: [],
+        redPlayers: buildSportRedFormation('futsal', 'full', 'attack', 'fs_31'),
+        steps: [
+          {
+            id: makeUid(),
+            text: 'Posesión de Cierre (#4) en sistema 3-1',
+            bluePlayers: fs1s1,
+            redPlayers: buildSportRedFormation('futsal', 'full', 'attack', 'fs_31'),
+            ball: { mode: 'player', playerId: '4', x: 260, y: 310 }
+          },
+          {
+            id: makeUid(),
+            text: 'Pase a banda para #7 y paralela al Pívot (#10)',
+            bluePlayers: fs1s2,
+            redPlayers: buildSportRedFormation('futsal', 'full', 'attack', 'fs_31'),
+            ball: { mode: 'player', playerId: '10', x: 710, y: 210 }
+          },
+          {
+            id: makeUid(),
+            text: 'Descarga de cara para #7 o cruce al 2do palo (#8)',
+            bluePlayers: fs1s3,
+            redPlayers: buildSportRedFormation('futsal', 'full', 'attack', 'fs_31'),
+            ball: { mode: 'player', playerId: '8', x: 685, y: 425 }
+          }
+        ],
+        updatedAt: new Date().toISOString()
+      },
+      {
+        id: 'starter_fs_5v4_' + makeUid().slice(0, 6),
+        sport: 'futsal',
+        formationId: 'fs_fly5',
+        mode: 'half',
+        phase: 'attack',
+        name: 'FS-02 · Arquero-Jugador 5v4 al 2do palo',
+        notes: 'Circulación rápida por fuera para atraer al rombo defensivo y filtrar pase al 2do palo (#10).',
+        lineCount: 5,
+        showRival: true,
+        onlyCelulas: false,
+        celulas: [],
+        redPlayers: buildSportRedFormation('futsal', 'half', 'attack', 'fs_fly5'),
+        steps: [
+          {
+            id: makeUid(),
+            text: 'Armado 3-2 con Arquero-Jugador (AJ) en cabecera',
+            bluePlayers: fs2s1,
+            redPlayers: buildSportRedFormation('futsal', 'half', 'attack', 'fs_fly5'),
+            ball: { mode: 'player', playerId: '5', x: 500, y: 455 }
+          },
+          {
+            id: makeUid(),
+            text: 'Finta por izquierda con #7 para cerrar la defensa',
+            bluePlayers: fs2s2,
+            redPlayers: buildSportRedFormation('futsal', 'half', 'attack', 'fs_fly5'),
+            ball: { mode: 'player', playerId: '7', x: 215, y: 255 }
+          },
+          {
+            id: makeUid(),
+            text: 'Cambio de frente sobre #8 y pase al 2do palo (#10)',
+            bluePlayers: fs2s3,
+            redPlayers: buildSportRedFormation('futsal', 'half', 'attack', 'fs_fly5'),
+            ball: { mode: 'player', playerId: '10', x: 610, y: 145 }
           }
         ],
         updatedAt: new Date().toISOString()
@@ -1044,6 +1478,159 @@ export function drawNonRugbyPitchBackground(c, sportId, mode, phase) {
       c.stroke();
       c.beginPath();
       c.arc(right - 96, H / 2, 68, Math.PI - 0.92, Math.PI + 0.92);
+      c.stroke();
+    }
+    return;
+  }
+
+  if (sportId === 'futsal') {
+    // 40m x 20m indoor futsal court (teal-blue hardwood/acrylic court inside slate perimeter)
+    c.fillStyle = '#0F172A';
+    c.fillRect(0, 0, W, H);
+    const left = mode === 'half' ? 105 : 64;
+    const right = W - left;
+    const top = mode === 'half' ? 66 : 52;
+    const bot = H - (mode === 'half' ? 32 : 52);
+    const cw = right - left;
+    const ch = bot - top;
+
+    c.fillStyle = '#0E7490';
+    c.fillRect(left, top, cw, ch);
+    for (let s = 0; s < 10; s++) {
+      if (s % 2 === 1) {
+        c.fillStyle = 'rgba(255, 255, 255, 0.03)';
+        c.fillRect(left + s * (cw / 10), top, cw / 10, ch);
+      }
+    }
+    c.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    c.lineWidth = 2.6;
+    c.strokeRect(left, top, cw, ch);
+
+    if (mode === 'half') {
+      // 6m D-shaped futsal penalty area at top goal
+      const areaR = 165;
+      const postHalf = 36;
+      c.fillStyle = 'rgba(15, 23, 42, 0.24)';
+      c.beginPath();
+      c.arc(W / 2 - postHalf, top, areaR, Math.PI / 2, Math.PI, false);
+      c.lineTo(W / 2 - postHalf, top);
+      c.lineTo(W / 2 + postHalf, top);
+      c.arc(W / 2 + postHalf, top, areaR, 0, Math.PI / 2, false);
+      c.lineTo(W / 2 - postHalf, top + areaR);
+      c.closePath();
+      c.fill();
+
+      c.beginPath();
+      c.arc(W / 2 - postHalf, top, areaR, Math.PI / 2, Math.PI, false);
+      c.stroke();
+      c.beginPath();
+      c.arc(W / 2 + postHalf, top, areaR, 0, Math.PI / 2, false);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(W / 2 - postHalf, top + areaR);
+      c.lineTo(W / 2 + postHalf, top + areaR);
+      c.stroke();
+
+      // Goal (3m)
+      c.fillStyle = 'rgba(255, 255, 255, 0.18)';
+      c.fillRect(W / 2 - 46, top - 16, 92, 16);
+      c.strokeRect(W / 2 - 46, top - 16, 92, 16);
+
+      // 6m penalty mark & 10m double-penalty mark
+      c.fillStyle = '#FFFFFF';
+      c.beginPath();
+      c.arc(W / 2, top + 165, 4.2, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.arc(W / 2, top + 285, 4.6, 0, Math.PI * 2);
+      c.fill();
+
+      c.font = '700 11px "JetBrains Mono", monospace';
+      c.textAlign = 'center';
+      c.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      c.fillText('6m', W / 2, top + 152);
+      c.fillText('10m', W / 2, top + 306);
+
+      // Corner arcs & bottom center half-circle
+      c.beginPath();
+      c.arc(left, top, 18, 0, Math.PI / 2);
+      c.stroke();
+      c.beginPath();
+      c.arc(right, top, 18, Math.PI / 2, Math.PI);
+      c.stroke();
+      c.beginPath();
+      c.arc(W / 2, bot, 72, Math.PI, Math.PI * 2);
+      c.stroke();
+
+      drawPhaseArrow(c, right - 34, bot - 42, phase, false);
+    } else {
+      // Midline & 3m center circle
+      c.beginPath();
+      c.moveTo(W / 2, top);
+      c.lineTo(W / 2, bot);
+      c.stroke();
+      c.beginPath();
+      c.arc(W / 2, H / 2, 68, 0, Math.PI * 2);
+      c.stroke();
+      c.beginPath();
+      c.arc(W / 2, H / 2, 4, 0, Math.PI * 2);
+      c.fillStyle = '#FFFFFF';
+      c.fill();
+
+      // Left & Right 6m D-shaped futsal penalty areas
+      const areaR = 122;
+      const postHalf = 26;
+
+      // Left area
+      c.fillStyle = 'rgba(15, 23, 42, 0.22)';
+      c.beginPath();
+      c.moveTo(left, H / 2 - postHalf - areaR);
+      c.arc(left, H / 2 - postHalf, areaR, -Math.PI / 2, 0, false);
+      c.lineTo(left + areaR, H / 2 + postHalf);
+      c.arc(left, H / 2 + postHalf, areaR, 0, Math.PI / 2, false);
+      c.closePath();
+      c.fill();
+      c.beginPath();
+      c.arc(left, H / 2 - postHalf, areaR, -Math.PI / 2, 0, false);
+      c.lineTo(left + areaR, H / 2 + postHalf);
+      c.arc(left, H / 2 + postHalf, areaR, 0, Math.PI / 2, false);
+      c.stroke();
+
+      // Right area
+      c.beginPath();
+      c.moveTo(right, H / 2 - postHalf - areaR);
+      c.arc(right, H / 2 - postHalf, areaR, -Math.PI / 2, Math.PI, true);
+      c.lineTo(right - areaR, H / 2 + postHalf);
+      c.arc(right, H / 2 + postHalf, areaR, Math.PI, Math.PI / 2, true);
+      c.closePath();
+      c.fill();
+      c.beginPath();
+      c.arc(right, H / 2 - postHalf, areaR, -Math.PI / 2, Math.PI, true);
+      c.lineTo(right - areaR, H / 2 + postHalf);
+      c.arc(right, H / 2 + postHalf, areaR, Math.PI, Math.PI / 2, true);
+      c.stroke();
+
+      // 6m & 10m marks (both halves)
+      c.fillStyle = '#FFFFFF';
+      [left + 122, left + 205, right - 122, right - 205].forEach(function (mx) {
+        c.beginPath();
+        c.arc(mx, H / 2, 3.8, 0, Math.PI * 2);
+        c.fill();
+      });
+
+      // Goals (left & right)
+      c.fillStyle = 'rgba(255, 255, 255, 0.18)';
+      c.fillRect(left - 14, H / 2 - 36, 14, 72);
+      c.strokeRect(left - 14, H / 2 - 36, 14, 72);
+      c.fillRect(right, H / 2 - 36, 14, 72);
+      c.strokeRect(right, H / 2 - 36, 14, 72);
+
+      // Substitution zone ticks along top touchline
+      c.beginPath();
+      [W / 2 - 90, W / 2 - 190, W / 2 + 90, W / 2 + 190].forEach(function (tx) {
+        c.moveTo(tx, top - 8);
+        c.lineTo(tx, top + 8);
+      });
       c.stroke();
     }
     return;
@@ -1464,6 +2051,20 @@ export function drawSportBall(c, sportId, x, y, scaleFactor) {
     c.lineWidth = 1.6;
     c.strokeStyle = '#7C2D12';
     c.stroke();
+  } else if (sportId === 'futsal') {
+    // Low-bounce futsal ball (compact, white with teal/obsidian panel)
+    c.beginPath();
+    c.arc(0, 0, 8.2, 0, Math.PI * 2);
+    c.fillStyle = '#F8FAFC';
+    c.fill();
+    c.shadowColor = 'transparent';
+    c.lineWidth = 1.6;
+    c.strokeStyle = '#0F172A';
+    c.stroke();
+    c.beginPath();
+    c.arc(0, 0, 3.1, 0, Math.PI * 2);
+    c.fillStyle = '#0D9488';
+    c.fill();
   } else {
     // Football
     c.beginPath();

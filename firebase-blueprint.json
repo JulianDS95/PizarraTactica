@@ -28,7 +28,7 @@
         },
         "primarySport": {
           "type": "string",
-          "enum": ["rugby", "football", "basketball", "volleyball", "hockey", "handball"]
+          "enum": ["rugby", "football", "futsal", "basketball", "volleyball", "hockey", "handball"]
         },
         "defaultCategory": {
           "type": "string",
@@ -116,7 +116,7 @@
         },
         "sport": {
           "type": "string",
-          "enum": ["rugby", "football", "basketball", "volleyball", "hockey", "handball"]
+          "enum": ["rugby", "football", "futsal", "basketball", "volleyball", "hockey", "handball"]
         },
         "formationId": {
           "type": "string",
@@ -149,6 +149,16 @@
         },
         "onlyCelulas": {
           "type": "boolean"
+        },
+        "teamColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16
+        },
+        "rivalColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16
         },
         "order": {
           "type": "number"
@@ -236,7 +246,7 @@
         },
         "sport": {
           "type": "string",
-          "enum": ["rugby", "football", "basketball", "volleyball", "hockey", "handball"]
+          "enum": ["rugby", "football", "futsal", "basketball", "volleyball", "hockey", "handball"]
         },
         "category": {
           "type": "string",
@@ -297,6 +307,15 @@
           "type": "string",
           "enum": ["coach", "player"]
         },
+        "assignedSport": {
+          "type": "string",
+          "enum": ["", "rugby", "football", "futsal", "basketball", "volleyball", "hockey", "handball"]
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
         "inviteCode": {
           "type": "string",
           "minLength": 4,
@@ -313,6 +332,65 @@
         }
       },
       "required": ["uid", "clubId", "displayName", "role", "inviteCode", "createdAt", "updatedAt"]
+    },
+    "ClubSubUser": {
+      "title": "ClubSubUser",
+      "description": "Manually created and sport-assigned club sub-user record linked to an email address.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 128
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "clubId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clubName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["coach", "player"]
+        },
+        "assignedSport": {
+          "type": "string",
+          "enum": ["rugby", "football", "futsal", "basketball", "volleyball", "hockey", "handball"]
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "uid", "clubId", "clubName", "displayName", "role", "assignedSport", "createdBy", "active", "createdAt", "updatedAt"]
     },
     "ClubInvite": {
       "title": "ClubInvite",
@@ -501,6 +579,55 @@
         }
       },
       "required": ["email", "linkedUid", "linkedByUid", "role", "unlimitedAccess", "createdAt", "updatedAt"]
+    },
+    "RugbyDivisionSquad": {
+      "title": "RugbyDivisionSquad",
+      "description": "Rugby Plantel Superior matchday squad (Primera, Intermedia, Pre) with 23 slots storing dorsal number, name, position, and compressed circular portrait.",
+      "type": "object",
+      "properties": {
+        "division": {
+          "type": "string",
+          "enum": ["primera", "intermedia", "pre"]
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clubId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "showOnBoard": {
+          "type": "boolean"
+        },
+        "players": {
+          "type": "array",
+          "description": "Up to 23 matchday player assignments (15 starters + 8 replacements)."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["division", "ownerId", "clubId", "title", "showOnBoard", "players", "updatedByUid", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -516,17 +643,33 @@
       "schema": { "$ref": "#/entities/PlayDocument" },
       "description": "Personal cloud plays synced across devices for the signed-in user."
     },
+    "/users/{userId}/rugbySquads/{divisionId}": {
+      "schema": { "$ref": "#/entities/RugbyDivisionSquad" },
+      "description": "Personal Rugby Plantel Superior matchday squads (primera, intermedia, pre)."
+    },
     "/clubs/{clubId}": {
       "schema": { "$ref": "#/entities/Club" },
       "description": "Shared club workspace metadata."
     },
     "/clubs/{clubId}/members/{memberId}": {
       "schema": { "$ref": "#/entities/ClubMember" },
-      "description": "Club members and roles (coach vs player)."
+      "description": "Club members, roles (coach vs player), and manually assigned sport."
+    },
+    "/clubs/{clubId}/subUsers/{subEmail}": {
+      "schema": { "$ref": "#/entities/ClubSubUser" },
+      "description": "Sub-users manually created by Club Plan owners or Admins and assigned to a specific sport."
+    },
+    "/subUserAssignments/{subEmail}": {
+      "schema": { "$ref": "#/entities/ClubSubUser" },
+      "description": "Exact-email lookup index mapping a sub-user email to their club and assigned sport."
     },
     "/clubs/{clubId}/plays/{playId}": {
       "schema": { "$ref": "#/entities/PlayDocument" },
       "description": "Shared club playbook plays synced across staff and players."
+    },
+    "/clubs/{clubId}/rugbySquads/{divisionId}": {
+      "schema": { "$ref": "#/entities/RugbyDivisionSquad" },
+      "description": "Shared club Rugby Plantel Superior matchday squads (primera, intermedia, pre)."
     },
     "/clubs/{clubId}/plays/{playId}/acks/{memberId}": {
       "schema": { "$ref": "#/entities/PlayAck" },
