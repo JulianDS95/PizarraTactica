@@ -1,14 +1,155 @@
+import { spawn } from 'child_process';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import express from 'express';
 import type { Request, Response } from 'express';
+import ffmpegStatic from 'ffmpeg-static';
 import fs from 'fs';
+import { GoogleGenAI } from '@google/genai';
+import os from 'os';
 import path from 'path';
 
 dotenv.config();
 
+const FFMPEG_BIN =
+  typeof ffmpegStatic === 'string' && ffmpegStatic.trim() && fs.existsSync(ffmpegStatic)
+    ? ffmpegStatic
+    : 'ffmpeg';
+
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_APP_URL = (process.env.PUBLIC_APP_URL || `http://localhost:${PORT}`).replace(/\/+$/, '');
+
+// Shared Gemini text/reasoning client (server-side only)
+const ai = process.env.GEMINI_API_KEY
+  ? new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+      httpOptions: {
+        timeout: 20000,
+        retryOptions: { attempts: 1 },
+        headers: {
+          'User-Agent': 'aistudio-build'
+        }
+      }
+    })
+  : null;
+
+// Dedicated v1beta client for Gemini TTS (SDK >=3.0 defaults to v1 where TTS models return 404)
+const audioAi = process.env.GEMINI_API_KEY
+  ? new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+      apiVersion: 'v1beta',
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build'
+        }
+      }
+    })
+  : null;
+
+const ALLOWED_TTS_VOICES = new Set(['Puck', 'Charon', 'Kore', 'Fenrir', 'Zephyr']);
+
+function wrapPcmAsWavIfNeeded(buf: Buffer, mimeType?: string, sampleRate = 24000, channels = 1): Buffer {
+  if (buf.length >= 4 && buf.subarray(0, 4).toString('ascii') === 'RIFF') {
+    return buf;
+  }
+  const mt = String(mimeType || '').toLowerCase();
+  if (mt && !mt.includes('l16') && !mt.includes('pcm')) {
+    return buf;
+  }
+  const bitsPerSample = 16;
+  const byteRate = sampleRate * channels * (bitsPerSample / 8);
+  const blockAlign = channels * (bitsPerSample / 8);
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + buf.length, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(channels, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(byteRate, 28);
+  header.writeUInt16LE(blockAlign, 32);
+  header.writeUInt16LE(bitsPerSample, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(buf.length, 40);
+  return Buffer.concat([header, buf]);
+}
+
+function sanitizeAudioFilename(raw: unknown): string {
+  const cleaned = String(raw || 'jugada-tactika')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+  return `${cleaned || 'jugada-tactika'}-audio.mp4`;
+}
+
+async function transcodeWavToMp4(wavBuffer: Buffer): Promise<Buffer> {
+  const tmpOutPath = path.join(os.tmpdir(), `tactika-audio-${crypto.randomUUID()}.mp4`);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const child = spawn(
+        FFMPEG_BIN,
+        [
+          '-hide_banner',
+          '-loglevel',
+          'error',
+          '-f',
+          'wav',
+          '-i',
+          'pipe:0',
+          '-vn',
+          '-c:a',
+          'aac',
+          '-b:a',
+          '128k',
+          '-ac',
+          '1',
+          '-ar',
+          '24000',
+          '-movflags',
+          '+faststart',
+          '-f',
+          'mp4',
+          '-y',
+          tmpOutPath
+        ],
+        { stdio: ['pipe', 'ignore', 'pipe'] }
+      );
+
+      let stderrText = '';
+      child.stderr.on('data', (chunk: Buffer) => {
+        if (stderrText.length < 2000) {
+          stderrText += chunk.toString('utf8');
+        }
+      });
+
+      child.on('error', (err) => {
+        reject(err);
+      });
+
+      child.on('close', (code) => {
+        if (code === 0) {
+          resolve();
+        } else {
+          reject(new Error(`ffmpeg exited with code ${code}: ${stderrText.trim() || 'unknown error'}`));
+        }
+      });
+
+      child.stdin.on('error', () => {
+        // handled by close/error event
+      });
+      child.stdin.end(wavBuffer);
+    });
+
+    return await fs.promises.readFile(tmpOutPath);
+  } finally {
+    await fs.promises.unlink(tmpOutPath).catch(() => {});
+  }
+}
 
 interface VerifiedFirebaseUser {
   uid: string;
@@ -306,6 +447,293 @@ async function startServer(): Promise<void> {
     });
   });
 
+  app.post('/api/plays/audio', async (req: Request, res: Response) => {
+    if (!audioAi || !(process.env.GEMINI_API_KEY || '').trim()) {
+      res.status(503).json({
+        error: 'La generación de audio requiere configurar GEMINI_API_KEY en el servidor.'
+      });
+      return;
+    }
+
+    const body = (req.body || {}) as { script?: unknown; title?: unknown; voice?: unknown };
+    const script = typeof body.script === 'string' ? body.script.trim() : '';
+    if (!script) {
+      res.status(400).json({ error: 'La jugada no tiene contenido suficiente para narrar.' });
+      return;
+    }
+    const cappedScript = script.slice(0, 2800);
+    const requestedVoice = typeof body.voice === 'string' ? body.voice.trim() : '';
+    const selectedVoice = ALLOWED_TTS_VOICES.has(requestedVoice) ? requestedVoice : 'Charon';
+    const filename = sanitizeAudioFilename(body.title);
+
+    try {
+      const interaction = await audioAi.interactions.create({
+        model: 'gemini-3.8-flash-lite-tts',
+        input: [
+          {
+            type: 'text',
+            text: cappedScript,
+            annotations: [
+              {
+                type: 'speech_metadata',
+                style: 'Clear, articulate Spanish sports coach explaining tactical play steps at steady pace'
+              }
+            ]
+          }
+        ],
+        response_format: { type: 'audio' },
+        generation_config: {
+          speech_config: [
+            {
+              language: 'es-419',
+              voice: selectedVoice
+            }
+          ]
+        },
+        store: false
+      });
+
+      const audio = interaction.output_audio;
+      if (!audio?.data) {
+        res.status(502).json({ error: 'No se recibió audio generado para esta jugada.' });
+        return;
+      }
+
+      const rawBuffer = Buffer.from(audio.data, 'base64');
+      const wavBuffer = wrapPcmAsWavIfNeeded(
+        rawBuffer,
+        audio.mime_type,
+        audio.sample_rate || 24000,
+        audio.channels || 1
+      );
+      const mp4Buffer = await transcodeWavToMp4(wavBuffer);
+
+      res.setHeader('Content-Type', 'audio/mp4');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(mp4Buffer);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err || 'Error desconocido');
+      const lower = message.toLowerCase();
+      console.error('Error generating play audio:', message);
+      if (lower.includes('429') || lower.includes('quota') || lower.includes('rate')) {
+        res.status(429).json({ error: 'Se alcanzó el límite temporal de generación de audio. Probá de nuevo en unos segundos.' });
+        return;
+      }
+      res.status(502).json({ error: 'No se pudo generar el audio de la jugada en este momento.' });
+    }
+  });
+
+  function buildAssistantSystemInstruction(rawCtx: unknown): string {
+    const ctx = rawCtx && typeof rawCtx === 'object' ? (rawCtx as Record<string, unknown>) : {};
+    const cleanField = (val: unknown, maxLen = 64): string =>
+      String(val || '')
+        .replace(/[\r\n\t]+/g, ' ')
+        .trim()
+        .slice(0, maxLen);
+
+    const view = cleanField(ctx.view, 24) || 'workspace';
+    const sport = cleanField(ctx.sport, 32);
+    const mode = cleanField(ctx.mode, 32);
+    const phase = cleanField(ctx.phase, 24);
+    const playName = cleanField(ctx.playName, 80);
+    const stepsCount = Number(ctx.stepsCount);
+    const activeTab = cleanField(ctx.activeTab, 24);
+    const planLabel = cleanField(ctx.planLabel, 48);
+
+    const contextLines: string[] = [`Vista actual: ${view === 'landing' ? 'Portada comercial' : 'Pizarra interactiva'}`];
+    if (sport) contextLines.push(`Deporte activo: ${sport}`);
+    if (mode) contextLines.push(`Modo de cancha: ${mode}`);
+    if (phase) contextLines.push(`Fase: ${phase === 'defense' ? 'Defensa' : 'Ataque'}`);
+    if (playName) contextLines.push(`Jugada abierta: ${playName}`);
+    if (Number.isFinite(stepsCount) && stepsCount > 0) contextLines.push(`Pasos en la secuencia: ${stepsCount}`);
+    if (activeTab) contextLines.push(`Pestaña derecha abierta: ${activeTab}`);
+    if (planLabel) contextLines.push(`Plan o estado de cuenta: ${planLabel}`);
+
+    return [
+      'Sos el Asistente Técnico de Táctika, una plataforma web multi-deporte para diseñar jugadas paso a paso, gestionar planteles y presentar charlas tácticas en vivo.',
+      'Respondé siempre en español rioplatense claro, cercano y práctico (usando "vos"), directo al grano y fácil de leer (listas cortas o pasos numerados cuando expliques cómo hacer algo).',
+      'No inventes botones, menúes ni funciones que Táctika no tenga.',
+      '',
+      'CONOCIMIENTO REAL DE TÁCTIKA:',
+      '1. Deportes y modos: Rugby (Line-Out de 3 a 7 jugadores o Equipo completo con células), Fútbol (variantes 11v11, 9v9, 7v7, 5v5 en cancha completa, media cancha o pelota parada), Futsal, Básquet, Vóley (rotaciones Z1-Z6), Hockey y Handball.',
+      '2. Pizarra y secuencias paso a paso:',
+      '   - Herramientas de pizarra: Mover fichas, Flecha (carrera o pase), Línea, Zona y Borrador, más selector de colores de equipo/rival y botón Deshacer/Rehacer.',
+      '   - Doble clic sobre cualquier ficha en cancha permite cambiar el dorsal y el nombre corto o rol.',
+      '   - En la pestaña "Jugada" elegís Ataque o Defensa, el portador de pelota, notas tácticas y armás pasos tocando "+ Nuevo paso" después de mover fichas o trazar flechas. Podés reproducir en 0.5x / 1x / 1.5x y activar Bucle.',
+      '3. Plantel y Día de Partido (pestaña "Plantel"):',
+      '   - Permite cargar nombres, dorsales y fotos de titulares y suplentes por división o variante (por ejemplo Primera/Intermedia/Pre en Rugby, o 11v11/9v9/7v7/5v5 en Fútbol).',
+      '   - Se puede activar "Mostrar en pizarra" para ver nombres/fotos sobre las fichas y descargar un póster PNG de la formación titular.',
+      '4. Playbook y Exportaciones:',
+      '   - En "Playbook" las jugadas se organizan por modo y fase (Ataque/Defensa), se pueden reordenar arrastrando y marcar como vistas por jugadores del club.',
+      '   - Exportaciones disponibles: Lámina PNG de secuencia, enlace web compartible, respaldo JSON, Audio MP4 narrado en español ("Descargar Audio" o botón "Audio" en Playbook), GIF animado (Pro/Club) y Playbook PDF unificado con escudo del club (Pro/Club).',
+      '5. Modo En Vivo y Colaboración:',
+      '   - Botón "En vivo": abre la pizarra en pantalla completa para charla técnica o vestuario.',
+      '   - Botón "Compartir" / "Unirme con código": permite iniciar una sesión en vivo rápida sin registro con código tipo VIVO-XXXX y código QR, o compartir dentro de un Club (hasta 8 entrenadores co-editando en tiempo real en Plan Club).',
+      '6. Cuentas, Deportes y Planes:',
+      '   - Prueba gratuita (14 días) y Entrenador Pro habilitan 1 deporte asignado por cuenta (el usuario lo elige una vez creada la cuenta; queda fijo).',
+      '   - Plan Club & Staff habilita los 7 deportes sin límite, permite al administrador crear sub-usuarios manualmente y asignarles un deporte y rol (Entrenador o Jugador solo lectura).',
+      '   - Modo sin conexión (PWA): las jugadas locales y dibujos siguen guardándose en el dispositivo sin internet; la sincronización en la nube, el Modo Vivo remoto y la generación de Audio MP4 requieren conexión.',
+      '',
+      'CONSULTAS TÉCNICAS Y TÁCTICAS:',
+      '- Si el usuario pregunta sobre táctica o estrategia deportiva (por ejemplo variantes de line-out, salidas de presión en fútbol/futsal, sistemas defensivos en básquet/handball, rotaciones en vóley, córner corto en hockey), respondé con criterio técnico real de entrenador y sugerile cómo plasmar esa jugada en pasos concretos dentro de Táctika.',
+      '- Si reporta un problema técnico (login con Google bloqueado en pestaña embebida, verificación de correo, sesión en vivo, descarga de audio/PDF/GIF o permisos de sub-usuario), indicá los pasos concretos dentro de la app para resolverlo.',
+      '',
+      'CONTEXTO ACTUAL DEL USUARIO:',
+      contextLines.join(' · ')
+    ].join('\n');
+  }
+
+  app.post('/api/assistant/chat', async (req: Request, res: Response) => {
+    if (!ai || !(process.env.GEMINI_API_KEY || '').trim()) {
+      res.status(503).json({
+        error: 'El asistente de IA requiere configurar GEMINI_API_KEY en el servidor.'
+      });
+      return;
+    }
+
+    const body = (req.body || {}) as { messages?: unknown; context?: unknown };
+    if (!Array.isArray(body.messages) || body.messages.length === 0) {
+      res.status(400).json({ error: 'Escribí una consulta para el asistente.' });
+      return;
+    }
+
+    const sanitizedTurns: Array<
+      | { type: 'user_input'; content: Array<{ type: 'text'; text: string }> }
+      | { type: 'model_output'; content: Array<{ type: 'text'; text: string }> }
+    > = [];
+
+    const recentMessages = body.messages.slice(-12);
+    for (const item of recentMessages) {
+      if (!item || typeof item !== 'object') continue;
+      const entry = item as { role?: unknown; text?: unknown };
+      const role = entry.role === 'assistant' ? 'assistant' : entry.role === 'user' ? 'user' : '';
+      const text = typeof entry.text === 'string' ? entry.text.trim().slice(0, 1500) : '';
+      if (!role || !text) continue;
+      if (sanitizedTurns.length === 0 && role !== 'user') continue;
+      sanitizedTurns.push({
+        type: role === 'assistant' ? 'model_output' : 'user_input',
+        content: [{ type: 'text', text }]
+      });
+    }
+
+    if (
+      sanitizedTurns.length === 0 ||
+      sanitizedTurns[sanitizedTurns.length - 1].type !== 'user_input'
+    ) {
+      res.status(400).json({ error: 'La consulta del usuario no es válida o está vacía.' });
+      return;
+    }
+
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders?.();
+
+    let closed = false;
+    req.on('close', () => {
+      closed = true;
+    });
+
+    const writeSse = (payload: Record<string, unknown>) => {
+      if (closed || res.writableEnded) return;
+      res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    };
+
+    if (!closed && !res.writableEnded) {
+      res.write(': connected\n\n');
+    }
+    const heartbeat = setInterval(() => {
+      if (!closed && !res.writableEnded) {
+        res.write(': ping\n\n');
+      }
+    }, 4000);
+
+    const systemInstruction = buildAssistantSystemInstruction(body.context);
+    const modelCandidates: Array<{ model: 'gemini-3.5-flash-lite' | 'gemini-4-hydrogen'; thinkingLevel?: 'low' }> = [
+      { model: 'gemini-3.5-flash-lite' },
+      { model: 'gemini-4-hydrogen', thinkingLevel: 'low' }
+    ];
+
+    try {
+      let lastErr: unknown = null;
+      let streamedAnyDelta = false;
+
+      for (let i = 0; i < modelCandidates.length; i++) {
+        if (closed) break;
+        const candidate = modelCandidates[i];
+        try {
+          const stream = await ai.interactions.create(
+            {
+              model: candidate.model,
+              input: sanitizedTurns,
+              system_instruction: systemInstruction,
+              ...(candidate.thinkingLevel
+                ? { generation_config: { thinking_level: candidate.thinkingLevel } }
+                : {}),
+              stream: true,
+              store: false
+            },
+            {
+              timeout_ms: 25000,
+              retries: { strategy: 'none' }
+            }
+          );
+
+          for await (const event of stream) {
+            if (closed) break;
+            if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
+              streamedAnyDelta = true;
+              writeSse({ type: 'delta', text: event.delta.text });
+            }
+          }
+          lastErr = null;
+          break;
+        } catch (err: unknown) {
+          lastErr = err;
+          const msg = (err instanceof Error ? err.message : String(err || '')).toLowerCase();
+          const isTransient =
+            msg.includes('503') ||
+            msg.includes('429') ||
+            msg.includes('unavailable') ||
+            msg.includes('high demand') ||
+            msg.includes('rate limit') ||
+            msg.includes('timeout') ||
+            msg.includes('aborted');
+          if (!streamedAnyDelta && isTransient && i < modelCandidates.length - 1) {
+            continue;
+          }
+          throw err;
+        }
+      }
+
+      if (lastErr) {
+        throw lastErr;
+      }
+
+      if (!closed) {
+        writeSse({ type: 'done' });
+        res.end();
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err || 'Error desconocido');
+      const lower = message.toLowerCase();
+      console.error('Error in /api/assistant/chat:', message);
+      let friendly = 'No se pudo obtener respuesta del asistente en este momento.';
+      if (lower.includes('429') || lower.includes('quota') || lower.includes('rate')) {
+        friendly = 'Se alcanzó el límite temporal de consultas. Probá de nuevo en unos segundos.';
+      } else if (lower.includes('503') || lower.includes('high demand') || lower.includes('unavailable')) {
+        friendly = 'El servicio de IA está con alta demanda en este momento. Probá de nuevo en unos segundos.';
+      }
+      if (!closed) {
+        writeSse({ type: 'error', error: friendly });
+        res.end();
+      }
+    } finally {
+      clearInterval(heartbeat);
+    }
+  });
+
 const ADMIN_BOOTSTRAP_EMAIL = 'juliandossantos95@gmail.com';
 
 function isAdminEmail(email: string, emailVerified: boolean): boolean {
@@ -359,6 +787,156 @@ function isAdminEmail(email: string, emailVerified: boolean): boolean {
       return;
     }
     res.json({ checkoutUrl: result.checkoutUrl, provider, plan: planMeta.id, cadence });
+  });
+
+  app.post('/api/billing/verify-return', async (req: Request, res: Response) => {
+    const verifiedUser = await verifyFirebaseBearerToken(req.headers.authorization);
+    if (!verifiedUser) {
+      res.status(401).json({ error: 'Sesión inválida o expirada. Volvé a iniciar sesión.' });
+      return;
+    }
+
+    if (isAdminEmail(verifiedUser.email, verifiedUser.emailVerified)) {
+      res.json({
+        ok: true,
+        adminBypass: true,
+        plan: 'admin',
+        status: 'active',
+        paid: true
+      });
+      return;
+    }
+
+    const body = (req.body || {}) as {
+      provider?: unknown;
+      sessionId?: unknown;
+      preapprovalId?: unknown;
+    };
+    const provider = body.provider === 'stripe' ? 'stripe' : body.provider === 'mercadopago' ? 'mercadopago' : '';
+    if (!provider) {
+      res.status(400).json({ error: 'Pasarela de pago inválida.' });
+      return;
+    }
+
+    if (provider === 'stripe') {
+      const secretKey = (process.env.STRIPE_SECRET_KEY || '').trim();
+      const sessionId = String(body.sessionId || '').trim();
+      if (!secretKey || !/^cs_[a-zA-Z0-9_]{8,140}$/.test(sessionId)) {
+        res.json({
+          ok: true,
+          provider: 'stripe',
+          paid: false,
+          pending: true,
+          message: 'Retorno de Stripe recibido. Si ya completaste el pago, la suscripción se activará al confirmarse el webhook.'
+        });
+        return;
+      }
+
+      try {
+        const resp = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, {
+          headers: { Authorization: `Bearer ${secretKey}` }
+        });
+        const sessionData = (await resp.json().catch(() => ({}))) as {
+          client_reference_id?: string;
+          payment_status?: string;
+          status?: string;
+          metadata?: { uid?: string; plan?: string };
+        };
+        if (!resp.ok) {
+          res.json({
+            ok: false,
+            provider: 'stripe',
+            paid: false,
+            pending: true,
+            message: 'No pudimos consultar el estado de Stripe todavía. Verificá en unos segundos.'
+          });
+          return;
+        }
+        const ownerMatch =
+          sessionData.client_reference_id === verifiedUser.uid ||
+          (sessionData.metadata && sessionData.metadata.uid === verifiedUser.uid);
+        if (!ownerMatch) {
+          res.status(403).json({ error: 'La sesión de pago no pertenece a esta cuenta.' });
+          return;
+        }
+        const paid = sessionData.payment_status === 'paid' || sessionData.status === 'complete';
+        res.json({
+          ok: true,
+          provider: 'stripe',
+          paid,
+          pending: !paid,
+          plan: (sessionData.metadata && sessionData.metadata.plan) || 'pro',
+          sessionStatus: sessionData.status || '',
+          paymentStatus: sessionData.payment_status || ''
+        });
+        return;
+      } catch {
+        res.json({
+          ok: false,
+          provider: 'stripe',
+          paid: false,
+          pending: true,
+          message: 'Error temporal consultando Stripe.'
+        });
+        return;
+      }
+    }
+
+    const mpToken = (process.env.MERCADOPAGO_ACCESS_TOKEN || '').trim();
+    const preapprovalId = String(body.preapprovalId || '').trim();
+    if (!mpToken || !/^[a-zA-Z0-9_-]{6,90}$/.test(preapprovalId)) {
+      res.json({
+        ok: true,
+        provider: 'mercadopago',
+        paid: false,
+        pending: true,
+        message: 'Retorno de Mercado Pago registrado. Tu suscripción se reflejará en tu cuenta apenas se confirme el débito.'
+      });
+      return;
+    }
+
+    try {
+      const resp = await fetch(`https://api.mercadopago.com/preapproval/${encodeURIComponent(preapprovalId)}`, {
+        headers: { Authorization: `Bearer ${mpToken}` }
+      });
+      const mpData = (await resp.json().catch(() => ({}))) as {
+        external_reference?: string;
+        status?: string;
+      };
+      if (!resp.ok) {
+        res.json({
+          ok: false,
+          provider: 'mercadopago',
+          paid: false,
+          pending: true,
+          message: 'No pudimos validar el estado de Mercado Pago todavía.'
+        });
+        return;
+      }
+      const extRef = String(mpData.external_reference || '');
+      if (!extRef.startsWith(`${verifiedUser.uid}:`)) {
+        res.status(403).json({ error: 'La suscripción no pertenece a esta cuenta.' });
+        return;
+      }
+      const paid = mpData.status === 'authorized';
+      const planFromRef = extRef.split(':')[1] === 'club' ? 'club' : 'pro';
+      res.json({
+        ok: true,
+        provider: 'mercadopago',
+        paid,
+        pending: !paid,
+        plan: planFromRef,
+        preapprovalStatus: mpData.status || ''
+      });
+    } catch {
+      res.json({
+        ok: false,
+        provider: 'mercadopago',
+        paid: false,
+        pending: true,
+        message: 'Error temporal consultando Mercado Pago.'
+      });
+    }
   });
 
   // =========================================================================
@@ -829,20 +1407,26 @@ function isAdminEmail(email: string, emailVerified: boolean): boolean {
       return;
     }
 
-    const body = (req.body || {}) as { displayName?: unknown; participantId?: unknown };
+    const body = (req.body || {}) as { displayName?: unknown; participantId?: unknown; hostSecret?: unknown };
+    const hostSecret = typeof body.hostSecret === 'string' ? body.hostSecret : '';
+    const reclaimedHost = hostSecret.length > 0 && timingSafeUtf8Equal(hostSecret, session.hostSecret);
     const requestedId = String(body.participantId || '')
       .trim()
       .replace(/[^a-zA-Z0-9_-]/g, '')
       .slice(0, 40);
-    const existing = requestedId ? session.participants.get(requestedId) : undefined;
-    if (!existing && session.participants.size >= MAX_PARTICIPANTS_PER_SESSION) {
+    const existing = reclaimedHost
+      ? session.participants.get(session.hostId)
+      : requestedId
+        ? session.participants.get(requestedId)
+        : undefined;
+    if (!reclaimedHost && !existing && session.participants.size >= MAX_PARTICIPANTS_PER_SESSION) {
       res.status(429).json({ error: 'La sesión alcanzó el límite máximo de participantes.' });
       return;
     }
 
     const now = Date.now();
-    const pid = existing ? existing.id : crypto.randomBytes(8).toString('hex');
-    const name = sanitizeDisplayName(body.displayName, 'Participante');
+    const pid = reclaimedHost ? session.hostId : existing ? existing.id : crypto.randomBytes(8).toString('hex');
+    const name = sanitizeDisplayName(body.displayName, reclaimedHost ? session.hostName : 'Participante');
     const role: 'coach' | 'player' = pid === session.hostId || session.allowCoEdit ? 'coach' : 'player';
 
     session.participants.set(pid, {
@@ -861,6 +1445,7 @@ function isAdminEmail(email: string, emailVerified: boolean): boolean {
     broadcastQuickSession(session, 'snapshot');
     res.json({
       participantId: pid,
+      isHost: reclaimedHost || pid === session.hostId,
       session: serializePublicQuickSession(session)
     });
   });

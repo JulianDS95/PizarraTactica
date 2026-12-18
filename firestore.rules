@@ -608,6 +608,67 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidSportSquadId(squadId) {
+      return squadId is string &&
+        squadId.size() >= 6 &&
+        squadId.size() <= 40 &&
+        squadId.matches('^(football|futsal|basketball|volleyball|hockey|handball)_[a-z0-9_]{2,24}$');
+    }
+
+    function isValidSportSquad(data, squadId, expectedClubId) {
+      return data.keys().hasAll([
+          'sport',
+          'division',
+          'ownerId',
+          'clubId',
+          'title',
+          'showOnBoard',
+          'starterCount',
+          'players',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'sport',
+          'division',
+          'variant',
+          'ownerId',
+          'clubId',
+          'title',
+          'showOnBoard',
+          'starterCount',
+          'players',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidSportSquadId(squadId) &&
+        data.sport in ['football', 'futsal', 'basketball', 'volleyball', 'hockey', 'handball'] &&
+        data.division is string &&
+        data.division.size() >= 2 &&
+        data.division.size() <= 24 &&
+        squadId == data.sport + '_' + data.division &&
+        (!('variant' in data) || (data.variant is string && data.variant.size() <= 16)) &&
+        isValidId(data.ownerId) &&
+        data.clubId is string &&
+        data.clubId == expectedClubId &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 60 &&
+        data.showOnBoard is bool &&
+        data.starterCount is int &&
+        data.starterCount >= 4 &&
+        data.starterCount <= 16 &&
+        data.players is list &&
+        data.players.size() <= 25 &&
+        (data.players.size() == 0 || data.players[0] is map) &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // Club Membership Helpers
     function isClubOwner(clubId) {
       return isSignedIn() &&
@@ -777,6 +838,39 @@ service cloud.firestore {
             'updatedAt'
           ]);
         allow delete: if isVerifiedUser() && isValidId(userId) && isValidRugbyDivision(divisionId) && isOwner(userId);
+      }
+
+      // 2c. Personal Multi-Sport Plantel Matchday Squads
+      match /sportSquads/{squadId} {
+        allow get: if isValidId(userId) && isValidSportSquadId(squadId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isOwner(userId) &&
+          isValidSportSquad(incoming(), squadId, '') &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isOwner(userId) &&
+          isValidSportSquad(incoming(), squadId, '') &&
+          incoming().sport == existing().sport &&
+          incoming().division == existing().division &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().clubId == existing().clubId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'variant',
+            'showOnBoard',
+            'starterCount',
+            'players',
+            'updatedByUid',
+            'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidSportSquadId(squadId) && isOwner(userId);
       }
     }
 
@@ -1156,6 +1250,39 @@ service cloud.firestore {
             'updatedAt'
           ]);
         allow delete: if isVerifiedUser() && isValidId(clubId) && isValidRugbyDivision(divisionId) && isClubCoach(clubId);
+      }
+
+      // 8b. Shared Club Multi-Sport Plantel Matchday Squads
+      match /sportSquads/{squadId} {
+        allow get: if isValidId(clubId) && isValidSportSquadId(squadId) && isClubMember(clubId);
+        allow list: if isValidId(clubId) && isClubMember(clubId);
+        allow create: if isVerifiedUser() &&
+          isValidId(clubId) &&
+          isClubCoach(clubId) &&
+          isValidSportSquad(incoming(), squadId, clubId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() &&
+          isValidId(clubId) &&
+          isClubCoach(clubId) &&
+          isValidSportSquad(incoming(), squadId, clubId) &&
+          incoming().sport == existing().sport &&
+          incoming().division == existing().division &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().clubId == existing().clubId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'variant',
+            'showOnBoard',
+            'starterCount',
+            'players',
+            'updatedByUid',
+            'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isValidId(clubId) && isValidSportSquadId(squadId) && isClubCoach(clubId);
       }
     }
 

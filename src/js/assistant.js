@@ -1,0 +1,425 @@
+export function createAssistantHelper(deps) {
+  const { getContext, showToast } = deps;
+
+  const backdrop = document.getElementById('assistantBackdrop');
+  const drawer = document.getElementById('assistantDrawer');
+  const btnClose = document.getElementById('btnCloseAssistant');
+  const btnReset = document.getElementById('btnResetAssistant');
+  const contextLabel = document.getElementById('assistantContextLine');
+  const messagesEl = document.getElementById('assistantMessages');
+  const quickPromptsEl = document.getElementById('assistantQuickPrompts');
+  const form = document.getElementById('assistantForm');
+  const input = document.getElementById('assistantInput');
+  const btnSend = document.getElementById('btnSendAssistant');
+
+  if (!backdrop || !drawer || !messagesEl || !form || !input || !btnSend) {
+    return {
+      open: function () {},
+      close: function () {},
+      refreshContext: function () {}
+    };
+  }
+
+  const QUICK_PROMPTS = [
+    '¿Cómo armo una jugada paso a paso?',
+    '¿Cómo cargo titulares y descargo la formación?',
+    'Sugerime una variante táctica para mi deporte actual',
+    '¿Cómo presento en vivo o descargo en audio y PDF?'
+  ];
+
+  const history = [];
+  let isStreaming = false;
+  let activeAbortController = null;
+
+  function updateContextLine() {
+    if (!contextLabel || typeof getContext !== 'function') return;
+    const ctx = getContext() || {};
+    if (ctx.view === 'landing') {
+      contextLabel.textContent = 'Portada · Consultas sobre planes, deportes y uso general';
+      return;
+    }
+    const parts = [];
+    if (ctx.sportLabel) parts.push(ctx.sportLabel);
+    if (ctx.modeLabel) parts.push(ctx.modeLabel);
+    if (ctx.phaseLabel) parts.push(ctx.phaseLabel);
+    if (ctx.playName) parts.push(ctx.playName);
+    contextLabel.textContent = parts.length > 0 ? parts.join(' · ') : 'Pizarra interactiva';
+  }
+
+  function appendInlineSegments(parent, text) {
+    const str = String(text || '');
+    const regex = /\*\*([^*]+)\*\*/g;
+    let lastIndex = 0;
+    let match;
+    while ((match = regex.exec(str)) !== null) {
+      if (match.index > lastIndex) {
+        parent.appendChild(document.createTextNode(str.slice(lastIndex, match.index)));
+      }
+      const strong = document.createElement('strong');
+      strong.textContent = match[1];
+      parent.appendChild(strong);
+      lastIndex = match.index + match[0].length;
+    }
+    if (lastIndex < str.length) {
+      parent.appendChild(document.createTextNode(str.slice(lastIndex)));
+    }
+  }
+
+  function renderFormattedMessage(container, text) {
+    container.innerHTML = '';
+    const raw = String(text || '').replace(/\r/g, '');
+    if (!raw.trim()) {
+      const thinking = document.createElement('span');
+      thinking.className = 'assistant-typing';
+      thinking.textContent = 'Escribiendo respuesta...';
+      container.appendChild(thinking);
+      return;
+    }
+
+    const lines = raw.split('\n');
+    let activeList = null;
+    let activeListType = '';
+
+    function flushList() {
+      if (activeList) {
+        container.appendChild(activeList);
+        activeList = null;
+        activeListType = '';
+      }
+    }
+
+    lines.forEach(function (line) {
+      const trimmed = line.trim();
+      if (!trimmed) {
+        flushList();
+        return;
+      }
+
+      const ulMatch = /^[-*•]\s+(.*)$/.exec(trimmed);
+      const olMatch = /^\d+[.)]\s+(.*)$/.exec(trimmed);
+
+      if (ulMatch) {
+        if (activeListType !== 'ul') {
+          flushList();
+          activeList = document.createElement('ul');
+          activeList.className = 'assistant-list';
+          activeListType = 'ul';
+        }
+        const li = document.createElement('li');
+        appendInlineSegments(li, ulMatch[1]);
+        activeList.appendChild(li);
+        return;
+      }
+
+      if (olMatch) {
+        if (activeListType !== 'ol') {
+          flushList();
+          activeList = document.createElement('ol');
+          activeList.className = 'assistant-list is-ordered';
+          activeListType = 'ol';
+        }
+        const li = document.createElement('li');
+        appendInlineSegments(li, olMatch[1]);
+        activeList.appendChild(li);
+        return;
+      }
+
+      flushList();
+
+      const headingMatch = /^#{1,3}\s+(.*)$/.exec(trimmed);
+      if (headingMatch) {
+        const h = document.createElement('div');
+        h.className = 'assistant-msg-heading';
+        appendInlineSegments(h, headingMatch[1]);
+        container.appendChild(h);
+        return;
+      }
+
+      const p = document.createElement('p');
+      p.className = 'assistant-msg-para';
+      appendInlineSegments(p, trimmed);
+      container.appendChild(p);
+    });
+
+    flushList();
+  }
+
+  function renderQuickPrompts() {
+    if (!quickPromptsEl) return;
+    quickPromptsEl.innerHTML = '';
+    const show = history.length === 0;
+    quickPromptsEl.classList.toggle('is-hidden', !show);
+    if (!show) return;
+
+    QUICK_PROMPTS.forEach(function (promptText) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'assistant-quick-btn';
+      btn.textContent = promptText;
+      btn.addEventListener('click', function () {
+        if (isStreaming) return;
+        sendQuestion(promptText);
+      });
+      quickPromptsEl.appendChild(btn);
+    });
+  }
+
+  function renderEmptyIntro() {
+    messagesEl.innerHTML = '';
+    const intro = document.createElement('div');
+    intro.className = 'assistant-welcome';
+
+    const title = document.createElement('div');
+    title.className = 'assistant-welcome-title';
+    title.textContent = '¿En qué te puedo ayudar hoy?';
+
+    const desc = document.createElement('p');
+    desc.className = 'assistant-welcome-desc';
+    desc.textContent =
+      'Consultame cómo usar cualquier herramienta de Táctika, dudas tácticas de tu deporte, armado de planteles, exportaciones o solución de problemas.';
+
+    intro.appendChild(title);
+    intro.appendChild(desc);
+    messagesEl.appendChild(intro);
+  }
+
+  function appendMessageBubble(role, text, isError) {
+    const welcome = messagesEl.querySelector('.assistant-welcome');
+    if (welcome) welcome.remove();
+
+    const row = document.createElement('div');
+    row.className = 'assistant-msg-row ' + (role === 'user' ? 'is-user' : 'is-assistant');
+
+    const bubble = document.createElement('div');
+    bubble.className =
+      'assistant-bubble ' +
+      (role === 'user' ? 'is-user' : 'is-assistant') +
+      (isError ? ' is-error' : '');
+
+    if (role === 'user') {
+      bubble.textContent = text;
+    } else {
+      renderFormattedMessage(bubble, text);
+    }
+
+    row.appendChild(bubble);
+    messagesEl.appendChild(row);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return bubble;
+  }
+
+  function setBusyState(busy) {
+    isStreaming = busy;
+    btnSend.disabled = busy;
+    btnSend.textContent = busy ? 'Respondiendo...' : 'Enviar';
+    if (btnReset) btnReset.disabled = false;
+  }
+
+  async function sendQuestion(rawText) {
+    const text = String(rawText || '').trim();
+    if (!text || isStreaming) return;
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (typeof showToast === 'function') {
+        showToast('Necesitás conexión a internet para consultar al asistente');
+      }
+      return;
+    }
+
+    input.value = '';
+    input.style.height = '';
+    history.push({ role: 'user', text: text });
+    renderQuickPrompts();
+    appendMessageBubble('user', text, false);
+
+    const assistantEntry = { role: 'assistant', text: '' };
+    history.push(assistantEntry);
+    const assistantBubble = appendMessageBubble('assistant', '', false);
+
+    setBusyState(true);
+    activeAbortController = new AbortController();
+
+    try {
+      const ctx = typeof getContext === 'function' ? getContext() : {};
+      const resp = await fetch('/api/assistant/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: activeAbortController.signal,
+        body: JSON.stringify({
+          messages: history.slice(0, -1),
+          context: {
+            view: ctx.view || 'workspace',
+            sport: ctx.sportLabel || ctx.sport || '',
+            mode: ctx.modeLabel || ctx.mode || '',
+            phase: ctx.phase || '',
+            playName: ctx.playName || '',
+            stepsCount: ctx.stepsCount || 0,
+            activeTab: ctx.activeTab || '',
+            planLabel: ctx.planLabel || ''
+          }
+        })
+      });
+
+      if (!resp.ok) {
+        let errMsg = 'No se pudo conectar con el asistente en este momento.';
+        try {
+          const errJson = await resp.json();
+          if (errJson && typeof errJson.error === 'string' && errJson.error.trim()) {
+            errMsg = errJson.error.trim();
+          }
+        } catch {
+          // keep fallback message
+        }
+        history.pop();
+        assistantBubble.classList.add('is-error');
+        assistantBubble.textContent = errMsg;
+        return;
+      }
+
+      if (!resp.body || typeof resp.body.getReader !== 'function') {
+        history.pop();
+        assistantBubble.classList.add('is-error');
+        assistantBubble.textContent = 'El navegador no soporta lectura en tiempo real de la respuesta.';
+        return;
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let streamError = '';
+
+      while (true) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        buffer += decoder.decode(chunk.value, { stream: true });
+
+        let sepIndex;
+        while ((sepIndex = buffer.indexOf('\n\n')) !== -1) {
+          const rawEvent = buffer.slice(0, sepIndex);
+          buffer = buffer.slice(sepIndex + 2);
+          const lines = rawEvent.split('\n');
+          for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (!line.startsWith('data:')) continue;
+            const jsonStr = line.slice(5).trim();
+            if (!jsonStr) continue;
+            try {
+              const payload = JSON.parse(jsonStr);
+              if (payload.type === 'delta' && typeof payload.text === 'string') {
+                assistantEntry.text += payload.text;
+                renderFormattedMessage(assistantBubble, assistantEntry.text);
+                messagesEl.scrollTop = messagesEl.scrollHeight;
+              } else if (payload.type === 'error' && typeof payload.error === 'string') {
+                streamError = payload.error;
+              }
+            } catch {
+              // ignore malformed chunk
+            }
+          }
+        }
+      }
+
+      if (streamError) {
+        if (!assistantEntry.text.trim()) {
+          history.pop();
+          assistantBubble.classList.add('is-error');
+          assistantBubble.textContent = streamError;
+        } else {
+          const warn = document.createElement('p');
+          warn.className = 'assistant-msg-para';
+          warn.textContent = streamError;
+          assistantBubble.appendChild(warn);
+        }
+      } else if (!assistantEntry.text.trim()) {
+        history.pop();
+        assistantBubble.classList.add('is-error');
+        assistantBubble.textContent = 'No recibimos respuesta del asistente. Intentá reformular tu consulta.';
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        return;
+      }
+      history.pop();
+      assistantBubble.classList.add('is-error');
+      assistantBubble.textContent = 'Error de conexión al consultar al asistente.';
+    } finally {
+      activeAbortController = null;
+      setBusyState(false);
+    }
+  }
+
+  function resetConversation() {
+    if (activeAbortController) {
+      activeAbortController.abort();
+      activeAbortController = null;
+    }
+    setBusyState(false);
+    history.length = 0;
+    renderEmptyIntro();
+    renderQuickPrompts();
+    input.focus();
+  }
+
+  function open(prefillPrompt) {
+    updateContextLine();
+    if (history.length === 0) {
+      renderEmptyIntro();
+      renderQuickPrompts();
+    }
+    backdrop.classList.add('open');
+    drawer.classList.add('open');
+    drawer.setAttribute('aria-hidden', 'false');
+    if (typeof prefillPrompt === 'string' && prefillPrompt.trim()) {
+      input.value = prefillPrompt.trim();
+    }
+    setTimeout(function () {
+      input.focus();
+    }, 40);
+  }
+
+  function close() {
+    backdrop.classList.remove('open');
+    drawer.classList.remove('open');
+    drawer.setAttribute('aria-hidden', 'true');
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    sendQuestion(input.value);
+  });
+
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendQuestion(input.value);
+    }
+  });
+
+  input.addEventListener('input', function () {
+    input.style.height = 'auto';
+    input.style.height = Math.min(120, input.scrollHeight) + 'px';
+  });
+
+  if (btnClose) {
+    btnClose.addEventListener('click', close);
+  }
+  backdrop.addEventListener('click', close);
+  if (btnReset) {
+    btnReset.addEventListener('click', resetConversation);
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && drawer.classList.contains('open')) {
+      close();
+    }
+  });
+
+  renderEmptyIntro();
+  renderQuickPrompts();
+
+  return {
+    open,
+    close,
+    refreshContext: updateContextLine
+  };
+}

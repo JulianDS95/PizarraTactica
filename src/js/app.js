@@ -13,6 +13,7 @@ import {
 import { renderQrToCanvas } from '../../js/qr-encoder.js';
 import { createExporters } from './exporters.js';
 import { createRugbySquadManager } from './rugby-squad.js';
+import { createAssistantHelper } from './assistant.js';
 
 export function initApp() {
 'use strict';
@@ -87,7 +88,9 @@ const btnLandingStartTrial = document.getElementById('btnLandingStartTrial');
 const btnHeroStartTrial = document.getElementById('btnHeroStartTrial');
 const btnHeroOpenDemo = document.getElementById('btnHeroOpenDemo');
 const btnLandingJoinCode = document.getElementById('btnLandingJoinCode');
+const btnLandingAssistant = document.getElementById('btnLandingAssistant');
 const btnTopbarJoinCode = document.getElementById('btnTopbarJoinCode');
+const btnOpenAssistant = document.getElementById('btnOpenAssistant');
 const landingSportTabs = document.getElementById('landingSportTabs');
 const btnLandingPlayDemo = document.getElementById('btnLandingPlayDemo');
 const landingPreviewCanvas = document.getElementById('landingPreviewCanvas');
@@ -162,6 +165,7 @@ const btnPrevStep = document.getElementById('btnPrevStep');
 const btnNextStep = document.getElementById('btnNextStep');
 const btnPlaySequence = document.getElementById('btnPlaySequence');
 const btnExportGif = document.getElementById('btnExportGif');
+const btnExportAudio = document.getElementById('btnExportAudio');
 const newStepInput = document.getElementById('newStepInput');
 const btnAddStep = document.getElementById('btnAddStep');
 const btnInsertCarrierStep = document.getElementById('btnInsertCarrierStep');
@@ -220,6 +224,10 @@ const cloudBannerTitle = document.getElementById('cloudBannerTitle');
 const cloudBannerSub = document.getElementById('cloudBannerSub');
 const btnOpenCloudModal = document.getElementById('btnOpenCloudModal');
 const btnQuickLiveFromCloudModal = document.getElementById('btnQuickLiveFromCloudModal');
+const subUserWelcomeBanner = document.getElementById('subUserWelcomeBanner');
+const subUserWelcomeTitle = document.getElementById('subUserWelcomeTitle');
+const subUserWelcomeSub = document.getElementById('subUserWelcomeSub');
+const btnDismissSubUserWelcome = document.getElementById('btnDismissSubUserWelcome');
 
 // Zero-Login Quick Live Session Modal DOM
 const quickLiveModal = document.getElementById('quickLiveModal');
@@ -553,6 +561,8 @@ let cloudSession = {
   clubSubUsers: [],
   mySubUserAssignment: null,
   cloudPlays: null,
+  rugbySquads: null,
+  sportSquads: null,
   liveSession: null,
   presenceList: [],
   activePlayAcks: { playId: '', list: [] }
@@ -573,6 +583,10 @@ let livePushTimer = null;
 let presenceHeartbeatTimer = null;
 
 const QUICK_NAME_STORAGE_KEY = 'tactika_quick_name_v1';
+const QUICK_LIVE_TICKET_KEY = 'tactika_quick_live_ticket_v1';
+const SUBUSER_WELCOME_DISMISSED_KEY = 'tactika_subuser_welcome_dismissed_v1';
+const MAX_CLUB_COACHES = 8;
+const TRIAL_CLOUD_PLAY_LIMIT = 5;
 
 function loadQuickDisplayName() {
   try {
@@ -587,6 +601,34 @@ function saveQuickDisplayName(name) {
     if (name) {
       localStorage.setItem(QUICK_NAME_STORAGE_KEY, String(name).trim().slice(0, 40));
     }
+  } catch (err) {
+    // ignore
+  }
+}
+
+function saveQuickLiveTicket(ticket) {
+  try {
+    if (!ticket || !ticket.code) return;
+    sessionStorage.setItem(QUICK_LIVE_TICKET_KEY, JSON.stringify(ticket));
+  } catch (err) {
+    // ignore
+  }
+}
+
+function loadQuickLiveTicket() {
+  try {
+    const raw = sessionStorage.getItem(QUICK_LIVE_TICKET_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.code ? parsed : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+function clearQuickLiveTicket() {
+  try {
+    sessionStorage.removeItem(QUICK_LIVE_TICKET_KEY);
   } catch (err) {
     // ignore
   }
@@ -607,6 +649,7 @@ let quickLiveState = {
   lastLocalPushedRev: -1,
   eventSource: null,
   pollTimer: null,
+  reconnecting: false,
   modalTab: 'host',
   hostAllowCoEdit: false,
   busy: false
@@ -2036,7 +2079,10 @@ function drawPitchScene(targetCtx, options) {
 
   // 5. Blue Team (or Células in Rugby Team mode)
   const visibleBlue = getVisibleBluePlayers(activePlayers, pctx);
-  const showSquadDetails = pSport === 'rugby' && typeof rugbySquadManager !== 'undefined' && rugbySquadManager && rugbySquadManager.isShowOnBoard();
+  const showSquadDetails =
+    typeof rugbySquadManager !== 'undefined' &&
+    rugbySquadManager &&
+    rugbySquadManager.isShowOnBoard();
   visibleBlue.forEach(function (p) {
     const hasBall = activeBall.mode === 'player' && activeBall.playerId === p.id;
     let fillColor = customTeamColor;
@@ -2046,7 +2092,7 @@ function drawPitchScene(targetCtx, options) {
       fillColor = cel ? cel.color : (customTeamColor !== DEFAULT_TEAM_COLOR ? customTeamColor : '#475569');
       ringColor = cel ? '#F8FAFC' : '#CBD5E1';
     }
-    const squadInfo = showSquadDetails ? rugbySquadManager.getTokenSquadInfo(p.num || p.id) : null;
+    const squadInfo = showSquadDetails ? rugbySquadManager.getTokenSquadInfo(p.num, p.id) : null;
     drawPlayerToken(targetCtx, p, fillColor, ringColor, hasBall, tokRad, squadInfo);
   });
 
@@ -2679,7 +2725,8 @@ const {
   exportPlaySequenceAsPng,
   exportPlaySequenceAsGif,
   exportPlaybookAsGif,
-  exportPlaybookAsPdf
+  exportPlaybookAsPdf,
+  exportPlayAsAudio
 } = createExporters({
   W,
   H,
@@ -2699,7 +2746,19 @@ const {
   getPlayMode,
   getPlayPhase,
   serializeCurrentPlay,
-  loadImageElement
+  loadImageElement,
+  getTokenDisplayLabel: function (player, sport) {
+    if (!player) return '';
+    if (
+      typeof rugbySquadManager !== 'undefined' &&
+      rugbySquadManager &&
+      (!sport || sport === state.sport)
+    ) {
+      const info = rugbySquadManager.getTokenSquadInfo(player.num, player.id);
+      if (info && info.name) return info.name;
+    }
+    return player.role && String(player.role).trim() ? String(player.role).trim() : '';
+  }
 });
 
 const rugbySquadManager = createRugbySquadManager({
@@ -2713,42 +2772,75 @@ const rugbySquadManager = createRugbySquadManager({
   getTeamColor: function () {
     return sanitizeHexColor(state.teamColor, DEFAULT_TEAM_COLOR);
   },
-  applySquadFormationToBoard: function (divData, coordsMap) {
+  applySquadFormationToBoard: function (divData, coordsMap, sportMeta) {
     if (!divData || !Array.isArray(divData.players) || !coordsMap) return;
     stopPlayback(true);
     pushUndoSnapshot();
-    if (state.sport !== 'rugby') {
-      state.sport = 'rugby';
-      saveSportToStorage('rugby');
+    const targetSport = (sportMeta && sportMeta.sport) || state.sport || 'rugby';
+    const targetMode =
+      (sportMeta && sportMeta.mode) ||
+      (targetSport === 'rugby' ? 'team' : getDefaultSportMode(targetSport));
+    const targetForm = (sportMeta && sportMeta.formationId) || '';
+
+    if (state.sport !== targetSport) {
+      state.sport = targetSport;
+      saveSportToStorage(targetSport);
     }
-    if (state.mode !== 'team') {
-      switchBoardMode('team', true);
+    if (state.mode !== targetMode) {
+      switchBoardMode(targetMode, true);
     }
-    const starters = divData.players.slice(0, 15);
+    if (targetForm) {
+      state.formationId = targetForm;
+    }
+
+    const starters = divData.players.slice();
     const nextBlues = starters.map(function (sp) {
       const c = coordsMap[sp.slot] || { x: 0.5, y: 0.5 };
+      let bx;
+      let by;
+      if (targetSport === 'rugby') {
+        bx = Math.round(TEAM_LEFT_X + 55 + c.x * (TEAM_RIGHT_X - TEAM_LEFT_X - 110));
+        by = Math.round(TEAM_TRY_Y + 34 + c.y * (H - TEAM_TRY_Y - 76));
+      } else if (targetMode === 'half') {
+        bx = Math.round(140 + c.x * 720);
+        by = Math.round(95 + c.y * 475);
+      } else {
+        bx = Math.round(92 + (1 - c.y) * 635);
+        by = Math.round(78 + c.x * 464);
+      }
       return {
         id: String(sp.slot),
         num: String(sp.dorsal || sp.slot).slice(0, 4),
         role: sp.name && sp.name.trim() ? sp.name.trim().slice(0, 20) : sp.position,
-        x: Math.round(TEAM_LEFT_X + 55 + c.x * (TEAM_RIGHT_X - TEAM_LEFT_X - 110)),
-        y: Math.round(TEAM_TRY_Y + 34 + c.y * (H - TEAM_TRY_Y - 76))
+        x: bx,
+        y: by
       };
     });
+
     state.bluePlayers = nextBlues;
-    state.redPlayers = buildTeamRedDefense(state.phase);
+    if (targetSport === 'rugby') {
+      state.redPlayers = buildTeamRedDefense(state.phase);
+      state.celulas = buildDefaultCelulas();
+    } else {
+      state.redPlayers = buildSportRedFormation(targetSport, targetMode, state.phase, state.formationId);
+      state.celulas = [];
+    }
+    state.lineCount = Math.max(1, nextBlues.length);
     state.onlyCelulas = false;
-    const flyHalf =
+
+    const preferredBall =
       nextBlues.find(function (p) {
-        return p.id === '10';
-      }) || nextBlues[0];
-    if (flyHalf) {
-      state.ball = { mode: 'player', playerId: flyHalf.id, x: flyHalf.x, y: flyHalf.y };
+        return targetSport === 'rugby' ? p.id === '10' : p.id === '9' || p.id === '10' || p.id === '4';
+      }) || nextBlues[Math.max(0, Math.floor(nextBlues.length / 2))];
+    if (preferredBall && state.phase !== 'defense') {
+      state.ball = { mode: 'player', playerId: preferredBall.id, x: preferredBall.x, y: preferredBall.y };
+    } else {
+      state.ball = { mode: 'free', playerId: null, x: 500, y: 310 };
     }
     state.steps = [
       {
-        id: makeId('step'),
-        label: 'Formación titular · ' + (divData.title || 'XV'),
+        id: uid(),
+        text: 'Formación titular · ' + (divData.title || getSportMeta(targetSport).name),
         bluePlayers: clone(state.bluePlayers),
         redPlayers: clone(state.redPlayers),
         ball: clone(state.ball),
@@ -2765,13 +2857,18 @@ const rugbySquadManager = createRugbySquadManager({
     pushUndoSnapshot();
     let count = 0;
     const bySlot = new Map();
+    const byDorsal = new Map();
     divData.players.forEach(function (sp) {
       bySlot.set(String(sp.slot), sp);
+      byDorsal.set(String(sp.dorsal || '').trim().toUpperCase(), sp);
     });
     const applyList = function (list) {
       if (!Array.isArray(list)) return;
       list.forEach(function (p) {
-        const sp = bySlot.get(String(p.id));
+        const sp =
+          bySlot.get(String(p.id)) ||
+          byDorsal.get(String(p.num || '').trim().toUpperCase()) ||
+          byDorsal.get(String(p.id || '').trim().toUpperCase());
         if (sp) {
           p.num = String(sp.dorsal || p.num).slice(0, 4);
           if (sp.name && sp.name.trim()) {
@@ -3308,7 +3405,7 @@ function renderModeAndToolbar() {
   }
   tabCelulasBtn.classList.toggle('is-hidden', !isTeam);
   if (tabSquadBtn) {
-    tabSquadBtn.classList.toggle('is-hidden', !isRugby);
+    tabSquadBtn.classList.remove('is-hidden');
   }
   if (teamColorInput) {
     teamColorInput.value = sanitizeHexColor(state.teamColor, DEFAULT_TEAM_COLOR);
@@ -3424,6 +3521,9 @@ function updatePlaybackUI() {
   btnNextStep.disabled = playback.isPlaying || state.activeStepIndex >= total - 1;
   btnPlaySequence.disabled = total < 2;
   btnExportGif.disabled = total < 2;
+  if (btnExportAudio && btnExportAudio.textContent !== 'Generando...') {
+    btnExportAudio.disabled = total < 1;
+  }
   btnPlaySequence.textContent = playback.isPlaying ? '■ Detener' : '▶ Reproducir';
   btnPlaySequence.classList.toggle('is-playing', playback.isPlaying);
 
@@ -4195,14 +4295,26 @@ function renderPlaybookList() {
     gifBtn.className = 'btn btn-ghost btn-sm';
     gifBtn.textContent = 'GIF';
     gifBtn.title =
-      stepCount >= 2
-        ? 'Descargar secuencia animada como GIF'
-        : 'Necesita al menos 2 pasos para generar GIF';
+      stepCount < 2
+        ? 'Necesita al menos 2 pasos para generar GIF'
+        : hasPaidExportPrivilege()
+          ? 'Descargar secuencia animada como GIF'
+          : 'Disponible desde Entrenador Pro';
     if (stepCount < 2) {
       gifBtn.disabled = true;
     }
     gifBtn.addEventListener('click', function () {
+      if (!enforcePaidExportOrPrompt('La exportación GIF')) return;
       exportPlaySequenceAsGif(play, gifBtn);
+    });
+
+    const audioBtn = document.createElement('button');
+    audioBtn.type = 'button';
+    audioBtn.className = 'btn btn-ghost btn-sm';
+    audioBtn.textContent = 'Audio';
+    audioBtn.title = 'Descargar narración de esta jugada en audio (.mp4)';
+    audioBtn.addEventListener('click', function () {
+      exportPlayAsAudio(play, audioBtn);
     });
 
     const linkBtn = document.createElement('button');
@@ -4217,6 +4329,7 @@ function renderPlaybookList() {
     actions.appendChild(loadBtn);
     actions.appendChild(pngBtn);
     actions.appendChild(gifBtn);
+    actions.appendChild(audioBtn);
     actions.appendChild(linkBtn);
 
     if (editable) {
@@ -4295,13 +4408,13 @@ function updateUI() {
   if (state.sport === 'rugby' && state.mode === 'team') {
     renderCelulas();
   }
-  if (state.sport === 'rugby' && rugbySquadManager) {
+  if (rugbySquadManager) {
+    const fbVar =
+      state.sport === 'football'
+        ? getFootballTeamSize(state.formationId, state.bluePlayers && state.bluePlayers.length)
+        : null;
+    rugbySquadManager.setActiveSport(state.sport, fbVar);
     rugbySquadManager.render();
-  } else {
-    const activeTab = document.querySelector('.deck-tab.active');
-    if (activeTab && activeTab.dataset.tab === 'squad') {
-      activateDeckTab('play');
-    }
   }
   renderPlaybookList();
   updateHistoryButtons();
@@ -4516,6 +4629,18 @@ function saveCurrentPlay(forceNew) {
   });
 
   if (isCloudSyncActive() && window.PizarraCloud) {
+    if (isTrialExpired() || isPlanPausedOrEnded()) {
+      showToast('Tu período de prueba o plan venció. Elegí un plan para seguir guardando en la nube.');
+      openBillingModal('pro');
+      return;
+    }
+    const isCreatingNew = idx < 0 || Boolean(forceNew);
+    const cloudLimit = getCloudPlayLimit();
+    if (isCreatingNew && cloudLimit < Infinity && plays.length >= cloudLimit) {
+      showToast('La prueba gratis permite hasta ' + cloudLimit + ' jugadas en la nube. Pasate a Entrenador Pro para guardar ilimitadas.');
+      openBillingModal('pro');
+      return;
+    }
     let minOrder = 0;
     plays.forEach(function (p, i) {
       const ord = typeof p.order === 'number' ? p.order : i;
@@ -4625,6 +4750,9 @@ if (footballSizeGroup) {
     renderSteps();
     renderCarrierButtons();
     renderCanvas();
+    if (rugbySquadManager && typeof rugbySquadManager.setFootballVariant === 'function') {
+      rugbySquadManager.setFootballVariant(targetSize);
+    }
     scheduleLiveSessionPush();
     showToast('Fútbol ajustado a ' + targetSize + 'v' + targetSize + ' (' + targetSize + ' jugadores por equipo)');
   });
@@ -4802,8 +4930,14 @@ btnNextStep.addEventListener('click', function () {
 
 btnPlaySequence.addEventListener('click', startPlayback);
 btnExportGif.addEventListener('click', function () {
+  if (!enforcePaidExportOrPrompt('La exportación GIF')) return;
   exportPlaySequenceAsGif(serializeCurrentPlay(false), btnExportGif);
 });
+if (btnExportAudio) {
+  btnExportAudio.addEventListener('click', function () {
+    exportPlayAsAudio(serializeCurrentPlay(false), btnExportAudio);
+  });
+}
 
 document.querySelectorAll('.deck-tab').forEach(function (tab) {
   tab.addEventListener('click', function () {
@@ -4890,10 +5024,12 @@ exportPhaseGroup.addEventListener('click', function (e) {
 });
 
 btnExportPdf.addEventListener('click', function () {
+  if (!enforcePaidExportOrPrompt('El Playbook PDF')) return;
   exportPlaybookAsPdf(btnExportPdf);
 });
 
 btnExportPlaybookGif.addEventListener('click', function () {
+  if (!enforcePaidExportOrPrompt('La exportación GIF del Playbook')) return;
   exportPlaybookAsGif(btnExportPlaybookGif);
 });
 
@@ -5652,7 +5788,9 @@ function stopQuickLiveLocal(clearTimersOnly) {
   quickLiveState.rev = 0;
   quickLiveState.lastAppliedRev = -1;
   quickLiveState.lastLocalPushedRev = -1;
+  quickLiveState.reconnecting = false;
   if (!clearTimersOnly) {
+    clearQuickLiveTicket();
     renderQuickLiveModal();
     updateUI();
   }
@@ -5665,6 +5803,7 @@ function applyQuickLiveSnapshot(session, eventType) {
     showToast('La sesión en vivo finalizó');
     return;
   }
+  quickLiveState.reconnecting = false;
   const prevCanWrite = canWriteLiveCollab();
   quickLiveState.hostName = session.hostName || quickLiveState.hostName || 'Anfitrión';
   quickLiveState.allowCoEdit = Boolean(session.allowCoEdit);
@@ -5719,6 +5858,12 @@ function connectQuickLiveStream(code, participantId) {
   if (typeof EventSource !== 'undefined') {
     const es = new EventSource(streamUrl);
     quickLiveState.eventSource = es;
+    es.onopen = function () {
+      if (quickLiveState.reconnecting) {
+        quickLiveState.reconnecting = false;
+        updateCollabUI();
+      }
+    };
     es.onmessage = function (evt) {
       try {
         const payload = JSON.parse(evt.data);
@@ -5727,6 +5872,12 @@ function connectQuickLiveStream(code, participantId) {
         }
       } catch (err) {
         // ignore malformed frame
+      }
+    };
+    es.onerror = function () {
+      if (quickLiveState.active && !quickLiveState.reconnecting) {
+        quickLiveState.reconnecting = true;
+        updateCollabUI();
       }
     };
   }
@@ -5795,6 +5946,15 @@ async function startQuickLiveSession(displayName, allowCoEdit) {
     quickLiveState.rev = Number((data.session && data.session.rev) || 1);
     quickLiveState.lastAppliedRev = quickLiveState.rev;
     quickLiveState.lastLocalPushedRev = quickLiveState.rev;
+    quickLiveState.reconnecting = false;
+    saveQuickLiveTicket({
+      code: quickLiveState.code,
+      participantId: quickLiveState.participantId,
+      hostSecret: quickLiveState.hostSecret,
+      isHost: true,
+      displayName: cleanName,
+      allowCoEdit: quickLiveState.allowCoEdit
+    });
     connectQuickLiveStream(data.code, data.participantId);
     clearQuickLiveHashFromUrl();
     renderQuickLiveModal();
@@ -5808,62 +5968,103 @@ async function startQuickLiveSession(displayName, allowCoEdit) {
   }
 }
 
-async function joinQuickLiveSession(codeRaw, displayName) {
+async function joinQuickLiveSession(codeRaw, displayName, savedTicketOpt) {
   const cleanCode = String(codeRaw || '')
     .trim()
     .toUpperCase()
     .replace(/[^A-Z0-9-]/g, '');
   const cleanName = String(displayName || '').trim();
+  const isReconnect = Boolean(savedTicketOpt);
   if (!cleanCode || cleanCode.length < 4) {
-    showToast('Ingresá el código de la sesión (ej: VIVO-4829)');
-    if (quickJoinCodeInput) quickJoinCodeInput.focus();
-    return;
+    if (!isReconnect) {
+      showToast('Ingresá el código de la sesión (ej: VIVO-4829)');
+      if (quickJoinCodeInput) quickJoinCodeInput.focus();
+    }
+    return false;
   }
   if (!cleanName) {
-    showToast('Escribí tu nombre para entrar a la sesión');
-    if (quickJoinNameInput) quickJoinNameInput.focus();
-    return;
+    if (!isReconnect) {
+      showToast('Escribí tu nombre para entrar a la sesión');
+      if (quickJoinNameInput) quickJoinNameInput.focus();
+    }
+    return false;
   }
-  if (quickLiveState.busy) return;
+  if (quickLiveState.busy) return false;
   quickLiveState.busy = true;
   renderQuickLiveModal();
   try {
     saveQuickDisplayName(cleanName);
     quickLiveState.displayName = cleanName;
+    const reqBody = { displayName: cleanName };
+    if (savedTicketOpt && savedTicketOpt.hostSecret) {
+      reqBody.hostSecret = savedTicketOpt.hostSecret;
+    }
     const resp = await fetch('/api/quick-sessions/' + encodeURIComponent(cleanCode) + '/join', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ displayName: cleanName })
+      body: JSON.stringify(reqBody)
     });
     const data = await resp.json().catch(function () { return {}; });
     if (!resp.ok || !data.session) {
-      showToast((data && data.error) || 'No encontramos ninguna sesión activa con ese código');
-      return;
+      if (isReconnect) {
+        clearQuickLiveTicket();
+      } else {
+        showToast((data && data.error) || 'No encontramos ninguna sesión activa con ese código');
+      }
+      return false;
     }
     const sess = data.session;
+    const reclaimedHost = Boolean(data.isHost && savedTicketOpt && savedTicketOpt.hostSecret);
     quickLiveState.active = true;
     quickLiveState.code = sess.code || cleanCode;
     quickLiveState.participantId = data.participantId || '';
-    quickLiveState.hostSecret = '';
-    quickLiveState.isHost = false;
+    quickLiveState.hostSecret = reclaimedHost ? savedTicketOpt.hostSecret : '';
+    quickLiveState.isHost = reclaimedHost;
     quickLiveState.allowCoEdit = Boolean(sess.allowCoEdit);
     quickLiveState.hostName = sess.hostName || 'Anfitrión';
     quickLiveState.participants = Array.isArray(sess.participants) ? sess.participants : [];
     quickLiveState.rev = Number(sess.rev) || 1;
     quickLiveState.lastAppliedRev = quickLiveState.rev;
-    quickLiveState.lastLocalPushedRev = -1;
+    quickLiveState.lastLocalPushedRev = reclaimedHost ? quickLiveState.rev : -1;
+    quickLiveState.reconnecting = false;
+    saveQuickLiveTicket({
+      code: quickLiveState.code,
+      participantId: quickLiveState.participantId,
+      hostSecret: quickLiveState.hostSecret,
+      isHost: reclaimedHost,
+      displayName: cleanName,
+      allowCoEdit: quickLiveState.allowCoEdit
+    });
     applyRemoteLiveSession(sess);
     connectQuickLiveStream(quickLiveState.code, quickLiveState.participantId);
     clearQuickLiveHashFromUrl();
     closeQuickLiveModal();
     updateUI();
-    showToast('Te sumaste en vivo con ' + quickLiveState.hostName);
+    showToast(
+      isReconnect
+        ? 'Reconectado a la sesión en vivo (' + quickLiveState.code + ')'
+        : 'Te sumaste en vivo con ' + quickLiveState.hostName
+    );
+    return true;
   } catch (err) {
-    showToast('No se pudo conectar con la sesión en vivo');
+    if (!isReconnect) {
+      showToast('No se pudo conectar con la sesión en vivo');
+    }
+    return false;
   } finally {
     quickLiveState.busy = false;
     renderQuickLiveModal();
   }
+}
+
+async function restoreQuickLiveFromSessionStorage() {
+  const ticket = loadQuickLiveTicket();
+  if (!ticket || quickLiveState.active) return false;
+  const restored = await joinQuickLiveSession(ticket.code, ticket.displayName || 'Coach', ticket);
+  if (restored) {
+    showAppView();
+  }
+  return restored;
 }
 
 function leaveOrEndQuickLiveSession(useKeepalive) {
@@ -6076,10 +6277,11 @@ function updateCollabUI() {
         collabPresenceList.appendChild(chip);
       });
     }
-    collabStatusText.textContent =
-      'En vivo · ' +
-      (quickLiveState.hostName || 'Anfitrión') +
-      (canWrite ? (quickLiveState.allowCoEdit ? ' · Co-edición activa' : ' · Dirige anfitrión') : ' · Solo lectura');
+    collabStatusText.textContent = quickLiveState.reconnecting
+      ? 'Reconectando sesión en vivo (' + (quickLiveState.code || '') + ')...'
+      : 'En vivo · ' +
+        (quickLiveState.hostName || 'Anfitrión') +
+        (canWrite ? (quickLiveState.allowCoEdit ? ' · Co-edición activa' : ' · Dirige anfitrión') : ' · Solo lectura');
 
     if (btnToggleCoEdit) {
       btnToggleCoEdit.classList.toggle('is-hidden', !quickLiveState.isHost);
@@ -6497,16 +6699,67 @@ function isUserAdminActive() {
   );
 }
 
+function isTrialExpired() {
+  const b = cloudSession.billing;
+  if (!b) return false;
+  return Boolean(b.status === 'trialing' && b.trialEndsMs > 0 && b.trialEndsMs <= Date.now());
+}
+
+function isPlanPausedOrEnded() {
+  const b = cloudSession.billing;
+  if (!b) return false;
+  const st = b.status || 'trialing';
+  return st !== 'active' && st !== 'trialing';
+}
+
+function hasPaidExportPrivilege() {
+  if (isUserAdminActive()) return true;
+  const b = cloudSession.billing;
+  if (!b) return false;
+  return b.status === 'active' && (b.plan === 'pro' || b.plan === 'club');
+}
+
+function getCloudPlayLimit() {
+  if (!cloudSession.user) return Infinity;
+  if (hasPaidExportPrivilege()) return Infinity;
+  return TRIAL_CLOUD_PLAY_LIMIT;
+}
+
+function enforcePaidExportOrPrompt(featureLabel) {
+  if (hasPaidExportPrivilege()) return true;
+  showToast((featureLabel || 'Esta exportación') + ' está disponible desde Entrenador Pro');
+  openBillingModal('pro');
+  return false;
+}
+
 function isClubPlanActive() {
   const b = cloudSession.billing;
   if (!b || b.plan !== 'club') return false;
   const st = b.status || 'active';
-  return st === 'active' || st === 'trialing';
+  if (st === 'trialing') return !isTrialExpired();
+  return st === 'active';
 }
 
 function canSwitchAllSports() {
   if (!cloudSession.user) return true;
   return Boolean(isUserAdminActive() || isClubPlanActive());
+}
+
+function getCoachCountInActiveClub() {
+  const keys = new Set();
+  (cloudSession.members || []).forEach(function (m) {
+    if (m && m.role === 'coach') {
+      keys.add('uid:' + m.uid);
+    }
+  });
+  (cloudSession.clubSubUsers || []).forEach(function (su) {
+    if (su && su.active !== false && su.role === 'coach') {
+      if (!su.uid || !keys.has('uid:' + su.uid)) {
+        keys.add('mail:' + String(su.email || '').toLowerCase());
+      }
+    }
+  });
+  return keys.size;
 }
 
 function getAssignedSportForSession() {
@@ -6878,6 +7131,10 @@ function renderCloudModal() {
               roleBtn.addEventListener('click', function () {
                 if (!window.PizarraCloud || !window.PizarraCloud.updateClubSubUser) return;
                 const nextRole = su.role === 'coach' ? 'player' : 'coach';
+                if (nextRole === 'coach' && !isUserAdminActive() && getCoachCountInActiveClub() >= MAX_CLUB_COACHES) {
+                  showToast('Tope de ' + MAX_CLUB_COACHES + ' entrenadores alcanzado. Liberá un cupo antes de promover.');
+                  return;
+                }
                 window.PizarraCloud
                   .updateClubSubUser({
                     clubId: cloudSession.activeClubId,
@@ -6990,8 +7247,12 @@ function renderCloudModal() {
         roleBtn.title = 'Cambiar permiso entre Entrenador (edición) y Jugador (solo lectura)';
         roleBtn.addEventListener('click', function () {
           const nextRole = m.role === 'coach' ? 'player' : 'coach';
-          window.PizarraCloud.setMemberRole(cloudSession.activeClubId, m.uid, nextRole).catch(function () {
-            showToast('No se pudo cambiar el rol');
+          if (nextRole === 'coach' && !isUserAdminActive() && getCoachCountInActiveClub() >= MAX_CLUB_COACHES) {
+            showToast('Tope de ' + MAX_CLUB_COACHES + ' entrenadores alcanzado. Pasá otro entrenador a Jugador primero.');
+            return;
+          }
+          window.PizarraCloud.setMemberRole(cloudSession.activeClubId, m.uid, nextRole).catch(function (err) {
+            showToast((err && err.message) || 'No se pudo cambiar el rol');
           });
         });
         right.appendChild(roleBtn);
@@ -7436,6 +7697,10 @@ if (subUserCreateForm) {
     const assignedSport = (subUserSportSelect && subUserSportSelect.value) || 'rugby';
     const role = (subUserRoleSelect && subUserRoleSelect.value) === 'coach' ? 'coach' : 'player';
     const password = (subUserPasswordInput && subUserPasswordInput.value) || '';
+    if (role === 'coach' && !isUserAdminActive() && getCoachCountInActiveClub() >= MAX_CLUB_COACHES) {
+      showToast('El Plan Club admite hasta ' + MAX_CLUB_COACHES + ' entrenadores. Podés crearlo como Jugador.');
+      return;
+    }
 
     isCreatingSubUser = true;
     if (btnCreateSubUser) {
@@ -7953,12 +8218,25 @@ btnPushLocalToCloud.addEventListener('click', function () {
     showToast('Tenés acceso solo lectura como jugador en este club');
     return;
   }
+  if (isTrialExpired() || isPlanPausedOrEnded()) {
+    showToast('Tu período de prueba o plan venció. Elegí un plan para subir jugadas a la nube.');
+    openBillingModal('pro');
+    return;
+  }
   const localPlays = loadPlaybookFromStorage();
   if (localPlays.length === 0) {
     showToast('No hay jugadas locales para subir');
     return;
   }
-  window.PizarraCloud.uploadLocalPlaysToCloud(localPlays).then(
+  const limit = getCloudPlayLimit();
+  const existing = (cloudSession.cloudPlays || []).length;
+  if (limit < Infinity && existing >= limit) {
+    showToast('Alcanzaste el límite de ' + limit + ' jugadas en la nube del plan de prueba.');
+    openBillingModal('pro');
+    return;
+  }
+  const batchToUpload = limit < Infinity ? localPlays.slice(0, Math.max(0, limit - existing)) : localPlays;
+  window.PizarraCloud.uploadLocalPlaysToCloud(batchToUpload).then(
     function (count) {
       showToast(count + ' jugadas locales subidas a la nube');
     },
@@ -8322,13 +8600,140 @@ document.querySelectorAll('[data-select-plan]').forEach(function (btn) {
 });
 
 window.addEventListener('beforeunload', function () {
-  if (quickLiveState.active) {
-    leaveOrEndQuickLiveSession(true);
-  }
   if (cloudSession.user && cloudSession.activeClubId) {
     syncPresenceNow(true);
   }
 });
+
+let billingReturnHandled = false;
+async function handleBillingReturnParams() {
+  if (billingReturnHandled) return;
+  let params;
+  try {
+    params = new URLSearchParams(window.location.search || '');
+  } catch (err) {
+    return;
+  }
+  const billingFlag = params.get('billing');
+  if (!billingFlag) return;
+  if (!cloudSession.authReady) return;
+  billingReturnHandled = true;
+
+  const cleanUrl = window.location.pathname + (window.location.hash || '');
+  const sessionId = params.get('session_id') || '';
+  const preapprovalId = params.get('preapproval_id') || params.get('id') || '';
+  try {
+    history.replaceState(null, '', cleanUrl);
+  } catch (err) {
+    // ignore
+  }
+
+  if (billingFlag === 'stripe_cancelled') {
+    showAppView();
+    showToast('Pago cancelado. Podés reintentar cuando quieras desde Planes.');
+    openBillingModal();
+    return;
+  }
+
+  const provider =
+    billingFlag === 'stripe_success'
+      ? 'stripe'
+      : billingFlag === 'mercadopago_return'
+        ? 'mercadopago'
+        : '';
+  if (!provider) {
+    showAppView();
+    return;
+  }
+
+  if (!cloudSession.user || !window.PizarraCloud || !window.PizarraCloud.getIdToken) {
+    showAppView();
+    showToast('Iniciá sesión para verificar el estado de tu suscripción.');
+    openCloudModal('login');
+    return;
+  }
+
+  showAppView();
+  showToast('Verificando estado de tu suscripción...');
+  try {
+    const token = await window.PizarraCloud.getIdToken();
+    const resp = await fetch('/api/billing/verify-return', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: token ? 'Bearer ' + token : ''
+      },
+      body: JSON.stringify({
+        provider: provider,
+        sessionId: sessionId,
+        preapprovalId: preapprovalId
+      })
+    });
+    const data = await resp.json().catch(function () { return {}; });
+    if (!resp.ok) {
+      showToast((data && data.error) || 'No se pudo verificar el retorno de pago');
+      openBillingModal();
+      return;
+    }
+    if (data && (data.paid || data.adminBypass)) {
+      const planLabel = data.plan === 'club' ? 'Club & Staff' : data.plan === 'admin' ? 'Admin Full' : 'Entrenador Pro';
+      showToast('¡Pago confirmado! Tu plan ' + planLabel + ' se verá reflejado al sincronizarse el cobro.');
+    } else {
+      showToast((data && data.message) || 'Tu pago está pendiente de acreditación.');
+    }
+    updateBillingUI();
+  } catch (err) {
+    showToast('Error al verificar el pago con el servidor');
+  }
+}
+
+function getDismissedSubUserKey() {
+  try {
+    return localStorage.getItem(SUBUSER_WELCOME_DISMISSED_KEY) || '';
+  } catch (err) {
+    return '';
+  }
+}
+
+function updateSubUserWelcomeBanner() {
+  if (!subUserWelcomeBanner) return;
+  const sub = cloudSession.mySubUserAssignment;
+  const uid = cloudSession.user && cloudSession.user.uid;
+  if (!uid || !sub || sub.active === false || !sub.clubId) {
+    subUserWelcomeBanner.classList.add('is-hidden');
+    return;
+  }
+  const sig = [uid, sub.clubId, sub.assignedSport || '', sub.role || ''].join('|');
+  if (getDismissedSubUserKey() === sig) {
+    subUserWelcomeBanner.classList.add('is-hidden');
+    return;
+  }
+  const clubTitle = (cloudSession.activeClub && cloudSession.activeClub.name) || 'tu club';
+  const sportName = sub.assignedSport && SPORTS_CATALOG[sub.assignedSport] ? getSportMeta(sub.assignedSport).name : 'Todos los deportes';
+  const roleLabel = sub.role === 'coach' ? 'Entrenador (edición habilitada)' : 'Jugador (solo lectura)';
+  if (subUserWelcomeTitle) {
+    subUserWelcomeTitle.textContent = 'Bienvenido al equipo · ' + clubTitle;
+  }
+  if (subUserWelcomeSub) {
+    subUserWelcomeSub.textContent = 'Tu cuenta quedó asignada como ' + roleLabel + ' · Deporte: ' + sportName;
+  }
+  subUserWelcomeBanner.dataset.dismissSig = sig;
+  subUserWelcomeBanner.classList.remove('is-hidden');
+}
+
+if (btnDismissSubUserWelcome && subUserWelcomeBanner) {
+  btnDismissSubUserWelcome.addEventListener('click', function () {
+    const sig = subUserWelcomeBanner.dataset.dismissSig || '';
+    if (sig) {
+      try {
+        localStorage.setItem(SUBUSER_WELCOME_DISMISSED_KEY, sig);
+      } catch (err) {
+        // ignore
+      }
+    }
+    subUserWelcomeBanner.classList.add('is-hidden');
+  });
+}
 
 window.__PizarraCloudHook = {
   onCloudSnapshot: function (snap) {
@@ -8452,9 +8857,11 @@ window.__PizarraCloudHook = {
     if (billingModal && billingModal.classList.contains('open')) {
       updateBillingUI();
     }
-    if (cloudSession.rugbySquads && rugbySquadManager) {
-      rugbySquadManager.syncFromCloud(cloudSession.rugbySquads);
+    if ((cloudSession.rugbySquads || cloudSession.sportSquads) && rugbySquadManager) {
+      rugbySquadManager.syncFromCloud(cloudSession.rugbySquads, cloudSession.sportSquads);
     }
+    updateSubUserWelcomeBanner();
+    handleBillingReturnParams();
     updateUI();
   },
   getLocalBrand: function () {
@@ -8581,7 +8988,14 @@ if (bootQuickLiveCode) {
     processPendingClubInvite();
   }
 } else {
-  showLandingView();
+  const hasBillingReturn = typeof window !== 'undefined' && window.location.search && window.location.search.indexOf('billing=') !== -1;
+  if (hasBillingReturn) {
+    showAppView();
+    handleBillingReturnParams();
+  } else {
+    showLandingView();
+  }
+  restoreQuickLiveFromSessionStorage();
 }
 
 
@@ -8814,6 +9228,45 @@ if (tokenEditModal) {
     if (e.target === tokenEditModal) {
       closeTokenEditModal();
     }
+  });
+}
+
+const assistantHelper = createAssistantHelper({
+  getContext: function () {
+    const inWorkspace = appShell && !appShell.classList.contains('is-hidden');
+    const activeTabBtn = document.querySelector('.deck-tab.active');
+    const tabMap = {
+      play: 'Jugada y secuencia',
+      celulas: 'Células',
+      squad: 'Plantel y Día de partido',
+      playbook: 'Playbook y exportaciones'
+    };
+    const activeTabKey = activeTabBtn && activeTabBtn.dataset ? activeTabBtn.dataset.tab : 'play';
+    return {
+      view: inWorkspace ? 'workspace' : 'landing',
+      sport: state.sport,
+      sportLabel: getSportMeta(state.sport).name,
+      mode: state.mode,
+      modeLabel: headerModeMeta ? headerModeMeta.textContent : state.mode,
+      phase: state.phase,
+      phaseLabel: state.phase === 'defense' ? 'Defensa' : 'Ataque',
+      playName: (state.name || '').trim() || 'Nueva jugada',
+      stepsCount: Array.isArray(state.steps) ? state.steps.length : 1,
+      activeTab: tabMap[activeTabKey] || activeTabKey,
+      planLabel: btnBillingLabel ? btnBillingLabel.textContent : ''
+    };
+  },
+  showToast
+});
+
+if (btnOpenAssistant) {
+  btnOpenAssistant.addEventListener('click', function () {
+    assistantHelper.open();
+  });
+}
+if (btnLandingAssistant) {
+  btnLandingAssistant.addEventListener('click', function () {
+    assistantHelper.open();
   });
 }
 

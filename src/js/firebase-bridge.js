@@ -27,6 +27,7 @@ import {
   orderBy,
   limit,
   getDoc,
+  getDocs,
   getDocFromServer,
   setDoc,
   updateDoc,
@@ -49,6 +50,7 @@ const OperationType = {
 const VALID_SPORTS = new Set(['rugby', 'football', 'futsal', 'basketball', 'volleyball', 'hockey', 'handball']);
 const VALID_MODES = new Set(['lineout', 'team', 'full', 'half', 'setpiece']);
 const VALID_RUGBY_DIVISIONS = new Set(['primera', 'intermedia', 'pre']);
+const MAX_CLUB_COACHES = 8;
 const ADMIN_BOOTSTRAP_EMAIL = 'juliandossantos95@gmail.com';
 
 let app = null;
@@ -79,7 +81,8 @@ let stateBridge = {
   liveSession: null,
   presenceList: [],
   activePlayAcks: { playId: '', list: [] },
-  rugbySquads: { primera: null, intermedia: null, pre: null }
+  rugbySquads: { primera: null, intermedia: null, pre: null },
+  sportSquads: {}
 };
 
 let unsubProfile = null;
@@ -93,6 +96,7 @@ let unsubSession = null;
 let unsubPresence = null;
 let unsubPlayAcks = null;
 let unsubRugbySquads = null;
+let unsubSportSquads = null;
 let currentAckSubKey = '';
 
 function emitToUI() {
@@ -120,7 +124,8 @@ function emitToUI() {
       liveSession: stateBridge.liveSession,
       presenceList: stateBridge.presenceList,
       activePlayAcks: stateBridge.activePlayAcks,
-      rugbySquads: stateBridge.rugbySquads
+      rugbySquads: stateBridge.rugbySquads,
+      sportSquads: stateBridge.sportSquads
     });
   }
 }
@@ -374,6 +379,10 @@ function clearWorkspaceListeners() {
     unsubRugbySquads();
     unsubRugbySquads = null;
   }
+  if (unsubSportSquads) {
+    unsubSportSquads();
+    unsubSportSquads = null;
+  }
 }
 
 function clearAllListeners() {
@@ -432,6 +441,7 @@ function subscribeToWorkspace(uid, clubId) {
   stateBridge.liveSession = null;
   stateBridge.presenceList = [];
   stateBridge.rugbySquads = { primera: null, intermedia: null, pre: null };
+  stateBridge.sportSquads = {};
 
   const playsPath = clubId ? `clubs/${clubId}/plays` : `users/${uid}/plays`;
   const playsQuery = query(collection(db, playsPath), orderBy('order', 'asc'), limit(100));
@@ -477,6 +487,23 @@ function subscribeToWorkspace(uid, clubId) {
     },
     () => {
       stateBridge.rugbySquads = { primera: null, intermedia: null, pre: null };
+      emitToUI();
+    }
+  );
+
+  const sportSquadsPath = clubId ? `clubs/${clubId}/sportSquads` : `users/${uid}/sportSquads`;
+  unsubSportSquads = onSnapshot(
+    query(collection(db, sportSquadsPath), limit(30)),
+    (snapshot) => {
+      const nextMulti = {};
+      snapshot.forEach((d) => {
+        nextMulti[d.id] = d.data();
+      });
+      stateBridge.sportSquads = nextMulti;
+      emitToUI();
+    },
+    () => {
+      stateBridge.sportSquads = {};
       emitToUI();
     }
   );
@@ -999,6 +1026,7 @@ export async function bootFirebaseBridge() {
       stateBridge.liveSession = null;
       stateBridge.presenceList = [];
       stateBridge.rugbySquads = { primera: null, intermedia: null, pre: null };
+      stateBridge.sportSquads = {};
       emitToUI();
       return;
     }
@@ -1378,6 +1406,89 @@ export async function bootFirebaseBridge() {
       }
       return { division: divisionId, ok: true };
     },
+    saveSportSquad: async (sportIdRaw, divisionIdRaw, squadPayload) => {
+      if (!auth.currentUser || !auth.currentUser.emailVerified) return null;
+      const sport = sanitizeSport(sportIdRaw);
+      const divisionId = String(divisionIdRaw || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, '_')
+        .slice(0, 24);
+      if (sport === 'rugby') {
+        return window.PizarraCloud.saveRugbySquad(divisionId, squadPayload);
+      }
+      if (!divisionId || divisionId.length < 2) {
+        throw new Error('División de plantel inválida');
+      }
+      const squadId = `${sport}_${divisionId}`;
+      const uid = auth.currentUser.uid;
+      const clubId = stateBridge.activeClubId ? sanitizeId(stateBridge.activeClubId) : '';
+      const colPath = clubId ? `clubs/${clubId}/sportSquads` : `users/${uid}/sportSquads`;
+      const docPath = `${colPath}/${squadId}`;
+      const ref = doc(db, colPath, squadId);
+
+      const title = String((squadPayload && squadPayload.title) || divisionId).trim().slice(0, 60) || divisionId;
+      const variant = String((squadPayload && squadPayload.variant) || '').trim().slice(0, 16);
+      const showOnBoard = Boolean(squadPayload && squadPayload.showOnBoard);
+      const starterCount = Math.max(4, Math.min(16, Math.round(Number(squadPayload && squadPayload.starterCount) || 5)));
+      const rawPlayers = Array.isArray(squadPayload && squadPayload.players) ? squadPayload.players.slice(0, 25) : [];
+      const players = rawPlayers.map((p, idx) => ({
+        slot: Math.round(Number(p && p.slot) || (idx + 1)),
+        dorsal: String((p && p.dorsal) || (idx + 1)).trim().slice(0, 4) || String(idx + 1),
+        position: String((p && p.position) || '').trim().slice(0, 32),
+        name: String((p && p.name) || '').trim().slice(0, 40),
+        photoData:
+          typeof (p && p.photoData) === 'string' &&
+          p.photoData.startsWith('data:image/') &&
+          p.photoData.length <= 12000
+            ? p.photoData
+            : ''
+      }));
+
+      let exists = false;
+      try {
+        const snap = await getDoc(ref);
+        exists = snap.exists();
+      } catch (err) {
+        handleFirestoreError(err, OperationType.GET, docPath);
+      }
+
+      if (exists) {
+        try {
+          await updateDoc(ref, {
+            title,
+            variant,
+            showOnBoard,
+            starterCount,
+            players,
+            updatedByUid: uid,
+            updatedAt: serverTimestamp()
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, docPath);
+        }
+      } else {
+        try {
+          await setDoc(ref, {
+            sport,
+            division: divisionId,
+            variant,
+            ownerId: uid,
+            clubId: clubId,
+            title,
+            showOnBoard,
+            starterCount,
+            players,
+            updatedByUid: uid,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.CREATE, docPath);
+        }
+      }
+      return { sport, division: divisionId, ok: true };
+    },
     savePlay: async (rawPlay) => {
       if (!auth.currentUser) return;
       if (!auth.currentUser.emailVerified) {
@@ -1640,6 +1751,31 @@ export async function bootFirebaseBridge() {
       const nextJoined = [clubId].concat(prevJoined.filter((id) => id !== clubId)).slice(0, 10);
 
       let finalRole = targetRole;
+      if (targetRole === 'coach' && !stateBridge.isAdmin) {
+        const alreadyCoach = Boolean(mSnap.exists() && mSnap.data().role === 'coach');
+        if (!alreadyCoach) {
+          try {
+            const membersSnap = await getDocs(query(collection(db, 'clubs', clubId, 'members'), limit(40)));
+            let coachCount = 0;
+            membersSnap.forEach((d) => {
+              const md = d.data();
+              if (md && md.role === 'coach' && d.id !== uid) {
+                coachCount += 1;
+              }
+            });
+            if (coachCount >= MAX_CLUB_COACHES) {
+              throw new Error(
+                `El club alcanzó el tope de ${MAX_CLUB_COACHES} entrenadores del Plan Club. Podés sumarte como Jugador o pedirle al dueño que libere un cupo.`
+              );
+            }
+          } catch (quotaErr) {
+            if (quotaErr && quotaErr.message && quotaErr.message.includes('tope de')) {
+              throw quotaErr;
+            }
+          }
+        }
+      }
+
       const batch = writeBatch(db);
       if (!mSnap.exists()) {
         batch.set(memberRef, {
@@ -1680,6 +1816,26 @@ export async function bootFirebaseBridge() {
     setMemberRole: async (clubId, memberUid, role) => {
       if (!auth.currentUser || !clubId || !memberUid) return;
       const nextRole = role === 'coach' ? 'coach' : 'player';
+      if (nextRole === 'coach' && !stateBridge.isAdmin) {
+        const coachKeys = new Set();
+        (stateBridge.members || []).forEach((m) => {
+          if (m && m.role === 'coach' && m.uid !== memberUid) {
+            coachKeys.add('uid:' + m.uid);
+          }
+        });
+        (stateBridge.clubSubUsers || []).forEach((su) => {
+          if (su && su.role === 'coach' && su.active !== false && su.uid !== memberUid) {
+            if (!su.uid || !coachKeys.has('uid:' + su.uid)) {
+              coachKeys.add('mail:' + String(su.email || '').toLowerCase());
+            }
+          }
+        });
+        if (coachKeys.size >= MAX_CLUB_COACHES) {
+          throw new Error(
+            `Tope de ${MAX_CLUB_COACHES} entrenadores alcanzado. Pasá otro entrenador a Jugador antes de promover a este miembro.`
+          );
+        }
+      }
       const path = `clubs/${clubId}/members/${memberUid}`;
       try {
         await updateDoc(doc(db, 'clubs', clubId, 'members', memberUid), {
@@ -1747,6 +1903,28 @@ export async function bootFirebaseBridge() {
       const role = roleRaw === 'coach' ? 'coach' : 'player';
       const assignedSport = sanitizeSport(sportRaw);
       const clubName = String(stateBridge.activeClub.name || 'Club').slice(0, 100);
+
+      if (role === 'coach' && !stateBridge.isAdmin) {
+        const coachKeys = new Set();
+        (stateBridge.members || []).forEach((m) => {
+          if (m && m.role === 'coach' && String(m.email || '').toLowerCase() !== emailLower) {
+            coachKeys.add('uid:' + m.uid);
+          }
+        });
+        (stateBridge.clubSubUsers || []).forEach((su) => {
+          const suMail = String((su && su.email) || '').toLowerCase();
+          if (su && su.role === 'coach' && su.active !== false && suMail !== emailLower) {
+            if (!su.uid || !coachKeys.has('uid:' + su.uid)) {
+              coachKeys.add('mail:' + suMail);
+            }
+          }
+        });
+        if (coachKeys.size >= MAX_CLUB_COACHES) {
+          throw new Error(
+            `El Plan Club admite hasta ${MAX_CLUB_COACHES} entrenadores en el staff. Podés crearlo como Jugador o liberar un cupo de Entrenador.`
+          );
+        }
+      }
 
       let createdUid = '';
       if (password) {
@@ -1909,6 +2087,33 @@ export async function bootFirebaseBridge() {
       const emailLower = String(emailRaw || '').trim().toLowerCase();
       const role = roleRaw === 'coach' ? 'coach' : 'player';
       const assignedSport = sanitizeSport(sportRaw);
+
+      if (role === 'coach' && !stateBridge.isAdmin) {
+        const coachKeys = new Set();
+        (stateBridge.members || []).forEach((m) => {
+          if (
+            m &&
+            m.role === 'coach' &&
+            m.uid !== uidOpt &&
+            String(m.email || '').toLowerCase() !== emailLower
+          ) {
+            coachKeys.add('uid:' + m.uid);
+          }
+        });
+        (stateBridge.clubSubUsers || []).forEach((su) => {
+          const suMail = String((su && su.email) || '').toLowerCase();
+          if (su && su.role === 'coach' && su.active !== false && suMail !== emailLower && (!uidOpt || su.uid !== uidOpt)) {
+            if (!su.uid || !coachKeys.has('uid:' + su.uid)) {
+              coachKeys.add('mail:' + suMail);
+            }
+          }
+        });
+        if (coachKeys.size >= MAX_CLUB_COACHES) {
+          throw new Error(
+            `El Plan Club admite hasta ${MAX_CLUB_COACHES} entrenadores en el staff.`
+          );
+        }
+      }
 
       const subRef = doc(db, 'clubs', clubId, 'subUsers', emailLower);
       const assignRef = doc(db, 'subUserAssignments', emailLower);

@@ -16,7 +16,8 @@ export function createExporters(deps) {
     getPlayMode,
     getPlayPhase,
     serializeCurrentPlay,
-    loadImageElement
+    loadImageElement,
+    getTokenDisplayLabel
   } = deps;
 
   // Fast Self-Contained Pure-JS GIF89a Encoder
@@ -1719,10 +1720,246 @@ export function createExporters(deps) {
     });
   }
 
+  function formatPlayerForSpeech(player, sport) {
+    if (!player) return 'un jugador';
+    const rawNum = String(player.num || player.id || '').trim();
+    const customLabel =
+      typeof getTokenDisplayLabel === 'function' ? getTokenDisplayLabel(player, sport) : '';
+    if (customLabel && rawNum && customLabel.toLowerCase() !== rawNum.toLowerCase()) {
+      return 'el ' + rawNum + ' (' + customLabel + ')';
+    }
+    if (rawNum) {
+      return /^\d+$/.test(rawNum) ? 'el ' + rawNum : 'el jugador ' + rawNum;
+    }
+    return customLabel || 'un jugador';
+  }
+
+  function describeMoveDirection(dx, dy, sport) {
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
+    const isVerticalPitch = sport === 'rugby' || sport === 'volleyball';
+    if (isVerticalPitch) {
+      if (absY >= absX * 1.35) {
+        return dy < 0 ? 'hacia arriba en ataque' : 'hacia atrás';
+      }
+      if (absX >= absY * 1.35) {
+        return dx > 0 ? 'hacia la derecha' : 'hacia la izquierda';
+      }
+      return dy < 0
+        ? dx > 0
+          ? 'en diagonal arriba hacia la derecha'
+          : 'en diagonal arriba hacia la izquierda'
+        : dx > 0
+          ? 'en diagonal atrás hacia la derecha'
+          : 'en diagonal atrás hacia la izquierda';
+    }
+    if (absX >= absY * 1.35) {
+      return dx > 0 ? 'hacia el arco rival' : 'hacia atrás';
+    }
+    if (absY >= absX * 1.35) {
+      return dy > 0 ? 'hacia la banda inferior' : 'hacia la banda superior';
+    }
+    return dx > 0
+      ? dy > 0
+        ? 'en diagonal adelante abajo'
+        : 'en diagonal adelante arriba'
+      : 'en diagonal hacia atrás';
+  }
+
+  function buildPlayAudioScript(pctx) {
+    const sportMeta = getSportMeta(pctx.sport);
+    const modes = getSportModes(pctx.sport);
+    const modeObj = modes.find(function (m) {
+      return m.id === pctx.mode;
+    });
+    const modeLabel =
+      pctx.sport === 'rugby'
+        ? pctx.mode === 'team'
+          ? 'Equipo completo'
+          : 'Line-Out de ' + (pctx.lineCount || 5)
+        : modeObj
+          ? modeObj.label.split('·')[0].trim()
+          : '';
+    const phaseText = pctx.phase === 'defense' ? 'defensa' : 'ataque';
+
+    const parts = [];
+    let intro = 'Jugada de ' + sportMeta.name + ' en fase de ' + phaseText + ': ' + pctx.name + '.';
+    if (modeLabel) {
+      intro += ' Modalidad: ' + modeLabel + '.';
+    }
+    parts.push(intro);
+
+    const notes = String(pctx.notes || '').trim();
+    if (notes) {
+      parts.push('Indicaciones tácticas: ' + notes + '.');
+    }
+
+    const steps = Array.isArray(pctx.steps) ? pctx.steps : [];
+    steps.forEach(function (step, idx) {
+      const stepLines = [];
+      const rawText = String(step && step.text ? step.text : '').trim();
+      const isGenericLabel = /^paso\s*\d+$/i.test(rawText);
+      const stepHeader = isGenericLabel || !rawText ? 'Paso ' + (idx + 1) + '.' : 'Paso ' + (idx + 1) + ': ' + rawText + '.';
+      stepLines.push(stepHeader);
+
+      const curBlues = Array.isArray(step.bluePlayers) ? step.bluePlayers : [];
+      const curReds = Array.isArray(step.redPlayers) ? step.redPlayers : pctx.redPlayers || [];
+      const allCur = curBlues.concat(curReds);
+      const curBall = step && step.ball ? step.ball : null;
+      const curCarrier =
+        curBall && curBall.mode === 'player' && curBall.playerId
+          ? allCur.find(function (p) {
+              return p.id === curBall.playerId;
+            })
+          : null;
+
+      if (idx === 0) {
+        if (curCarrier) {
+          stepLines.push('Arranca con la pelota ' + formatPlayerForSpeech(curCarrier, pctx.sport) + '.');
+        }
+      } else {
+        const prevStep = steps[idx - 1];
+        const prevBlues = Array.isArray(prevStep.bluePlayers) ? prevStep.bluePlayers : [];
+        const prevReds = Array.isArray(prevStep.redPlayers) ? prevStep.redPlayers : pctx.redPlayers || [];
+        const allPrev = prevBlues.concat(prevReds);
+        const prevBall = prevStep && prevStep.ball ? prevStep.ball : null;
+        const prevCarrier =
+          prevBall && prevBall.mode === 'player' && prevBall.playerId
+            ? allPrev.find(function (p) {
+                return p.id === prevBall.playerId;
+              })
+            : null;
+
+        if (curCarrier && (!prevCarrier || prevCarrier.id !== curCarrier.id)) {
+          if (prevCarrier) {
+            stepLines.push(
+              'Pase de ' +
+                formatPlayerForSpeech(prevCarrier, pctx.sport) +
+                ' hacia ' +
+                formatPlayerForSpeech(curCarrier, pctx.sport) +
+                '.'
+            );
+          } else {
+            stepLines.push('Toma la pelota ' + formatPlayerForSpeech(curCarrier, pctx.sport) + '.');
+          }
+        } else if (!curCarrier && prevCarrier) {
+          stepLines.push(
+            'La pelota sale de ' + formatPlayerForSpeech(prevCarrier, pctx.sport) + ' y queda en juego abierto.'
+          );
+        }
+
+        const movers = [];
+        curBlues.forEach(function (cp) {
+          const pp = prevBlues.find(function (x) {
+            return x.id === cp.id;
+          });
+          if (!pp) return;
+          const dx = cp.x - pp.x;
+          const dy = cp.y - pp.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist >= 38) {
+            movers.push({ player: cp, dx: dx, dy: dy, dist: dist });
+          }
+        });
+        movers.sort(function (a, b) {
+          return b.dist - a.dist;
+        });
+        const topMovers = movers.slice(0, 3);
+        if (topMovers.length > 0) {
+          const moveDesc = topMovers
+            .map(function (m) {
+              return formatPlayerForSpeech(m.player, pctx.sport) + ' se mueve ' + describeMoveDirection(m.dx, m.dy, pctx.sport);
+            })
+            .join('; ');
+          stepLines.push(moveDesc + '.');
+        }
+      }
+
+      if ((isGenericLabel || !rawText) && stepLines.length === 1) {
+        const strokeCount = Array.isArray(step.strokes) ? step.strokes.length : 0;
+        if (strokeCount > 0) {
+          stepLines.push('Revisar las flechas y trayectorias marcadas en la pizarra.');
+        } else {
+          stepLines.push('Mantener la formación actual.');
+        }
+      }
+
+      parts.push(stepLines.join(' '));
+    });
+
+    return parts.join(' ').replace(/\s+/g, ' ').trim().slice(0, 2750);
+  }
+
+  async function exportPlayAsAudio(playData, triggerBtn) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      showToast('Necesitás conexión a internet para generar el audio de la jugada');
+      return;
+    }
+
+    stopPlayback(true);
+    const pctx = normalizePlayContext(playData);
+    const script = buildPlayAudioScript(pctx);
+    if (!script) {
+      showToast('La jugada no tiene contenido suficiente para narrar');
+      return;
+    }
+
+    const originalLabel = triggerBtn ? triggerBtn.textContent : '';
+    const wasDisabled = triggerBtn ? triggerBtn.disabled : false;
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = 'Generando...';
+    }
+    showToast('Generando narración en audio...');
+
+    try {
+      const resp = await fetch('/api/plays/audio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: pctx.name,
+          script: script
+        })
+      });
+
+      if (!resp.ok) {
+        let errMsg = 'No se pudo generar el audio de la jugada';
+        try {
+          const errData = await resp.json();
+          if (errData && typeof errData.error === 'string' && errData.error.trim()) {
+            errMsg = errData.error.trim();
+          }
+        } catch {
+          // keep default message
+        }
+        showToast(errMsg);
+        return;
+      }
+
+      const blob = await resp.blob();
+      if (!blob || blob.size === 0) {
+        showToast('El servidor devolvió un archivo de audio vacío');
+        return;
+      }
+
+      const filename = slugifyName(pctx.name) + '-audio.mp4';
+      downloadBlob(blob, filename);
+      showToast('Audio MP4 descargado (' + Math.max(1, Math.round(blob.size / 1024)) + ' KB)');
+    } catch {
+      showToast('No se pudo conectar para generar el audio');
+    } finally {
+      if (triggerBtn) {
+        triggerBtn.disabled = wasDisabled;
+        triggerBtn.textContent = originalLabel;
+      }
+    }
+  }
+
   return {
     exportPlaySequenceAsPng,
     exportPlaySequenceAsGif,
     exportPlaybookAsGif,
-    exportPlaybookAsPdf
+    exportPlaybookAsPdf,
+    exportPlayAsAudio
   };
 }

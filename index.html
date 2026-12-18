@@ -40,6 +40,7 @@
         </nav>
         <div class="landing-actions">
           <button id="btnInstallAppLanding" type="button" class="btn btn-ghost is-hidden">Instalar app</button>
+          <button id="btnLandingAssistant" type="button" class="btn btn-ghost">Ayuda IA</button>
           <button id="btnLandingJoinCode" type="button" class="btn btn-ghost">Tengo un código</button>
           <button id="btnLandingLogin" type="button" class="btn btn-ghost">Ingresar</button>
           <button id="btnLandingTryDemo" type="button" class="btn btn-secondary">Abrir pizarra demo</button>
@@ -265,6 +266,12 @@
           <button id="btnInstallAppTopbar" type="button" class="btn btn-ghost btn-sm is-hidden" title="Instalar Táctika en tu dispositivo">
             Instalar
           </button>
+          <button id="btnOpenAssistant" type="button" class="btn btn-ghost btn-sm" title="Asistente IA de uso, táctica y soporte">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>Ayuda IA</span>
+          </button>
           <button id="btnTopbarJoinCode" type="button" class="btn btn-ghost btn-sm" title="Entrar a una sesión en vivo con un código sin iniciar sesión">
             Unirme<span class="hide-xs"> con código</span>
           </button>
@@ -345,6 +352,15 @@
                 Ocultar rival
               </button>
             </div>
+          </div>
+
+          <!-- Assigned Sub-User Welcome Notice -->
+          <div id="subUserWelcomeBanner" class="subuser-welcome-banner is-hidden" role="status">
+            <div class="subuser-welcome-copy">
+              <strong id="subUserWelcomeTitle" class="subuser-welcome-title">Cuenta vinculada al club</strong>
+              <span id="subUserWelcomeSub" class="subuser-welcome-sub">Deporte y rol asignados</span>
+            </div>
+            <button id="btnDismissSubUserWelcome" type="button" class="btn btn-ghost btn-sm" aria-label="Cerrar aviso">Entendido ×</button>
           </div>
 
           <!-- Collaborative Club Live Session Strip -->
@@ -507,7 +523,7 @@
             <button type="button" class="deck-tab is-hidden" role="tab" aria-selected="false" data-tab="celulas" id="tabCelulasBtn">
               Células
             </button>
-            <button type="button" class="deck-tab is-hidden" role="tab" aria-selected="false" data-tab="squad" id="tabSquadBtn">
+            <button type="button" class="deck-tab" role="tab" aria-selected="false" data-tab="squad" id="tabSquadBtn">
               Plantel
             </button>
             <button type="button" class="deck-tab" role="tab" aria-selected="false" data-tab="playbook" id="tabPlaybookBtn">
@@ -575,6 +591,9 @@
                   <button id="btnExportGif" type="button" class="btn btn-secondary btn-sm" title="Descargar animación liviana en formato GIF">
                     Descargar GIF
                   </button>
+                  <button id="btnExportAudio" type="button" class="btn btn-secondary btn-sm" title="Descargar narración de la jugada en audio (.mp4)">
+                    Descargar Audio
+                  </button>
                 </div>
               </div>
 
@@ -626,16 +645,26 @@
             </div>
           </div>
 
-          <!-- Rugby Plantel Superior Panel (Primera, Intermedia, Pre) -->
+          <!-- Multi-Sport Plantel & Día de Partido Panel -->
           <div id="panelSquad" class="deck-panel" role="tabpanel">
             <div class="deck-section">
               <div class="section-heading">
-                <span>Plantel Superior · Día de Partido</span>
+                <span id="squadPanelTitle">Plantel · Día de Partido</span>
               </div>
-              <div id="squadDivisionTabs" class="squad-subtabs" role="tablist" aria-label="División de Plantel Superior">
+              <div id="squadDivisionTabs" class="squad-subtabs" role="tablist" aria-label="División o categoría del plantel">
                 <button type="button" class="squad-subtab active" role="tab" aria-selected="true" data-division="primera">Primera</button>
                 <button type="button" class="squad-subtab" role="tab" aria-selected="false" data-division="intermedia">Intermedia</button>
                 <button type="button" class="squad-subtab" role="tab" aria-selected="false" data-division="pre">Pre-Intermedia</button>
+              </div>
+
+              <div id="squadVariantRow" class="squad-variant-row is-hidden">
+                <span class="field-label" style="margin-bottom:4px;">Modalidad de Fútbol</span>
+                <div id="squadVariantTabs" class="squad-variant-tabs" role="group" aria-label="Modalidad de Fútbol en plantel">
+                  <button type="button" class="squad-variant-btn active" data-squad-variant="11v11">11v11</button>
+                  <button type="button" class="squad-variant-btn" data-squad-variant="9v9">9v9</button>
+                  <button type="button" class="squad-variant-btn" data-squad-variant="7v7">7v7</button>
+                  <button type="button" class="squad-variant-btn" data-squad-variant="5v5">5v5</button>
+                </div>
               </div>
 
               <div class="squad-controls-card">
@@ -655,22 +684,22 @@
 
               <div class="squad-pitch-card">
                 <div class="squad-pitch-head">
-                  <span class="squad-pitch-title">Formación en cancha · 1 al 15</span>
-                  <button id="btnLoadSquadFormation" type="button" class="btn btn-ghost btn-sm" style="height:26px;padding:0 8px;font-size:11px;" title="Pasar estos 15 jugadores con su formación a la pizarra principal">
-                    Cargar XV en pizarra
+                  <span id="squadPitchTitle" class="squad-pitch-title">Formación en cancha · 1 al 15</span>
+                  <button id="btnLoadSquadFormation" type="button" class="btn btn-ghost btn-sm" style="height:26px;padding:0 8px;font-size:11px;" title="Pasar los titulares con su formación a la pizarra principal">
+                    Cargar en pizarra
                   </button>
                 </div>
-                <canvas id="squadPitchCanvas" class="squad-pitch-canvas" width="520" height="620" aria-label="Distribución de los 15 titulares en cancha"></canvas>
+                <canvas id="squadPitchCanvas" class="squad-pitch-canvas" width="520" height="620" aria-label="Distribución de los titulares en cancha"></canvas>
               </div>
 
               <div class="squad-section-label">
-                <span>Titulares (#1 – #15)</span>
+                <span id="squadStartersLabel">Titulares (#1 – #15)</span>
                 <span id="squadStartersCount">0 / 15 con nombre</span>
               </div>
               <div id="squadStartersList" class="squad-player-list"></div>
 
               <div class="squad-section-label">
-                <span>Suplentes (#16 – #23)</span>
+                <span id="squadSubsLabel">Suplentes (#16 – #23)</span>
                 <span id="squadSubsCount">0 / 8 con nombre</span>
               </div>
               <div id="squadSubsList" class="squad-player-list"></div>
@@ -1415,6 +1444,40 @@
         </div>
       </div>
     </div>
+
+    <!-- AI Technical & Usage Assistant Slide-Over Drawer -->
+    <div id="assistantBackdrop" class="assistant-backdrop"></div>
+    <aside id="assistantDrawer" class="assistant-drawer" role="dialog" aria-modal="true" aria-labelledby="assistantDrawerTitle" aria-hidden="true">
+      <div class="assistant-head">
+        <div class="assistant-head-copy">
+          <h2 id="assistantDrawerTitle" class="assistant-title">Asistente Táctika</h2>
+          <div class="assistant-subtitle">Guía de uso, consultas tácticas y soporte</div>
+        </div>
+        <div class="assistant-head-actions">
+          <button id="btnResetAssistant" type="button" class="btn btn-ghost btn-sm">Nueva consulta</button>
+          <button id="btnCloseAssistant" type="button" class="icon-btn" aria-label="Cerrar asistente">×</button>
+        </div>
+      </div>
+
+      <div id="assistantContextLine" class="assistant-context-line">
+        Pizarra interactiva
+      </div>
+
+      <div id="assistantMessages" class="assistant-messages" aria-live="polite"></div>
+
+      <div id="assistantQuickPrompts" class="assistant-quick-prompts"></div>
+
+      <form id="assistantForm" class="assistant-composer">
+        <textarea
+          id="assistantInput"
+          class="assistant-input"
+          rows="1"
+          maxlength="1500"
+          placeholder="Preguntá cómo usar la app o hacé una consulta táctica..."
+        ></textarea>
+        <button id="btnSendAssistant" type="submit" class="btn btn-primary btn-sm">Enviar</button>
+      </form>
+    </aside>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
