@@ -347,6 +347,8 @@ const billingCurrentSub = document.getElementById('billingCurrentSub');
 const billingAdminBypassBox = document.getElementById('billingAdminBypassBox');
 const billingPaidPlansWrap = document.getElementById('billingPaidPlansWrap');
 const billingPlanChoiceGroup = document.getElementById('billingPlanChoiceGroup');
+const billingProChoiceTitle = document.getElementById('billingProChoiceTitle');
+const billingClubChoiceTitle = document.getElementById('billingClubChoiceTitle');
 const billingProviderGroup = document.getElementById('billingProviderGroup');
 const billingBackendNotice = document.getElementById('billingBackendNotice');
 const btnStartSubscriptionCheckout = document.getElementById('btnStartSubscriptionCheckout');
@@ -7494,6 +7496,7 @@ function renderBillingModalChoices() {
       btn.classList.toggle('active', btn.dataset.billProvider === selectedBillProvider);
     });
   }
+  updateBillingPlanChoiceLabels();
   updateBillingUI();
 }
 
@@ -8343,6 +8346,54 @@ function showAppView(targetSportId) {
   }
 }
 
+function formatUsdAmount(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return '$0';
+  return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+
+function formatArsAmount(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return '$0';
+  return '$' + Math.round(n).toLocaleString('es-AR');
+}
+
+function updateBillingPlanChoiceLabels() {
+  const currency = selectedBillProvider === 'mercadopago' ? 'ARS' : 'USD';
+  const pack = (PRICING_TABLE[currency] || PRICING_TABLE.USD).monthly || PRICING_TABLE.USD.monthly;
+  if (billingProChoiceTitle) {
+    billingProChoiceTitle.textContent = 'Entrenador Pro · ' + currency + ' ' + pack.pro + '/mes';
+  }
+  if (billingClubChoiceTitle) {
+    billingClubChoiceTitle.textContent = 'Club & Staff · ' + currency + ' ' + pack.club + '/mes';
+  }
+}
+
+async function syncPricingFromServer() {
+  try {
+    const resp = await fetch('/api/billing/plans', { cache: 'no-store' });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const plans = Array.isArray(data && data.plans) ? data.plans : [];
+    const pro = plans.find(function (p) { return p && p.id === 'pro'; });
+    const club = plans.find(function (p) { return p && p.id === 'club'; });
+    if (!pro || !club) return;
+
+    PRICING_TABLE.USD.monthly.pro = formatUsdAmount(pro.usdMonthly);
+    PRICING_TABLE.USD.monthly.club = formatUsdAmount(club.usdMonthly);
+    PRICING_TABLE.USD.annual.pro = formatUsdAmount(pro.usdAnnualMonthly);
+    PRICING_TABLE.USD.annual.club = formatUsdAmount(club.usdAnnualMonthly);
+    PRICING_TABLE.ARS.monthly.pro = formatArsAmount(pro.arsMonthly);
+    PRICING_TABLE.ARS.monthly.club = formatArsAmount(club.arsMonthly);
+    PRICING_TABLE.ARS.annual.pro = formatArsAmount(pro.arsAnnualMonthly);
+    PRICING_TABLE.ARS.annual.club = formatArsAmount(club.arsAnnualMonthly);
+
+    renderPricingCards();
+  } catch (err) {
+    // Fallback local prices remain active when running in static mode without server
+  }
+}
+
 function renderPricingCards() {
   const pack = (PRICING_TABLE[landingState.currency] || PRICING_TABLE.USD)[landingState.cadence] || PRICING_TABLE.USD.monthly;
   if (priceProAmount) priceProAmount.textContent = pack.pro;
@@ -8359,6 +8410,7 @@ function renderPricingCards() {
       btn.classList.toggle('active', btn.dataset.cadence === landingState.cadence);
     });
   }
+  updateBillingPlanChoiceLabels();
 }
 
 function renderLandingSportsGrid() {
@@ -8962,6 +9014,7 @@ window.addEventListener('resize', renderCanvas);
 // Initial Boot
 renderLandingSportsGrid();
 renderPricingCards();
+syncPricingFromServer();
 loadLandingDemoSport('rugby');
 
 ensureSportSeeded(state.sport);
