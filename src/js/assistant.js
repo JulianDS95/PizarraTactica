@@ -238,11 +238,55 @@ export function createAssistantHelper(deps) {
 
     setBusyState(true);
     activeAbortController = new AbortController();
+    let didTimeout = false;
+    let idleTimer = null;
+
+    function resetIdleTimer() {
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(function () {
+        didTimeout = true;
+        if (activeAbortController) activeAbortController.abort();
+      }, 22000);
+    }
+
+    function clearIdleTimer() {
+      if (idleTimer) {
+        clearTimeout(idleTimer);
+        idleTimer = null;
+      }
+    }
+
+    function processSseEvent(rawEvent) {
+      const lines = rawEvent.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line.startsWith('data:')) continue;
+        const jsonStr = line.slice(5).trim();
+        if (!jsonStr) continue;
+        try {
+          const payload = JSON.parse(jsonStr);
+          if (payload.type === 'delta' && typeof payload.text === 'string') {
+            assistantEntry.text += payload.text;
+            renderFormattedMessage(assistantBubble, assistantEntry.text);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+          } else if (payload.type === 'error' && typeof payload.error === 'string') {
+            streamError = payload.error;
+          }
+        } catch {
+          // ignore malformed chunk
+        }
+      }
+    }
+
+    let streamError = '';
 
     try {
+      resetIdleTimer();
       const ctx = typeof getContext === 'function' ? getContext() : {};
       const resp = await fetch('/api/assistant/chat', {
         method: 'POST',
+        cache: 'no-store',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         signal: activeAbortController.signal,
         body: JSON.stringify({
@@ -261,7 +305,11 @@ export function createAssistantHelper(deps) {
       });
 
       if (!resp.ok) {
-        let errMsg = 'No se pudo conectar con el asistente en este momento.';
+        clearIdleTimer();
+        let errMsg =
+          resp.status === 404
+            ? 'El asistente de IA requiere el servidor activo de Táctika y no está disponible en una copia estática.'
+            : 'No se pudo conectar con el asistente en este momento.';
         try {
           const errJson = await resp.json();
           if (errJson && typeof errJson.error === 'string' && errJson.error.trim()) {
@@ -277,6 +325,7 @@ export function createAssistantHelper(deps) {
       }
 
       if (!resp.body || typeof resp.body.getReader !== 'function') {
+        clearIdleTimer();
         history.pop();
         assistantBubble.classList.add('is-error');
         assistantBubble.textContent = 'El navegador no soporta lectura en tiempo real de la respuesta.';
@@ -286,38 +335,26 @@ export function createAssistantHelper(deps) {
       const reader = resp.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
-      let streamError = '';
 
       while (true) {
         const chunk = await reader.read();
         if (chunk.done) break;
+        resetIdleTimer();
         buffer += decoder.decode(chunk.value, { stream: true });
 
-        let sepIndex;
-        while ((sepIndex = buffer.indexOf('\n\n')) !== -1) {
-          const rawEvent = buffer.slice(0, sepIndex);
-          buffer = buffer.slice(sepIndex + 2);
-          const lines = rawEvent.split('\n');
-          for (let i = 0; i < lines.length; i++) {
-            const line = lines[i].trim();
-            if (!line.startsWith('data:')) continue;
-            const jsonStr = line.slice(5).trim();
-            if (!jsonStr) continue;
-            try {
-              const payload = JSON.parse(jsonStr);
-              if (payload.type === 'delta' && typeof payload.text === 'string') {
-                assistantEntry.text += payload.text;
-                renderFormattedMessage(assistantBubble, assistantEntry.text);
-                messagesEl.scrollTop = messagesEl.scrollHeight;
-              } else if (payload.type === 'error' && typeof payload.error === 'string') {
-                streamError = payload.error;
-              }
-            } catch {
-              // ignore malformed chunk
-            }
-          }
+        const parts = buffer.split(/\r?\n\r?\n/);
+        buffer = parts.pop() || '';
+        for (let i = 0; i < parts.length; i++) {
+          processSseEvent(parts[i]);
         }
       }
+
+      buffer += decoder.decode();
+      if (buffer.trim()) {
+        processSseEvent(buffer);
+      }
+
+      clearIdleTimer();
 
       if (streamError) {
         if (!assistantEntry.text.trim()) {
@@ -336,6 +373,20 @@ export function createAssistantHelper(deps) {
         assistantBubble.textContent = 'No recibimos respuesta del asistente. Intentá reformular tu consulta.';
       }
     } catch (err) {
+      clearIdleTimer();
+      if (didTimeout) {
+        if (!assistantEntry.text.trim()) {
+          history.pop();
+          assistantBubble.classList.add('is-error');
+          assistantBubble.textContent = 'El asistente tardó demasiado en responder. Probá enviar la consulta de nuevo.';
+        } else {
+          const warn = document.createElement('p');
+          warn.className = 'assistant-msg-para';
+          warn.textContent = 'La conexión se interrumpió antes de terminar. Podés volver a consultar.';
+          assistantBubble.appendChild(warn);
+        }
+        return;
+      }
       if (err && err.name === 'AbortError') {
         return;
       }
@@ -343,6 +394,7 @@ export function createAssistantHelper(deps) {
       assistantBubble.classList.add('is-error');
       assistantBubble.textContent = 'Error de conexión al consultar al asistente.';
     } finally {
+      clearIdleTimer();
       activeAbortController = null;
       setBusyState(false);
     }

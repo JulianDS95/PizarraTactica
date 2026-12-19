@@ -246,6 +246,8 @@ service cloud.firestore {
           'teamColor',
           'rivalColor',
           'order',
+          'folder',
+          'tags',
           'celulas',
           'redPlayers',
           'steps',
@@ -257,6 +259,8 @@ service cloud.firestore {
         isValidId(data.ownerId) &&
         (!('sport' in data) || isValidSport(data.sport)) &&
         (!('formationId' in data) || (data.formationId is string && data.formationId.size() <= 64)) &&
+        (!('folder' in data) || (data.folder is string && data.folder.size() <= 60)) &&
+        (!('tags' in data) || (data.tags is list && data.tags.size() <= 10 && (data.tags.size() == 0 || data.tags[0] is string))) &&
         (!('teamColor' in data) || (data.teamColor is string && data.teamColor.size() >= 4 && data.teamColor.size() <= 16 && data.teamColor.matches('^#[0-9a-fA-F]{3,8}$'))) &&
         (!('rivalColor' in data) || (data.rivalColor is string && data.rivalColor.size() >= 4 && data.rivalColor.size() <= 16 && data.rivalColor.matches('^#[0-9a-fA-F]{3,8}$'))) &&
         data.mode in ['lineout', 'team', 'full', 'half', 'setpiece'] &&
@@ -802,6 +806,8 @@ service cloud.firestore {
             'teamColor',
             'rivalColor',
             'order',
+            'folder',
+            'tags',
             'celulas',
             'redPlayers',
             'steps',
@@ -1081,6 +1087,8 @@ service cloud.firestore {
             'teamColor',
             'rivalColor',
             'order',
+            'folder',
+            'tags',
             'celulas',
             'redPlayers',
             'steps',

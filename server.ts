@@ -151,6 +151,163 @@ async function transcodeWavToMp4(wavBuffer: Buffer): Promise<Buffer> {
   }
 }
 
+function sanitizeVideoFilename(raw: unknown): string {
+  const cleaned = String(raw || 'jugada-tactika')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+  return `${cleaned || 'jugada-tactika'}-video.mp4`;
+}
+
+function runFfmpegArgs(args: string[]): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const child = spawn(FFMPEG_BIN, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    let stderrText = '';
+    child.stderr.on('data', (chunk: Buffer) => {
+      if (stderrText.length < 3000) {
+        stderrText += chunk.toString('utf8');
+      }
+    });
+    child.on('error', (err) => reject(err));
+    child.on('close', (code) => {
+      if (code === 0) {
+        resolve();
+      } else {
+        reject(new Error(`ffmpeg exited with code ${code}: ${stderrText.trim() || 'unknown error'}`));
+      }
+    });
+  });
+}
+
+async function synthesizeSpeechWav(script: string, voice: string): Promise<Buffer | null> {
+  if (!audioAi || !(process.env.GEMINI_API_KEY || '').trim()) {
+    return null;
+  }
+  const cappedScript = script.trim().slice(0, 2800);
+  if (!cappedScript) return null;
+  const selectedVoice = ALLOWED_TTS_VOICES.has(voice) ? voice : 'Charon';
+  const interaction = await audioAi.interactions.create({
+    model: 'gemini-3.8-flash-lite-tts',
+    input: [
+      {
+        type: 'text',
+        text: cappedScript,
+        annotations: [
+          {
+            type: 'speech_metadata',
+            style: 'Clear, articulate Spanish sports coach explaining tactical play steps at steady pace'
+          }
+        ]
+      }
+    ],
+    response_format: { type: 'audio' },
+    generation_config: {
+      speech_config: [
+        {
+          language: 'es-419',
+          voice: selectedVoice
+        }
+      ]
+    },
+    store: false
+  });
+  const audio = interaction.output_audio;
+  if (!audio?.data) return null;
+  const rawBuffer = Buffer.from(audio.data, 'base64');
+  return wrapPcmAsWavIfNeeded(
+    rawBuffer,
+    audio.mime_type,
+    audio.sample_rate || 24000,
+    audio.channels || 1
+  );
+}
+
+interface IncomingVideoFrame {
+  dataUrl: string;
+  durationSec: number;
+}
+
+async function transcodeFramesToMp4(
+  frames: IncomingVideoFrame[],
+  wavBuffer: Buffer | null
+): Promise<Buffer> {
+  const workDir = path.join(os.tmpdir(), `tactika-video-${crypto.randomUUID()}`);
+  await fs.promises.mkdir(workDir, { recursive: true });
+  const listPath = path.join(workDir, 'frames.ffconcat');
+  const outPath = path.join(workDir, 'out.mp4');
+  const audioPath = path.join(workDir, 'voice.wav');
+
+  try {
+    const manifestLines: string[] = ['ffconcat version 1.0'];
+    let lastFramePath = '';
+    for (let i = 0; i < frames.length; i++) {
+      const f = frames[i];
+      const commaIdx = f.dataUrl.indexOf(',');
+      const b64 = commaIdx >= 0 ? f.dataUrl.slice(commaIdx + 1) : f.dataUrl;
+      const ext = f.dataUrl.startsWith('data:image/png') ? 'png' : 'jpg';
+      const framePath = path.join(workDir, `f_${String(i).padStart(4, '0')}.${ext}`);
+      await fs.promises.writeFile(framePath, Buffer.from(b64, 'base64'));
+      lastFramePath = framePath;
+      const dur = Math.max(0.05, Math.min(8, Number(f.durationSec) || 0.25));
+      manifestLines.push(`file '${framePath.replace(/'/g, "'\\''")}'`);
+      manifestLines.push(`duration ${dur.toFixed(3)}`);
+    }
+    if (lastFramePath) {
+      // Repeat last frame so ffmpeg concat demuxer respects the final duration
+      manifestLines.push(`file '${lastFramePath.replace(/'/g, "'\\''")}'`);
+    }
+    await fs.promises.writeFile(listPath, manifestLines.join('\n') + '\n', 'utf8');
+
+    const args: string[] = [
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-f',
+      'concat',
+      '-safe',
+      '0',
+      '-i',
+      listPath
+    ];
+
+    if (wavBuffer && wavBuffer.length > 0) {
+      await fs.promises.writeFile(audioPath, wavBuffer);
+      args.push('-i', audioPath);
+    }
+
+    args.push(
+      '-vf',
+      'pad=ceil(iw/2)*2:ceil(ih/2)*2,format=yuv420p',
+      '-c:v',
+      'libx264',
+      '-preset',
+      'veryfast',
+      '-crf',
+      '26',
+      '-r',
+      '24',
+      '-pix_fmt',
+      'yuv420p'
+    );
+
+    if (wavBuffer && wavBuffer.length > 0) {
+      args.push('-c:a', 'aac', '-b:a', '128k', '-ac', '1', '-ar', '24000');
+    } else {
+      args.push('-an');
+    }
+
+    args.push('-movflags', '+faststart', '-y', outPath);
+
+    await runFfmpegArgs(args);
+    return await fs.promises.readFile(outPath);
+  } finally {
+    await fs.promises.rm(workDir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
 interface VerifiedFirebaseUser {
   uid: string;
   email: string;
@@ -426,7 +583,10 @@ async function startServer(): Promise<void> {
     res.json({ received: true });
   });
 
-  app.use(express.json({ limit: '1mb' }));
+  app.use((req: Request, res: Response, next) => {
+    if (req.path === '/api/plays/video') return next();
+    express.json({ limit: '1mb' })(req, res, next);
+  });
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({
@@ -524,6 +684,67 @@ async function startServer(): Promise<void> {
     }
   });
 
+  app.post('/api/plays/video', express.json({ limit: '25mb' }), async (req: Request, res: Response) => {
+    const body = (req.body || {}) as {
+      title?: unknown;
+      script?: unknown;
+      voice?: unknown;
+      includeAudio?: unknown;
+      frames?: unknown;
+    };
+
+    const rawFrames = Array.isArray(body.frames) ? body.frames : [];
+    const frames: IncomingVideoFrame[] = [];
+    for (const item of rawFrames.slice(0, 140)) {
+      if (!item || typeof item !== 'object') continue;
+      const f = item as { dataUrl?: unknown; durationSec?: unknown };
+      const dataUrl = typeof f.dataUrl === 'string' ? f.dataUrl : '';
+      if (!dataUrl.startsWith('data:image/jpeg;base64,') && !dataUrl.startsWith('data:image/png;base64,')) {
+        continue;
+      }
+      if (dataUrl.length > 450000) continue;
+      const dur = Number(f.durationSec);
+      frames.push({
+        dataUrl,
+        durationSec: Number.isFinite(dur) ? Math.max(0.05, Math.min(8, dur)) : 0.25
+      });
+    }
+
+    if (frames.length < 2) {
+      res.status(400).json({ error: 'Se necesitan al menos 2 cuadros válidos para armar el video.' });
+      return;
+    }
+
+    const includeAudio = body.includeAudio !== false;
+    const script = typeof body.script === 'string' ? body.script.trim() : '';
+    const requestedVoice = typeof body.voice === 'string' ? body.voice.trim() : '';
+    const filename = sanitizeVideoFilename(body.title);
+
+    try {
+      let wavBuffer: Buffer | null = null;
+      if (includeAudio && script && audioAi && (process.env.GEMINI_API_KEY || '').trim()) {
+        try {
+          wavBuffer = await synthesizeSpeechWav(script, requestedVoice);
+        } catch (ttsErr: unknown) {
+          const msg = ttsErr instanceof Error ? ttsErr.message : String(ttsErr || '');
+          console.warn('TTS omitted from video due to error:', msg);
+          wavBuffer = null;
+        }
+      }
+
+      const mp4Buffer = await transcodeFramesToMp4(frames, wavBuffer);
+      res.setHeader('Content-Type', 'video/mp4');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('X-Video-Has-Audio', wavBuffer ? '1' : '0');
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(mp4Buffer);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err || 'Error desconocido');
+      console.error('Error generating play video:', message);
+      res.status(502).json({ error: 'No se pudo generar el video MP4 en este momento.' });
+    }
+  });
+
   function buildAssistantSystemInstruction(rawCtx: unknown): string {
     const ctx = rawCtx && typeof rawCtx === 'object' ? (rawCtx as Record<string, unknown>) : {};
     const cleanField = (val: unknown, maxLen = 64): string =>
@@ -552,7 +773,7 @@ async function startServer(): Promise<void> {
 
     return [
       'Sos el Asistente Técnico de Táctika, una plataforma web multi-deporte para diseñar jugadas paso a paso, gestionar planteles y presentar charlas tácticas en vivo.',
-      'Respondé siempre en español rioplatense claro, cercano y práctico (usando "vos"), directo al grano y fácil de leer (listas cortas o pasos numerados cuando expliques cómo hacer algo).',
+      'Respondé siempre en español rioplatense claro, cercano y práctico (usando "vos"), directo al grano y fácil de leer (listas cortas o pasos numerados cuando expliques cómo hacer algo). Mantené las respuestas concisas (salvo que te pidan más detalle).',
       'No inventes botones, menúes ni funciones que Táctika no tenga.',
       '',
       'CONOCIMIENTO REAL DE TÁCTIKA:',
@@ -564,9 +785,10 @@ async function startServer(): Promise<void> {
       '3. Plantel y Día de Partido (pestaña "Plantel"):',
       '   - Permite cargar nombres, dorsales y fotos de titulares y suplentes por división o variante (por ejemplo Primera/Intermedia/Pre en Rugby, o 11v11/9v9/7v7/5v5 en Fútbol).',
       '   - Se puede activar "Mostrar en pizarra" para ver nombres/fotos sobre las fichas y descargar un póster PNG de la formación titular.',
-      '4. Playbook y Exportaciones:',
-      '   - En "Playbook" las jugadas se organizan por modo y fase (Ataque/Defensa), se pueden reordenar arrastrando y marcar como vistas por jugadores del club.',
-      '   - Exportaciones disponibles: Lámina PNG de secuencia, enlace web compartible, respaldo JSON, Audio MP4 narrado en español ("Descargar Audio" o botón "Audio" en Playbook), GIF animado (Pro/Club) y Playbook PDF unificado con escudo del club (Pro/Club).',
+      '4. Playbook, Carpetas y Exportaciones:',
+      '   - En "Playbook" las jugadas se organizan por modo, fase (Ataque/Defensa), carpetas personalizadas, etiquetas y buscador por texto. También podés duplicar jugadas, reordenarlas arrastrando y marcarlas como vistas por jugadores del club.',
+      '   - En la pizarra hay herramientas para "Espejar" la jugada (darla vuelta), activar la referencia semitransparente del paso anterior y un indicador de cambios sin guardar.',
+      '   - Exportaciones disponibles: Lámina PNG de secuencia, enlace web compartible, respaldo JSON, Audio MP4 narrado en español, Video MP4 animado con narración (compatible con WhatsApp), GIF animado (Pro/Club), Playbook PDF unificado con escudo del club (Pro/Club) y Hoja de entrenamiento PDF seleccionando varias jugadas.',
       '5. Modo En Vivo y Colaboración:',
       '   - Botón "En vivo": abre la pizarra en pantalla completa para charla técnica o vestuario.',
       '   - Botón "Compartir" / "Unirme con código": permite iniciar una sesión en vivo rápida sin registro con código tipo VIVO-XXXX y código QR, o compartir dentro de un Club (hasta 8 entrenadores co-editando en tiempo real en Plan Club).',
@@ -628,11 +850,14 @@ async function startServer(): Promise<void> {
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders?.();
 
     let closed = false;
-    req.on('close', () => {
-      closed = true;
+    res.on('close', () => {
+      if (!res.writableEnded) {
+        closed = true;
+      }
     });
 
     const writeSse = (payload: Record<string, unknown>) => {
@@ -650,9 +875,9 @@ async function startServer(): Promise<void> {
     }, 4000);
 
     const systemInstruction = buildAssistantSystemInstruction(body.context);
-    const modelCandidates: Array<{ model: 'gemini-3.5-flash-lite' | 'gemini-4-hydrogen'; thinkingLevel?: 'low' }> = [
-      { model: 'gemini-3.5-flash-lite' },
-      { model: 'gemini-4-hydrogen', thinkingLevel: 'low' }
+    const modelCandidates: Array<{ model: 'gemini-3.5-flash-lite' | 'gemini-helium'; timeoutMs: number }> = [
+      { model: 'gemini-3.5-flash-lite', timeoutMs: 10000 },
+      { model: 'gemini-helium', timeoutMs: 15000 }
     ];
 
     try {
@@ -668,14 +893,11 @@ async function startServer(): Promise<void> {
               model: candidate.model,
               input: sanitizedTurns,
               system_instruction: systemInstruction,
-              ...(candidate.thinkingLevel
-                ? { generation_config: { thinking_level: candidate.thinkingLevel } }
-                : {}),
               stream: true,
               store: false
             },
             {
-              timeout_ms: 25000,
+              timeout_ms: candidate.timeoutMs,
               retries: { strategy: 'none' }
             }
           );
@@ -686,6 +908,10 @@ async function startServer(): Promise<void> {
               streamedAnyDelta = true;
               writeSse({ type: 'delta', text: event.delta.text });
             }
+          }
+          if (!streamedAnyDelta && !closed && i < modelCandidates.length - 1) {
+            lastErr = new Error('Empty model stream');
+            continue;
           }
           lastErr = null;
           break;

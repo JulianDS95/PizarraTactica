@@ -163,6 +163,15 @@
         "order": {
           "type": "number"
         },
+        "folder": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 10 short tactical tags for filtering plays."
+        },
         "celulas": {
           "type": "array"
         },

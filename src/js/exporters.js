@@ -412,7 +412,6 @@ export function createExporters(deps) {
             overrideReds: reds,
             overrideBall: ball,
             overrideStrokes: (pctx.steps[stepIdx] && pctx.steps[stepIdx].strokes) || [],
-            overrideStrokes: (pctx.steps[stepIdx] && pctx.steps[stepIdx].strokes) || [],
             overrideStepIndex: stepIdx,
             overrideFrac: frac
           });
@@ -1955,11 +1954,523 @@ export function createExporters(deps) {
     }
   }
 
+  async function exportPlayAsVideo(playData, triggerBtn) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      showToast('Necesitás conexión a internet para generar el video MP4');
+      return;
+    }
+
+    const pctx = normalizePlayContext(playData);
+    if (!Array.isArray(pctx.steps) || pctx.steps.length < 2) {
+      showToast('Necesitás al menos 2 pasos en la secuencia para exportar Video MP4');
+      return;
+    }
+
+    stopPlayback(true);
+    const originalLabel = triggerBtn ? triggerBtn.textContent : '';
+    const wasDisabled = triggerBtn ? triggerBtn.disabled : false;
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = 'Generando...';
+    }
+    showToast('Preparando video MP4 con narración...');
+
+    try {
+      const vidW = 960;
+      const headerH = 52;
+      const scale = vidW / W;
+      const pitchH = Math.round(H * scale);
+      const vidH = Math.ceil((headerH + pitchH) / 2) * 2;
+      const off = document.createElement('canvas');
+      off.width = vidW;
+      off.height = vidH;
+      const octx = off.getContext('2d');
+
+      const sportMeta = getSportMeta(pctx.sport);
+      const phaseLabel = pctx.phase === 'defense' ? 'DEFENSA' : 'ATAQUE';
+
+      function captureVideoFrame(players, reds, ball, stepIdx, frac, durationSec) {
+        octx.fillStyle = '#0C1320';
+        octx.fillRect(0, 0, vidW, vidH);
+
+        octx.fillStyle = '#131D2F';
+        octx.fillRect(0, 0, vidW, headerH);
+        octx.fillStyle = pctx.phase === 'defense' ? '#F43F5E' : '#10B981';
+        octx.fillRect(0, headerH - 3, vidW, 3);
+
+        octx.fillStyle = '#F8FAFC';
+        octx.font = '700 22px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+        octx.textAlign = 'left';
+        octx.textBaseline = 'middle';
+        octx.fillText(fitTextEllipsis(octx, pctx.name, vidW - 220), 18, headerH / 2 - 1);
+
+        octx.fillStyle = '#94A3B8';
+        octx.font = '600 13px "JetBrains Mono", monospace';
+        octx.textAlign = 'right';
+        octx.fillText(
+          sportMeta.name.toUpperCase() + ' · ' + phaseLabel + ' · ' + (stepIdx + 1) + '/' + pctx.steps.length,
+          vidW - 18,
+          headerH / 2 - 1
+        );
+
+        drawPitchScene(octx, {
+          exportMode: true,
+          playContext: pctx,
+          offsetX: 0,
+          offsetY: headerH,
+          scale: scale,
+          overridePlayers: players,
+          overrideReds: reds,
+          overrideBall: ball,
+          overrideStrokes: (pctx.steps[stepIdx] && pctx.steps[stepIdx].strokes) || [],
+          overrideStepIndex: stepIdx,
+          overrideFrac: frac
+        });
+
+        const stepObj = pctx.steps[stepIdx];
+        const caption = stepObj && stepObj.text ? String(stepObj.text).trim() : '';
+        if (caption) {
+          octx.fillStyle = 'rgba(11, 13, 17, 0.78)';
+          octx.fillRect(0, vidH - 34, vidW, 34);
+          octx.fillStyle = '#F8FAFC';
+          octx.font = '600 14px "Plus Jakarta Sans", sans-serif';
+          octx.textAlign = 'center';
+          octx.textBaseline = 'middle';
+          octx.fillText(fitTextEllipsis(octx, 'Paso ' + (stepIdx + 1) + ': ' + caption, vidW - 40), vidW / 2, vidH - 17);
+        }
+
+        return {
+          dataUrl: off.toDataURL('image/jpeg', 0.8),
+          durationSec: durationSec
+        };
+      }
+
+      const frames = [];
+      const transitions = pctx.steps.length - 1;
+      const subSteps = transitions > 6 ? 4 : transitions > 3 ? 5 : 6;
+
+      frames.push(
+        captureVideoFrame(
+          pctx.steps[0].bluePlayers,
+          pctx.steps[0].redPlayers || pctx.redPlayers,
+          pctx.steps[0].ball,
+          0,
+          1,
+          1.3
+        )
+      );
+
+      for (let s = 1; s < pctx.steps.length; s++) {
+        const fromStep = pctx.steps[s - 1];
+        const toStep = pctx.steps[s];
+        for (let f = 1; f <= subSteps; f++) {
+          if (frames.length >= 120) break;
+          const frac = f / subSteps;
+          const interp = computeInterpolatedState(fromStep, toStep, frac, pctx.redPlayers);
+          const isLastOfStep = f === subSteps;
+          const isLastStep = s === pctx.steps.length - 1;
+          const durationSec = isLastOfStep ? (isLastStep ? 1.8 : 1.05) : 0.14;
+          frames.push(captureVideoFrame(interp.players, interp.redPlayers, interp.ball, s, frac, durationSec));
+        }
+      }
+
+      const script = buildPlayAudioScript(pctx);
+      const resp = await fetch('/api/plays/video', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: pctx.name,
+          script: script,
+          includeAudio: true,
+          frames: frames
+        })
+      });
+
+      if (!resp.ok) {
+        let errMsg = 'No se pudo generar el video MP4 de la jugada';
+        try {
+          const errData = await resp.json();
+          if (errData && typeof errData.error === 'string' && errData.error.trim()) {
+            errMsg = errData.error.trim();
+          }
+        } catch {
+          // keep default
+        }
+        showToast(errMsg);
+        return;
+      }
+
+      const hasAudio = resp.headers.get('X-Video-Has-Audio') === '1';
+      const blob = await resp.blob();
+      if (!blob || blob.size === 0) {
+        showToast('El servidor devolvió un archivo de video vacío');
+        return;
+      }
+
+      downloadBlob(blob, slugifyName(pctx.name) + '-video.mp4');
+      showToast(
+        'Video MP4 descargado' +
+          (hasAudio ? ' con voz' : '') +
+          ' (' +
+          Math.max(1, Math.round(blob.size / 1024)) +
+          ' KB)'
+      );
+    } catch {
+      showToast('No se pudo conectar para generar el video MP4');
+    } finally {
+      if (triggerBtn) {
+        triggerBtn.disabled = wasDisabled;
+        triggerBtn.textContent = originalLabel;
+      }
+    }
+  }
+
+  function exportTrainingSessionPdf(selectedPlays, sessionMeta, triggerBtn) {
+    if (!Array.isArray(selectedPlays) || selectedPlays.length === 0) {
+      showToast('Seleccioná al menos 1 jugada en el Playbook para armar la hoja');
+      return;
+    }
+
+    const state = getState();
+    const sportMeta = getSportMeta(state.sport || 'rugby');
+    const clubName = (state.clubName || '').trim();
+    const title = String((sessionMeta && sessionMeta.title) || 'Hoja de Entrenamiento').trim() || 'Hoja de Entrenamiento';
+    const focus = String((sessionMeta && sessionMeta.focus) || '').trim();
+    const minutesPerDrill = Math.max(2, Math.min(90, Math.round(Number(sessionMeta && sessionMeta.minutesPerDrill) || 12)));
+    const totalMinutes = selectedPlays.length * minutesPerDrill;
+
+    const labelEl = triggerBtn ? triggerBtn.querySelector('span') || triggerBtn : null;
+    const originalLabel = labelEl ? labelEl.textContent : '';
+    if (triggerBtn) triggerBtn.disabled = true;
+    if (labelEl) labelEl.textContent = 'Generando...';
+    showToast('Generando Hoja de Entrenamiento PDF...');
+
+    loadImageElement(state.clubLogo).then(function (logoImg) {
+      setTimeout(function () {
+        try {
+          const PAGE_W = 1488;
+          const PAGE_H = 2104;
+          const MARGIN = 64;
+          const CONTENT_W = PAGE_W - MARGIN * 2;
+          const FOOTER_H = 58;
+          const MAX_Y = PAGE_H - FOOTER_H - 18;
+          const dateLabel = new Date().toLocaleDateString('es-AR', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric'
+          });
+
+          const pages = [];
+          let g = null;
+          let curY = 0;
+
+          function startPage(isFirst) {
+            const c = document.createElement('canvas');
+            c.width = PAGE_W;
+            c.height = PAGE_H;
+            g = c.getContext('2d');
+            g.fillStyle = '#FFFFFF';
+            g.fillRect(0, 0, PAGE_W, PAGE_H);
+
+            const headH = isFirst ? 156 : 86;
+            const grad = g.createLinearGradient(0, 0, PAGE_W, 0);
+            grad.addColorStop(0, '#0B1220');
+            grad.addColorStop(1, '#16243D');
+            g.fillStyle = grad;
+            g.fillRect(0, 0, PAGE_W, headH);
+            g.fillStyle = '#38BDF8';
+            g.fillRect(0, headH - 4, PAGE_W, 4);
+
+            let textX = MARGIN;
+            if (logoImg) {
+              const boxSize = isFirst ? 76 : 48;
+              const boxY = Math.round((headH - 4 - boxSize) / 2);
+              g.save();
+              roundRect(g, MARGIN, boxY, boxSize, boxSize, 10);
+              g.fillStyle = '#FFFFFF';
+              g.fill();
+              g.restore();
+              const sc = Math.min((boxSize - 8) / logoImg.width, (boxSize - 8) / logoImg.height);
+              const dw = logoImg.width * sc;
+              const dh = logoImg.height * sc;
+              g.drawImage(logoImg, MARGIN + (boxSize - dw) / 2, boxY + (boxSize - dh) / 2, dw, dh);
+              textX = MARGIN + boxSize + 18;
+            }
+
+            if (isFirst) {
+              g.fillStyle = '#7DD3FC';
+              g.font = '700 15px "JetBrains Mono", monospace';
+              g.textAlign = 'left';
+              g.textBaseline = 'top';
+              g.fillText(
+                (clubName ? clubName.toUpperCase() + ' · ' : '') + sportMeta.name.toUpperCase() + ' · ' + dateLabel,
+                textX,
+                30
+              );
+              g.fillStyle = '#F8FAFC';
+              g.font = '700 42px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+              g.fillText(fitTextEllipsis(g, title, CONTENT_W - 280), textX, 56);
+
+              g.fillStyle = '#CBD5E1';
+              g.font = '500 18px "Plus Jakarta Sans", sans-serif';
+              g.fillText(
+                fitTextEllipsis(
+                  g,
+                  focus ? 'Foco: ' + focus : 'Secuencia planificada de bloques tácticos',
+                  CONTENT_W - 280
+                ),
+                textX,
+                110
+              );
+
+              // Right total duration badge
+              const badgeW = 200;
+              g.save();
+              roundRect(g, PAGE_W - MARGIN - badgeW, 38, badgeW, 76, 12);
+              g.fillStyle = 'rgba(56, 189, 248, 0.14)';
+              g.fill();
+              g.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+              g.lineWidth = 1.5;
+              g.stroke();
+              g.fillStyle = '#BAE6FD';
+              g.font = '600 13px "JetBrains Mono", monospace';
+              g.textAlign = 'center';
+              g.fillText('DURACIÓN TOTAL', PAGE_W - MARGIN - badgeW / 2, 54);
+              g.fillStyle = '#F8FAFC';
+              g.font = '700 32px "Barlow Condensed", sans-serif';
+              g.fillText(totalMinutes + ' min · ' + selectedPlays.length + ' bloq.', PAGE_W - MARGIN - badgeW / 2, 76);
+              g.restore();
+            } else {
+              g.fillStyle = '#F8FAFC';
+              g.font = '700 24px "Barlow Condensed", sans-serif';
+              g.textAlign = 'left';
+              g.textBaseline = 'middle';
+              g.fillText(fitTextEllipsis(g, title + ' (continuación)', CONTENT_W - 180), textX, 34);
+              g.fillStyle = '#94A3B8';
+              g.font = '500 14px "Plus Jakarta Sans", sans-serif';
+              g.fillText((clubName ? clubName + ' · ' : '') + sportMeta.name + ' · ' + dateLabel, textX, 60);
+            }
+
+            pages.push(c);
+            curY = headH + 28;
+          }
+
+          startPage(true);
+
+          // Compact agenda summary table on page 1
+          g.fillStyle = '#0F172A';
+          g.font = '700 18px "Plus Jakarta Sans", sans-serif';
+          g.textAlign = 'left';
+          g.textBaseline = 'top';
+          g.fillText('RESUMEN DE LA SESIÓN', MARGIN, curY);
+          curY += 30;
+
+          const rowH = 34;
+          selectedPlays.forEach(function (rawPlay, idx) {
+            const pctx = normalizePlayContext(rawPlay);
+            g.save();
+            g.fillStyle = idx % 2 === 0 ? '#F8FAFC' : '#FFFFFF';
+            g.fillRect(MARGIN, curY, CONTENT_W, rowH);
+            g.strokeStyle = '#E2E8F0';
+            g.lineWidth = 1;
+            g.strokeRect(MARGIN, curY, CONTENT_W, rowH);
+            g.fillStyle = '#0F172A';
+            g.font = '700 14px "JetBrains Mono", monospace';
+            g.textBaseline = 'middle';
+            g.fillText(String(idx + 1).padStart(2, '0'), MARGIN + 12, curY + rowH / 2);
+
+            g.font = '600 15px "Plus Jakarta Sans", sans-serif';
+            g.fillText(fitTextEllipsis(g, pctx.name, CONTENT_W - 360), MARGIN + 52, curY + rowH / 2);
+
+            const folderTxt = rawPlay && rawPlay.folder ? String(rawPlay.folder).trim() : '';
+            const metaTxt =
+              (folderTxt ? folderTxt + ' · ' : '') +
+              (pctx.phase === 'defense' ? 'Defensa' : 'Ataque') +
+              ' · ' +
+              pctx.steps.length +
+              (pctx.steps.length === 1 ? ' paso' : ' pasos');
+            g.fillStyle = '#64748B';
+            g.font = '500 13.5px "Plus Jakarta Sans", sans-serif';
+            g.textAlign = 'right';
+            g.fillText(fitTextEllipsis(g, metaTxt, 230), PAGE_W - MARGIN - 88, curY + rowH / 2);
+
+            g.fillStyle = '#0369A1';
+            g.font = '700 14px "JetBrains Mono", monospace';
+            g.fillText(minutesPerDrill + ' min', PAGE_W - MARGIN - 12, curY + rowH / 2);
+            g.restore();
+            curY += rowH;
+          });
+
+          curY += 28;
+
+          // Drill cards with compact pitch diagram(s)
+          selectedPlays.forEach(function (rawPlay, idx) {
+            const pctx = normalizePlayContext(rawPlay);
+            const steps = pctx.steps;
+            const showTwo = steps.length >= 2;
+            const pad = 18;
+            const innerW = CONTENT_W - pad * 2;
+            const diagramGap = 20;
+            const diagW = showTwo ? Math.floor((innerW - diagramGap) / 2) : Math.round(innerW * 0.54);
+            const diagScale = diagW / W;
+            const diagH = Math.round(H * diagScale);
+
+            g.font = '400 16px "Plus Jakarta Sans", sans-serif';
+            const noteLines = pctx.notes ? wrapTextLines(g, pctx.notes, innerW).slice(0, 3) : [];
+            const notesH = noteLines.length > 0 ? noteLines.length * 22 + 10 : 0;
+            const cardH = 66 + diagH + 34 + notesH;
+
+            if (curY + cardH > MAX_Y) {
+              startPage(false);
+            }
+
+            g.save();
+            roundRect(g, MARGIN, curY, CONTENT_W, cardH, 12);
+            g.fillStyle = '#FFFFFF';
+            g.fill();
+            g.strokeStyle = '#CBD5E1';
+            g.lineWidth = 1.4;
+            g.stroke();
+
+            // Left accent stripe
+            g.beginPath();
+            g.rect(MARGIN, curY, 6, cardH);
+            g.fillStyle = pctx.phase === 'defense' ? '#E11D48' : '#0284C7';
+            g.fill();
+            g.restore();
+
+            // Card header
+            g.fillStyle = '#0F172A';
+            g.font = '700 22px "Plus Jakarta Sans", sans-serif';
+            g.textAlign = 'left';
+            g.textBaseline = 'top';
+            g.fillText(
+              fitTextEllipsis(g, idx + 1 + '. ' + pctx.name, CONTENT_W - 220),
+              MARGIN + pad + 4,
+              curY + 14
+            );
+
+            const tagsArr = Array.isArray(rawPlay && rawPlay.tags) ? rawPlay.tags.filter(Boolean) : [];
+            const metaLine =
+              (rawPlay && rawPlay.folder ? 'Carpeta: ' + rawPlay.folder + ' · ' : '') +
+              (pctx.phase === 'defense' ? 'Defensa' : 'Ataque') +
+              ' · ' +
+              steps.length +
+              (steps.length === 1 ? ' paso' : ' pasos') +
+              (tagsArr.length > 0 ? ' · #' + tagsArr.slice(0, 4).join(' #') : '');
+            g.fillStyle = '#64748B';
+            g.font = '500 13.5px "Plus Jakarta Sans", sans-serif';
+            g.fillText(fitTextEllipsis(g, metaLine, CONTENT_W - 220), MARGIN + pad + 4, curY + 42);
+
+            g.fillStyle = '#0369A1';
+            g.font = '700 16px "JetBrains Mono", monospace';
+            g.textAlign = 'right';
+            g.fillText(minutesPerDrill + ' min', PAGE_W - MARGIN - pad, curY + 20);
+
+            const dy = curY + 68;
+            const diagIndices = showTwo ? [0, steps.length - 1] : [0];
+            diagIndices.forEach(function (stIdx, col) {
+              const dx = showTwo
+                ? MARGIN + pad + col * (diagW + diagramGap)
+                : MARGIN + Math.round((CONTENT_W - diagW) / 2);
+              const st = steps[stIdx];
+              g.save();
+              roundRect(g, dx, dy, diagW, diagH, 8);
+              g.clip();
+              drawPitchScene(g, {
+                exportMode: true,
+                playContext: pctx,
+                offsetX: dx,
+                offsetY: dy,
+                scale: diagScale,
+                overridePlayers: st.bluePlayers,
+                overrideReds: st.redPlayers || pctx.redPlayers,
+                overrideBall: st.ball,
+                overrideStrokes: st.strokes || [],
+                overrideStepIndex: stIdx,
+                overrideFrac: 1
+              });
+              g.restore();
+
+              g.save();
+              roundRect(g, dx, dy, diagW, diagH, 8);
+              g.strokeStyle = '#CBD5E1';
+              g.lineWidth = 1;
+              g.stroke();
+              g.restore();
+
+              g.fillStyle = '#475569';
+              g.font = '600 12.5px "Plus Jakarta Sans", sans-serif';
+              g.textAlign = 'center';
+              g.textBaseline = 'top';
+              const stepCap =
+                (showTwo ? (col === 0 ? 'Inicio: ' : 'Final (Paso ' + (stIdx + 1) + '): ') : 'Esquema: ') +
+                (st.text || 'Paso ' + (stIdx + 1));
+              g.fillText(fitTextEllipsis(g, stepCap, diagW), dx + diagW / 2, dy + diagH + 6);
+            });
+
+            if (noteLines.length > 0) {
+              let ny = dy + diagH + 28;
+              g.fillStyle = '#334155';
+              g.font = '400 15.5px "Plus Jakarta Sans", sans-serif';
+              g.textAlign = 'left';
+              g.textBaseline = 'top';
+              noteLines.forEach(function (line) {
+                g.fillText(line, MARGIN + pad + 4, ny);
+                ny += 21;
+              });
+            }
+
+            curY += cardH + 20;
+          });
+
+          const jpegPages = pages.map(function (c, i) {
+            const pg = c.getContext('2d');
+            pg.strokeStyle = '#E2E8F0';
+            pg.lineWidth = 1.2;
+            pg.beginPath();
+            pg.moveTo(MARGIN, PAGE_H - FOOTER_H);
+            pg.lineTo(PAGE_W - MARGIN, PAGE_H - FOOTER_H);
+            pg.stroke();
+            pg.fillStyle = '#64748B';
+            pg.font = '500 14px "Plus Jakarta Sans", sans-serif';
+            pg.textAlign = 'left';
+            pg.textBaseline = 'middle';
+            pg.fillText(
+              (clubName ? clubName + ' · ' : '') + 'Táctika · Hoja de Entrenamiento',
+              MARGIN,
+              PAGE_H - FOOTER_H / 2
+            );
+            pg.textAlign = 'right';
+            pg.font = '600 14px "JetBrains Mono", monospace';
+            pg.fillText('Página ' + (i + 1) + ' de ' + pages.length, PAGE_W - MARGIN, PAGE_H - FOOTER_H / 2);
+            return dataUrlToUint8Array(c.toDataURL('image/jpeg', 0.89));
+          });
+
+          const pdfBlob = buildPdfFromJpegPages(jpegPages, PAGE_W, PAGE_H);
+          downloadBlob(pdfBlob, slugifyName(title) + '-sesion.pdf');
+          showToast(
+            'Hoja de entrenamiento descargada (' +
+              pages.length +
+              (pages.length === 1 ? ' página)' : ' páginas)')
+          );
+        } catch {
+          showToast('No se pudo generar la hoja de entrenamiento PDF');
+        } finally {
+          if (triggerBtn) triggerBtn.disabled = false;
+          if (labelEl) labelEl.textContent = originalLabel;
+        }
+      }, 40);
+    });
+  }
+
   return {
     exportPlaySequenceAsPng,
     exportPlaySequenceAsGif,
     exportPlaybookAsGif,
     exportPlaybookAsPdf,
-    exportPlayAsAudio
+    exportPlayAsAudio,
+    exportPlayAsVideo,
+    exportTrainingSessionPdf
   };
 }

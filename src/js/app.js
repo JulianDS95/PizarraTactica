@@ -61,6 +61,7 @@ const SPORT_SEED_KEY_PREFIX = 'tactika_sport_seed_v1_';
 const SPORT_STORAGE_KEY = 'tactika_active_sport_v1';
 const CLUB_STORAGE_KEY = 'rugby_lineout_club_v1';
 const CLUB_LOGO_STORAGE_KEY = 'rugby_lineout_club_logo_v1';
+const FOLDERS_STORAGE_KEY = 'tactika_playbook_folders_v1';
 
 const LINEOUT_NUMBERS = {
   3: ['1', '4', '3'],
@@ -157,6 +158,9 @@ const btnMarkPlaySeen = document.getElementById('btnMarkPlaySeen');
 const playPhaseGroup = document.getElementById('playPhaseGroup');
 const btnQuickNewPlay = document.getElementById('btnQuickNewPlay');
 const playNameInput = document.getElementById('playNameInput');
+const playFolderInput = document.getElementById('playFolderInput');
+const folderSuggestionsList = document.getElementById('folderSuggestionsList');
+const playTagsInput = document.getElementById('playTagsInput');
 const playNotesInput = document.getElementById('playNotesInput');
 const stepsList = document.getElementById('stepsList');
 const stepsCountLabel = document.getElementById('stepsCountLabel');
@@ -165,6 +169,7 @@ const btnPrevStep = document.getElementById('btnPrevStep');
 const btnNextStep = document.getElementById('btnNextStep');
 const btnPlaySequence = document.getElementById('btnPlaySequence');
 const btnExportGif = document.getElementById('btnExportGif');
+const btnExportVideo = document.getElementById('btnExportVideo');
 const btnExportAudio = document.getElementById('btnExportAudio');
 const newStepInput = document.getElementById('newStepInput');
 const btnAddStep = document.getElementById('btnAddStep');
@@ -201,6 +206,50 @@ const filterPhaseAttackBtn = document.getElementById('filterPhaseAttackBtn');
 const filterPhaseDefenseBtn = document.getElementById('filterPhaseDefenseBtn');
 const playbookList = document.getElementById('playbookList');
 const playbookMetaCount = document.getElementById('playbookMetaCount');
+const playbookSearchInput = document.getElementById('playbookSearchInput');
+const btnAddPlaybookFolder = document.getElementById('btnAddPlaybookFolder');
+const playbookFoldersBar = document.getElementById('playbookFoldersBar');
+const playbookFolderActionsRow = document.getElementById('playbookFolderActionsRow');
+const activeFolderLabel = document.getElementById('activeFolderLabel');
+const btnRenameActiveFolder = document.getElementById('btnRenameActiveFolder');
+const btnDeleteActiveFolder = document.getElementById('btnDeleteActiveFolder');
+const playbookTagsBar = document.getElementById('playbookTagsBar');
+const trainingSessionCard = document.getElementById('trainingSessionCard');
+const sessionSelectedCount = document.getElementById('sessionSelectedCount');
+const sessionTitleInput = document.getElementById('sessionTitleInput');
+const sessionFocusInput = document.getElementById('sessionFocusInput');
+const sessionMinutesInput = document.getElementById('sessionMinutesInput');
+const btnExportSessionPdf = document.getElementById('btnExportSessionPdf');
+const btnClearSessionSelection = document.getElementById('btnClearSessionSelection');
+const unsavedStatusBadge = document.getElementById('unsavedStatusBadge');
+const btnTopbarMore = document.getElementById('btnTopbarMore');
+const topbarMoreMenu = document.getElementById('topbarMoreMenu');
+const btnTopbarExportVideo = document.getElementById('btnTopbarExportVideo');
+const btnMirrorPlay = document.getElementById('btnMirrorPlay');
+const btnToggleGhostOverlay = document.getElementById('btnToggleGhostOverlay');
+const unsavedConfirmModal = document.getElementById('unsavedConfirmModal');
+const unsavedConfirmText = document.getElementById('unsavedConfirmText');
+const btnCloseUnsavedModal = document.getElementById('btnCloseUnsavedModal');
+const btnUnsavedCancel = document.getElementById('btnUnsavedCancel');
+const btnUnsavedDiscard = document.getElementById('btnUnsavedDiscard');
+const btnUnsavedSaveContinue = document.getElementById('btnUnsavedSaveContinue');
+const folderModal = document.getElementById('folderModal');
+const folderModalTitle = document.getElementById('folderModalTitle');
+const folderModalForm = document.getElementById('folderModalForm');
+const folderModalInputWrap = document.getElementById('folderModalInputWrap');
+const folderModalInput = document.getElementById('folderModalInput');
+const folderModalMessage = document.getElementById('folderModalMessage');
+const btnCloseFolderModal = document.getElementById('btnCloseFolderModal');
+const btnCancelFolderModal = document.getElementById('btnCancelFolderModal');
+const btnSubmitFolderModal = document.getElementById('btnSubmitFolderModal');
+const legalModal = document.getElementById('legalModal');
+const btnCloseLegalModal = document.getElementById('btnCloseLegalModal');
+const legalModalTabs = document.getElementById('legalModalTabs');
+const legalTabTerms = document.getElementById('legalTabTerms');
+const legalTabPrivacy = document.getElementById('legalTabPrivacy');
+const legalTabSupport = document.getElementById('legalTabSupport');
+const btnOpenAssistantFromSupport = document.getElementById('btnOpenAssistantFromSupport');
+const btnCloseLegalAck = document.getElementById('btnCloseLegalAck');
 const tabPlaybookBtn = document.getElementById('tabPlaybookBtn');
 const toastEl = document.getElementById('toast');
 const btnUndo = document.getElementById('btnUndo');
@@ -900,12 +949,17 @@ let state = {
   clubLogo: loadClubLogoFromStorage(),
   playbookTab: initialMode,
   playbookPhaseFilter: 'all', // 'all' | 'attack' | 'defense'
+  playbookFolderFilter: '__all__', // '__all__' | '__none__' | <folderName>
+  playbookTagFilter: '',
+  playbookSearch: '',
   pdfScope: initialMode,
   exportPhaseFilter: 'all', // 'all' | 'attack' | 'defense'
   mode: initialMode,
   phase: 'attack', // 'attack' | 'defense'
   activePlayId: null,
   name: 'LO-01 · Salto 4 + Maul',
+  folder: '',
+  tags: [],
   notes: '',
   lineCount: 5,
   showRival: true,
@@ -968,6 +1022,151 @@ let historyStack = {
 
 let pendingDeleteId = null;
 let toastTimer = null;
+let showGhostPrevStep = false;
+let savedPlaySignature = '';
+let sessionSelectedIds = new Set();
+let pendingUnsavedAction = null;
+let folderModalState = { mode: 'create', targetFolder: '' };
+
+function normalizeFolderName(raw) {
+  return String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+}
+
+function parseTagsInput(raw) {
+  const parts = String(raw || '').split(',');
+  const out = [];
+  for (let i = 0; i < parts.length && out.length < 10; i++) {
+    const clean = parts[i].replace(/\s+/g, ' ').trim().slice(0, 28);
+    if (clean && out.indexOf(clean) === -1) {
+      out.push(clean);
+    }
+  }
+  return out;
+}
+
+function formatTagsInput(tagsArr) {
+  if (!Array.isArray(tagsArr)) return '';
+  return tagsArr.filter(Boolean).join(', ');
+}
+
+function loadCustomFoldersMap() {
+  try {
+    const raw = localStorage.getItem(FOLDERS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveCustomFoldersMap(mapObj) {
+  try {
+    localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(mapObj || {}));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function getSportCustomFolders(sport) {
+  const map = loadCustomFoldersMap();
+  const list = Array.isArray(map[sport]) ? map[sport] : [];
+  return list.map(normalizeFolderName).filter(Boolean);
+}
+
+function setSportCustomFolders(sport, list) {
+  const map = loadCustomFoldersMap();
+  const unique = [];
+  (Array.isArray(list) ? list : []).forEach(function (f) {
+    const nf = normalizeFolderName(f);
+    if (nf && unique.indexOf(nf) === -1) unique.push(nf);
+  });
+  map[sport] = unique;
+  saveCustomFoldersMap(map);
+}
+
+function getAllAvailableFoldersForSport(sport, plays) {
+  const set = new Set(getSportCustomFolders(sport));
+  (Array.isArray(plays) ? plays : []).forEach(function (p) {
+    const nf = normalizeFolderName(p && p.folder);
+    if (nf) set.add(nf);
+  });
+  return Array.from(set).sort(function (a, b) {
+    return a.localeCompare(b, 'es');
+  });
+}
+
+function computePlayDirtySignature() {
+  return JSON.stringify({
+    sport: state.sport || 'rugby',
+    formationId: state.formationId || '',
+    mode: state.mode,
+    phase: state.phase,
+    name: (state.name || '').trim(),
+    folder: normalizeFolderName(state.folder),
+    tags: Array.isArray(state.tags) ? state.tags : [],
+    notes: state.notes || '',
+    lineCount: state.lineCount,
+    showRival: Boolean(state.showRival),
+    onlyCelulas: Boolean(state.onlyCelulas),
+    teamColor: state.teamColor,
+    rivalColor: state.rivalColor,
+    celulas: state.celulas || [],
+    bluePlayers: state.bluePlayers || [],
+    redPlayers: state.redPlayers || [],
+    ball: state.ball || null,
+    steps: (state.steps || []).map(function (s) {
+      return {
+        text: s.text || '',
+        bluePlayers: s.bluePlayers || [],
+        redPlayers: s.redPlayers || [],
+        ball: s.ball || null,
+        strokes: s.strokes || []
+      };
+    })
+  });
+}
+
+function markPlayClean() {
+  savedPlaySignature = computePlayDirtySignature();
+  updateUnsavedIndicator();
+}
+
+function isPlayDirty() {
+  if (!savedPlaySignature) return false;
+  return computePlayDirtySignature() !== savedPlaySignature;
+}
+
+function updateUnsavedIndicator() {
+  if (!unsavedStatusBadge) return;
+  const dirty = isPlayDirty();
+  unsavedStatusBadge.textContent = dirty ? 'Sin guardar' : 'Guardado';
+  unsavedStatusBadge.classList.toggle('is-dirty', dirty);
+}
+
+function closeUnsavedModal() {
+  pendingUnsavedAction = null;
+  if (unsavedConfirmModal) unsavedConfirmModal.classList.remove('open');
+}
+
+function confirmIfDirty(actionDescription, onProceed) {
+  if (!isPlayDirty()) {
+    onProceed();
+    return;
+  }
+  if (!unsavedConfirmModal) {
+    onProceed();
+    return;
+  }
+  pendingUnsavedAction = onProceed;
+  if (unsavedConfirmText) {
+    unsavedConfirmText.textContent =
+      'Tenés cambios sin guardar en la jugada actual. ¿Querés guardarlos antes de ' +
+      (actionDescription || 'continuar') +
+      '?';
+  }
+  unsavedConfirmModal.classList.add('open');
+}
 
 function uid() {
   return 'id_' + Math.random().toString(36).slice(2, 9) + '_' + Date.now().toString(36);
@@ -1010,6 +1209,7 @@ function captureHistorySnapshot() {
 function updateHistoryButtons() {
   if (btnUndo) btnUndo.disabled = historyStack.undo.length === 0;
   if (btnRedo) btnRedo.disabled = historyStack.redo.length === 0;
+  updateUnsavedIndicator();
 }
 
 function resetHistoryStack() {
@@ -1488,6 +1688,10 @@ function createBlankPlay(targetMode, targetPhase, targetFormationId) {
   state.phase = nextPhase;
   state.activePlayId = null;
   state.name = '';
+  state.folder = state.playbookFolderFilter && state.playbookFolderFilter !== '__all__' && state.playbookFolderFilter !== '__none__'
+    ? state.playbookFolderFilter
+    : '';
+  state.tags = [];
   state.notes = '';
   state.onlyCelulas = false;
   state.activeStepIndex = 0;
@@ -1551,6 +1755,7 @@ function createBlankPlay(targetMode, targetPhase, targetFormationId) {
   resetHistoryStack();
   updateUI();
   renderCanvas();
+  markPlayClean();
   scheduleLiveSessionPush();
 }
 
@@ -2071,6 +2276,30 @@ function drawPitchScene(targetCtx, options) {
 
   const customTeamColor = sanitizeHexColor(pctx.teamColor, DEFAULT_TEAM_COLOR);
   const customRivalColor = sanitizeHexColor(pctx.rivalColor, DEFAULT_RIVAL_COLOR);
+
+  // 3c. Ghost previous-step reference overlay (interactive only, Step 2+)
+  if (
+    !isExport &&
+    !playback.isPlaying &&
+    showGhostPrevStep &&
+    pctx === state &&
+    stepIndex > 0 &&
+    pctx.steps[stepIndex - 1]
+  ) {
+    const prevGhost = pctx.steps[stepIndex - 1];
+    targetCtx.save();
+    targetCtx.globalAlpha = 0.24;
+    if (pctx.showRival && Array.isArray(prevGhost.redPlayers)) {
+      prevGhost.redPlayers.forEach(function (gp) {
+        drawPlayerToken(targetCtx, gp, customRivalColor, '#FEE2E2', false, tokRad - 1, null);
+      });
+    }
+    const ghostBlues = getVisibleBluePlayers(prevGhost.bluePlayers || [], pctx);
+    ghostBlues.forEach(function (gp) {
+      drawPlayerToken(targetCtx, gp, customTeamColor, '#E0F2FE', false, tokRad - 1, null);
+    });
+    targetCtx.restore();
+  }
 
   // 4. Red Rival Team
   if (pctx.showRival) {
@@ -2728,7 +2957,9 @@ const {
   exportPlaySequenceAsGif,
   exportPlaybookAsGif,
   exportPlaybookAsPdf,
-  exportPlayAsAudio
+  exportPlayAsAudio,
+  exportPlayAsVideo,
+  exportTrainingSessionPdf
 } = createExporters({
   W,
   H,
@@ -3335,6 +3566,7 @@ function updateHeaderMeta() {
   }
   headerPhaseMeta.textContent = state.phase === 'defense' ? 'Defensa' : 'Ataque';
   headerRivalMeta.textContent = state.showRival ? 'Rival visible' : 'Rival oculto';
+  updateUnsavedIndicator();
 }
 
 function renderPhaseControl() {
@@ -3523,6 +3755,12 @@ function updatePlaybackUI() {
   btnNextStep.disabled = playback.isPlaying || state.activeStepIndex >= total - 1;
   btnPlaySequence.disabled = total < 2;
   btnExportGif.disabled = total < 2;
+  if (btnExportVideo && btnExportVideo.textContent !== 'Generando...') {
+    btnExportVideo.disabled = total < 2;
+  }
+  if (btnTopbarExportVideo) {
+    btnTopbarExportVideo.disabled = total < 2;
+  }
   if (btnExportAudio && btnExportAudio.textContent !== 'Generando...') {
     btnExportAudio.disabled = total < 1;
   }
@@ -4114,12 +4352,140 @@ function renderPlaybookList() {
     btn.classList.toggle('active', btn.dataset.filterPhase === state.playbookPhaseFilter);
   });
 
-  const plays =
+  const availableFolders = getAllAvailableFoldersForSport(sport, allPlays);
+  if (folderSuggestionsList) {
+    folderSuggestionsList.innerHTML = '';
+    availableFolders.forEach(function (fname) {
+      const opt = document.createElement('option');
+      opt.value = fname;
+      folderSuggestionsList.appendChild(opt);
+    });
+  }
+
+  if (
+    state.playbookFolderFilter !== '__all__' &&
+    state.playbookFolderFilter !== '__none__' &&
+    availableFolders.indexOf(state.playbookFolderFilter) === -1
+  ) {
+    state.playbookFolderFilter = '__all__';
+  }
+
+  if (playbookFoldersBar) {
+    playbookFoldersBar.innerHTML = '';
+    const countAll = allPlays.length;
+    const countNone = allPlays.filter(function (p) { return !normalizeFolderName(p && p.folder); }).length;
+
+    const addFolderChip = function (key, label, count) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'folder-chip-btn' + (state.playbookFolderFilter === key ? ' active' : '');
+      btn.textContent = label + ' (' + count + ')';
+      btn.addEventListener('click', function () {
+        state.playbookFolderFilter = key;
+        renderPlaybookList();
+      });
+      playbookFoldersBar.appendChild(btn);
+    };
+
+    addFolderChip('__all__', 'Todas', countAll);
+    if (countNone > 0 && availableFolders.length > 0) {
+      addFolderChip('__none__', 'Sin carpeta', countNone);
+    }
+    availableFolders.forEach(function (fname) {
+      const cnt = allPlays.filter(function (p) { return normalizeFolderName(p && p.folder) === fname; }).length;
+      addFolderChip(fname, '📁 ' + fname, cnt);
+    });
+  }
+
+  if (playbookFolderActionsRow) {
+    const isCustomSelected =
+      state.playbookFolderFilter !== '__all__' && state.playbookFolderFilter !== '__none__';
+    playbookFolderActionsRow.classList.toggle('is-hidden', !isCustomSelected || !editable);
+    if (isCustomSelected && activeFolderLabel) {
+      activeFolderLabel.textContent = 'Carpeta: ' + state.playbookFolderFilter;
+    }
+  }
+
+  const allTagsSet = new Set();
+  allPlays.forEach(function (p) {
+    if (Array.isArray(p && p.tags)) {
+      p.tags.forEach(function (t) {
+        const clean = String(t || '').trim();
+        if (clean) allTagsSet.add(clean);
+      });
+    }
+  });
+  const allTags = Array.from(allTagsSet).sort(function (a, b) {
+    return a.localeCompare(b, 'es');
+  });
+  if (state.playbookTagFilter && allTags.indexOf(state.playbookTagFilter) === -1) {
+    state.playbookTagFilter = '';
+  }
+  if (playbookTagsBar) {
+    playbookTagsBar.innerHTML = '';
+    playbookTagsBar.classList.toggle('is-hidden', allTags.length === 0);
+    allTags.slice(0, 14).forEach(function (tag) {
+      const tbtn = document.createElement('button');
+      tbtn.type = 'button';
+      tbtn.className = 'tag-filter-btn' + (state.playbookTagFilter === tag ? ' active' : '');
+      tbtn.textContent = '#' + tag;
+      tbtn.addEventListener('click', function () {
+        state.playbookTagFilter = state.playbookTagFilter === tag ? '' : tag;
+        renderPlaybookList();
+      });
+      playbookTagsBar.appendChild(tbtn);
+    });
+  }
+
+  // Cleanup stale session selections
+  const validIdSet = new Set(allPlays.map(function (p) { return p.id; }));
+  Array.from(sessionSelectedIds).forEach(function (sid) {
+    if (!validIdSet.has(sid)) sessionSelectedIds.delete(sid);
+  });
+  if (trainingSessionCard) {
+    trainingSessionCard.classList.toggle('is-hidden', sessionSelectedIds.size === 0);
+  }
+  if (sessionSelectedCount) {
+    sessionSelectedCount.textContent =
+      sessionSelectedIds.size + (sessionSelectedIds.size === 1 ? ' elegida' : ' elegidas');
+  }
+
+  const searchQuery = String(state.playbookSearch || '').trim().toLowerCase();
+  const baseByMode = modePlays;
+  const phaseFiltered =
     state.playbookPhaseFilter === 'all'
-      ? modePlays
-      : modePlays.filter(function (p) {
+      ? baseByMode
+      : baseByMode.filter(function (p) {
           return getPlayPhase(p) === state.playbookPhaseFilter;
         });
+
+  const plays = phaseFiltered.filter(function (p) {
+    const pFolder = normalizeFolderName(p && p.folder);
+    if (state.playbookFolderFilter === '__none__' && pFolder) return false;
+    if (
+      state.playbookFolderFilter !== '__all__' &&
+      state.playbookFolderFilter !== '__none__' &&
+      pFolder !== state.playbookFolderFilter
+    ) {
+      return false;
+    }
+    if (state.playbookTagFilter) {
+      const pTags = Array.isArray(p && p.tags) ? p.tags : [];
+      if (pTags.indexOf(state.playbookTagFilter) === -1) return false;
+    }
+    if (searchQuery) {
+      const hay = [
+        p && p.name,
+        p && p.notes,
+        pFolder,
+        Array.isArray(p && p.tags) ? p.tags.join(' ') : ''
+      ]
+        .join(' ')
+        .toLowerCase();
+      if (hay.indexOf(searchQuery) === -1) return false;
+    }
+    return true;
+  });
 
   const phaseSuffix =
     state.playbookPhaseFilter === 'attack'
@@ -4127,15 +4493,23 @@ function renderPlaybookList() {
       : state.playbookPhaseFilter === 'defense'
         ? ' · Defensa'
         : '';
+  const folderSuffix =
+    state.playbookFolderFilter === '__none__'
+      ? ' · Sin carpeta'
+      : state.playbookFolderFilter !== '__all__'
+        ? ' · ' + state.playbookFolderFilter
+        : '';
   playbookMetaCount.textContent =
-    (plays.length === 1 ? '1 jugada ' : plays.length + ' jugadas ') + 'en ' + activeModeShort + phaseSuffix;
+    (plays.length === 1 ? '1 jugada ' : plays.length + ' jugadas ') + 'en ' + activeModeShort + phaseSuffix + folderSuffix;
 
   playbookList.innerHTML = '';
 
   if (plays.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'empty-state';
-    if (state.playbookPhaseFilter !== 'all' && modePlays.length > 0) {
+    if (searchQuery || state.playbookFolderFilter !== '__all__' || state.playbookTagFilter) {
+      empty.textContent = 'No se encontraron jugadas con los filtros activos.';
+    } else if (state.playbookPhaseFilter !== 'all' && modePlays.length > 0) {
       empty.textContent =
         'No hay jugadas de ' +
         (state.playbookPhaseFilter === 'defense' ? 'Defensa' : 'Ataque') +
@@ -4235,6 +4609,39 @@ function renderPlaybookList() {
     info.appendChild(titleRow);
     info.appendChild(meta);
 
+    const pFolderName = normalizeFolderName(play && play.folder);
+    const pTagsList = Array.isArray(play && play.tags) ? play.tags.filter(Boolean) : [];
+    if (pFolderName || pTagsList.length > 0) {
+      const folderLine = document.createElement('div');
+      folderLine.className = 'play-item-folder-line';
+      const chunks = [];
+      if (pFolderName) chunks.push('📁 ' + pFolderName);
+      if (pTagsList.length > 0) chunks.push(pTagsList.map(function (t) { return '#' + t; }).join(' '));
+      folderLine.textContent = chunks.join(' · ');
+      info.appendChild(folderLine);
+    }
+
+    const sessionCheck = document.createElement('input');
+    sessionCheck.type = 'checkbox';
+    sessionCheck.className = 'play-session-check';
+    sessionCheck.checked = sessionSelectedIds.has(play.id);
+    sessionCheck.title = 'Incluir en Hoja de entrenamiento PDF';
+    sessionCheck.setAttribute('aria-label', 'Incluir ' + (play.name || 'jugada') + ' en hoja de entrenamiento');
+    sessionCheck.addEventListener('change', function () {
+      if (sessionCheck.checked) {
+        sessionSelectedIds.add(play.id);
+      } else {
+        sessionSelectedIds.delete(play.id);
+      }
+      if (trainingSessionCard) {
+        trainingSessionCard.classList.toggle('is-hidden', sessionSelectedIds.size === 0);
+      }
+      if (sessionSelectedCount) {
+        sessionSelectedCount.textContent =
+          sessionSelectedIds.size + (sessionSelectedIds.size === 1 ? ' elegida' : ' elegidas');
+      }
+    });
+
     const orderBox = document.createElement('div');
     orderBox.className = 'play-item-order';
 
@@ -4266,6 +4673,7 @@ function renderPlaybookList() {
 
     orderBox.appendChild(upBtn);
     orderBox.appendChild(downBtn);
+    topRow.appendChild(sessionCheck);
     topRow.appendChild(dragHandle);
     topRow.appendChild(info);
     topRow.appendChild(orderBox);
@@ -4279,8 +4687,10 @@ function renderPlaybookList() {
     loadBtn.textContent = state.activePlayId === play.id ? 'Recargar' : 'Cargar';
     loadBtn.addEventListener('click', function () {
       pendingDeleteId = null;
-      loadPlayIntoBoard(play);
-      showToast('Jugada cargada: ' + (play.name || 'Sin título'));
+      confirmIfDirty('cargar otra jugada', function () {
+        loadPlayIntoBoard(play);
+        showToast('Jugada cargada: ' + (play.name || 'Sin título'));
+      });
     });
 
     const pngBtn = document.createElement('button');
@@ -4310,6 +4720,16 @@ function renderPlaybookList() {
       exportPlaySequenceAsGif(play, gifBtn);
     });
 
+    const videoBtn = document.createElement('button');
+    videoBtn.type = 'button';
+    videoBtn.className = 'btn btn-ghost btn-sm';
+    videoBtn.textContent = 'Video';
+    videoBtn.title = stepCount < 2 ? 'Necesita al menos 2 pasos para generar Video MP4' : 'Descargar video MP4 animado con narración';
+    if (stepCount < 2) videoBtn.disabled = true;
+    videoBtn.addEventListener('click', function () {
+      exportPlayAsVideo(play, videoBtn);
+    });
+
     const audioBtn = document.createElement('button');
     audioBtn.type = 'button';
     audioBtn.className = 'btn btn-ghost btn-sm';
@@ -4331,10 +4751,20 @@ function renderPlaybookList() {
     actions.appendChild(loadBtn);
     actions.appendChild(pngBtn);
     actions.appendChild(gifBtn);
+    actions.appendChild(videoBtn);
     actions.appendChild(audioBtn);
     actions.appendChild(linkBtn);
 
     if (editable) {
+      const dupBtn = document.createElement('button');
+      dupBtn.type = 'button';
+      dupBtn.className = 'btn btn-ghost btn-sm';
+      dupBtn.textContent = 'Duplicar';
+      dupBtn.title = 'Crear una copia editable de esta jugada';
+      dupBtn.addEventListener('click', function () {
+        duplicatePlaybookItem(play);
+      });
+      actions.appendChild(dupBtn);
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       const isConfirming = pendingDeleteId === play.id;
@@ -4401,6 +4831,8 @@ function updateUI() {
   clubNameInput.value = state.clubName || '';
   renderClubLogoPreview();
   playNameInput.value = state.name;
+  if (playFolderInput) playFolderInput.value = normalizeFolderName(state.folder);
+  if (playTagsInput) playTagsInput.value = formatTagsInput(state.tags);
   playNotesInput.value = state.notes;
   renderPhaseControl();
   updateHeaderMeta();
@@ -4471,6 +4903,8 @@ function loadPlayIntoBoard(play) {
   }
   state.activePlayId = play.id || null;
   state.name = play.name || 'Jugada cargada';
+  state.folder = normalizeFolderName(play.folder);
+  state.tags = Array.isArray(play.tags) ? play.tags.map(function (t) { return String(t || '').trim(); }).filter(Boolean).slice(0, 10) : [];
   state.notes = play.notes || '';
   state.lineCount = isRugby
     ? Math.min(7, Math.max(3, Number(play.lineCount) || 5))
@@ -4578,6 +5012,7 @@ function loadPlayIntoBoard(play) {
   syncPlayAckSubscription();
   updateUI();
   renderCanvas();
+  markPlayClean();
   scheduleLiveSessionPush();
 }
 
@@ -4599,6 +5034,8 @@ function serializeCurrentPlay(forceNewId) {
     mode: state.mode,
     phase: state.phase,
     name: (state.name || '').trim() || fallbackName,
+    folder: normalizeFolderName(state.folder),
+    tags: Array.isArray(state.tags) ? state.tags.slice(0, 10) : [],
     notes: state.notes || '',
     lineCount: state.lineCount,
     showRival: state.showRival,
@@ -4667,6 +5104,7 @@ function saveCurrentPlay(forceNew) {
     }
     syncPlayAckSubscription();
     updateUI();
+    markPlayClean();
     window.PizarraCloud.savePlay(entry).then(
       function () {
         showToast(
@@ -4701,6 +5139,7 @@ function saveCurrentPlay(forceNew) {
   }
   savePlaybookToStorage(plays);
   updateUI();
+  markPlayClean();
   showToast(
     (forceNew ? 'Guardada como nueva en ' : 'Jugada guardada en ') +
       getSportMeta(state.sport).name +
@@ -4720,7 +5159,14 @@ if (boardModeTabs) {
 
 if (sportSelect) {
   sportSelect.addEventListener('change', function () {
-    switchSport(sportSelect.value);
+    const nextSp = sportSelect.value;
+    if (nextSp === state.sport) return;
+    confirmIfDirty('cambiar de deporte', function () {
+      switchSport(nextSp);
+    });
+    if (isPlayDirty()) {
+      sportSelect.value = state.sport;
+    }
   });
 }
 
@@ -4880,8 +5326,23 @@ playNameInput.addEventListener('input', function () {
   scheduleLiveSessionPush();
 });
 
+if (playFolderInput) {
+  playFolderInput.addEventListener('input', function () {
+    state.folder = normalizeFolderName(playFolderInput.value);
+    updateUnsavedIndicator();
+  });
+}
+
+if (playTagsInput) {
+  playTagsInput.addEventListener('input', function () {
+    state.tags = parseTagsInput(playTagsInput.value);
+    updateUnsavedIndicator();
+  });
+}
+
 playNotesInput.addEventListener('input', function () {
   state.notes = playNotesInput.value;
+  updateUnsavedIndicator();
   scheduleLiveSessionPush();
 });
 
@@ -4935,6 +5396,16 @@ btnExportGif.addEventListener('click', function () {
   if (!enforcePaidExportOrPrompt('La exportación GIF')) return;
   exportPlaySequenceAsGif(serializeCurrentPlay(false), btnExportGif);
 });
+if (btnExportVideo) {
+  btnExportVideo.addEventListener('click', function () {
+    exportPlayAsVideo(serializeCurrentPlay(false), btnExportVideo);
+  });
+}
+if (btnTopbarExportVideo) {
+  btnTopbarExportVideo.addEventListener('click', function () {
+    exportPlayAsVideo(serializeCurrentPlay(false), btnExportVideo || btnTopbarExportVideo);
+  });
+}
 if (btnExportAudio) {
   btnExportAudio.addEventListener('click', function () {
     exportPlayAsAudio(serializeCurrentPlay(false), btnExportAudio);
@@ -4956,14 +5427,18 @@ btnSaveAsNew.addEventListener('click', function () {
 });
 
 btnNewPlay.addEventListener('click', function () {
-  createBlankPlay(state.mode, state.phase);
-  activateDeckTab('play');
-  showToast('Nueva jugada creada desde cero');
+  confirmIfDirty('crear una jugada nueva', function () {
+    createBlankPlay(state.mode, state.phase);
+    activateDeckTab('play');
+    showToast('Nueva jugada creada desde cero');
+  });
 });
 
 btnQuickNewPlay.addEventListener('click', function () {
-  createBlankPlay(state.mode, state.phase);
-  showToast('Nueva jugada creada desde cero');
+  confirmIfDirty('crear una jugada nueva', function () {
+    createBlankPlay(state.mode, state.phase);
+    showToast('Nueva jugada creada desde cero');
+  });
 });
 
 clubNameInput.addEventListener('input', function () {
@@ -9322,6 +9797,410 @@ if (btnLandingAssistant) {
     assistantHelper.open();
   });
 }
+
+// =========================================================================
+// Duplicate Play, Mirror Play, Ghost Step Overlay, Folders, Session PDF,
+// Topbar "Más" Dropdown, Unsaved Guard Modal, and Legal/Support Modal
+// =========================================================================
+function duplicatePlaybookItem(play) {
+  if (!canEditActivePlaybook()) {
+    showToast('Tenés acceso solo lectura en este club');
+    return;
+  }
+  const cloned = clone(play);
+  cloned.id = uid();
+  cloned.name = String(play.name || 'Jugada').slice(0, 108) + ' (copia)';
+  cloned.folder = normalizeFolderName(play.folder);
+  cloned.tags = Array.isArray(play.tags) ? play.tags.slice(0, 10) : [];
+  cloned.updatedAt = new Date().toISOString();
+
+  const plays = getActivePlaybookPlays();
+  if (isCloudSyncActive() && window.PizarraCloud) {
+    const cloudLimit = getCloudPlayLimit();
+    if (cloudLimit < Infinity && plays.length >= cloudLimit) {
+      showToast('La prueba gratis permite hasta ' + cloudLimit + ' jugadas en la nube.');
+      openBillingModal('pro');
+      return;
+    }
+    let minOrder = 0;
+    plays.forEach(function (p, i) {
+      const ord = typeof p.order === 'number' ? p.order : i;
+      if (ord < minOrder) minOrder = ord;
+    });
+    cloned.order = minOrder - 1;
+    plays.unshift(cloned);
+    cloudSession.cloudPlays = plays;
+    renderPlaybookList();
+    window.PizarraCloud.savePlay(cloned).then(
+      function () {
+        showToast('Jugada duplicada en la nube');
+      },
+      function () {
+        showToast('No se pudo duplicar en la nube');
+      }
+    );
+    return;
+  }
+
+  plays.unshift(cloned);
+  savePlaybookToStorage(plays);
+  renderPlaybookList();
+  showToast('Jugada duplicada: ' + cloned.name);
+}
+
+function mirrorPlayersList(list) {
+  if (!Array.isArray(list)) return;
+  list.forEach(function (p) {
+    if (p && typeof p.x === 'number') {
+      p.x = Math.round((W - p.x) * 10) / 10;
+    }
+  });
+}
+
+function mirrorStrokesList(strokes) {
+  if (!Array.isArray(strokes)) return;
+  strokes.forEach(function (st) {
+    if (!st || typeof st !== 'object') return;
+    if (st.type === 'arrow' && st.from && st.to) {
+      st.from.x = Math.round((W - Number(st.from.x || 0)) * 10) / 10;
+      st.to.x = Math.round((W - Number(st.to.x || 0)) * 10) / 10;
+    } else if (Array.isArray(st.points)) {
+      st.points.forEach(function (pt) {
+        if (pt && typeof pt.x === 'number') {
+          pt.x = Math.round((W - pt.x) * 10) / 10;
+        }
+      });
+    }
+  });
+}
+
+function mirrorCurrentPlay() {
+  if (isLiveCollabParticipating() && !canWriteLiveCollab()) {
+    showToast('Solo lectura en esta sesión en vivo');
+    return;
+  }
+  stopPlayback(true);
+  pushUndoSnapshot();
+  syncActiveStepFromBoard();
+
+  (state.steps || []).forEach(function (st) {
+    mirrorPlayersList(st.bluePlayers);
+    mirrorPlayersList(st.redPlayers);
+    if (st.ball && st.ball.mode === 'free' && typeof st.ball.x === 'number') {
+      st.ball.x = Math.round((W - st.ball.x) * 10) / 10;
+    }
+    mirrorStrokesList(st.strokes);
+  });
+
+  const activeSt = state.steps[state.activeStepIndex];
+  if (activeSt) {
+    state.bluePlayers = clone(activeSt.bluePlayers);
+    state.redPlayers = clone(activeSt.redPlayers);
+    state.ball = clone(activeSt.ball);
+  }
+  renderCanvas();
+  updateUnsavedIndicator();
+  scheduleLiveSessionPush();
+  showToast('Jugada espejada (lado invertido)');
+}
+
+if (btnMirrorPlay) {
+  btnMirrorPlay.addEventListener('click', mirrorCurrentPlay);
+}
+
+if (btnToggleGhostOverlay) {
+  btnToggleGhostOverlay.addEventListener('click', function () {
+    showGhostPrevStep = !showGhostPrevStep;
+    btnToggleGhostOverlay.classList.toggle('active', showGhostPrevStep);
+    btnToggleGhostOverlay.setAttribute('aria-pressed', String(showGhostPrevStep));
+    renderCanvas();
+    showToast(
+      showGhostPrevStep
+        ? 'Referencia del paso anterior activada (visible desde el Paso 2)'
+        : 'Referencia del paso anterior oculta'
+    );
+  });
+}
+
+// Topbar "Más ▾" dropdown menu
+function closeTopbarMoreMenu() {
+  if (!topbarMoreMenu || !btnTopbarMore) return;
+  topbarMoreMenu.classList.add('is-hidden');
+  btnTopbarMore.setAttribute('aria-expanded', 'false');
+}
+
+if (btnTopbarMore && topbarMoreMenu) {
+  btnTopbarMore.addEventListener('click', function (e) {
+    e.stopPropagation();
+    const isHidden = topbarMoreMenu.classList.contains('is-hidden');
+    topbarMoreMenu.classList.toggle('is-hidden', !isHidden);
+    btnTopbarMore.setAttribute('aria-expanded', String(isHidden));
+  });
+  topbarMoreMenu.addEventListener('click', function (e) {
+    if (e.target.closest('.more-menu-item')) {
+      closeTopbarMoreMenu();
+    }
+  });
+  document.addEventListener('click', function (e) {
+    if (!topbarMoreMenu.classList.contains('is-hidden') && !e.target.closest('.topbar-more-wrap')) {
+      closeTopbarMoreMenu();
+    }
+  });
+}
+
+// Search & training session controls
+if (playbookSearchInput) {
+  playbookSearchInput.addEventListener('input', function () {
+    state.playbookSearch = playbookSearchInput.value || '';
+    renderPlaybookList();
+  });
+}
+
+if (btnClearSessionSelection) {
+  btnClearSessionSelection.addEventListener('click', function () {
+    sessionSelectedIds.clear();
+    renderPlaybookList();
+  });
+}
+
+if (btnExportSessionPdf) {
+  btnExportSessionPdf.addEventListener('click', function () {
+    const sportPlays = getActivePlaybookPlays().filter(function (p) {
+      return getPlaySport(p) === state.sport;
+    });
+    const selectedPlays = sportPlays.filter(function (p) {
+      return sessionSelectedIds.has(p.id);
+    });
+    exportTrainingSessionPdf(
+      selectedPlays,
+      {
+        title: (sessionTitleInput && sessionTitleInput.value) || 'Hoja de Entrenamiento',
+        focus: (sessionFocusInput && sessionFocusInput.value) || '',
+        minutesPerDrill: sessionMinutesInput ? Number(sessionMinutesInput.value) || 12 : 12
+      },
+      btnExportSessionPdf
+    );
+  });
+}
+
+// Unsaved changes confirmation modal listeners
+if (btnCloseUnsavedModal) btnCloseUnsavedModal.addEventListener('click', closeUnsavedModal);
+if (btnUnsavedCancel) btnUnsavedCancel.addEventListener('click', closeUnsavedModal);
+if (btnUnsavedDiscard) {
+  btnUnsavedDiscard.addEventListener('click', function () {
+    const fn = pendingUnsavedAction;
+    closeUnsavedModal();
+    savedPlaySignature = computePlayDirtySignature();
+    if (typeof fn === 'function') fn();
+  });
+}
+if (btnUnsavedSaveContinue) {
+  btnUnsavedSaveContinue.addEventListener('click', function () {
+    const fn = pendingUnsavedAction;
+    closeUnsavedModal();
+    saveCurrentPlay(false);
+    if (typeof fn === 'function') fn();
+  });
+}
+
+// Folder Create / Rename / Delete Modal
+function openFolderModal(mode, targetFolder) {
+  if (!folderModal) return;
+  folderModalState = { mode: mode, targetFolder: targetFolder || '' };
+  if (mode === 'create') {
+    folderModalTitle.textContent = 'Nueva carpeta';
+    folderModalInputWrap.classList.remove('is-hidden');
+    folderModalMessage.classList.add('is-hidden');
+    folderModalInput.value = '';
+    folderModalInput.required = true;
+    btnSubmitFolderModal.textContent = 'Crear carpeta';
+    btnSubmitFolderModal.className = 'btn btn-primary btn-sm';
+  } else if (mode === 'rename') {
+    folderModalTitle.textContent = 'Renombrar carpeta';
+    folderModalInputWrap.classList.remove('is-hidden');
+    folderModalMessage.classList.add('is-hidden');
+    folderModalInput.value = targetFolder || '';
+    folderModalInput.required = true;
+    btnSubmitFolderModal.textContent = 'Guardar nombre';
+    btnSubmitFolderModal.className = 'btn btn-primary btn-sm';
+  } else {
+    folderModalTitle.textContent = 'Eliminar carpeta';
+    folderModalInputWrap.classList.add('is-hidden');
+    folderModalMessage.classList.remove('is-hidden');
+    folderModalMessage.textContent =
+      'Se eliminará la carpeta «' +
+      targetFolder +
+      '». Las jugadas que estaban adentro no se borran: quedan en «Sin carpeta».';
+    folderModalInput.required = false;
+    btnSubmitFolderModal.textContent = 'Eliminar carpeta';
+    btnSubmitFolderModal.className = 'btn btn-danger-ghost btn-sm';
+  }
+  folderModal.classList.add('open');
+  if (mode !== 'delete' && folderModalInput) {
+    setTimeout(function () { folderModalInput.focus(); }, 30);
+  }
+}
+
+function closeFolderModal() {
+  if (folderModal) folderModal.classList.remove('open');
+}
+
+function applyFolderChangeToPlays(oldName, newName) {
+  const sport = state.sport;
+  const plays = getActivePlaybookPlays();
+  const changed = [];
+  plays.forEach(function (p) {
+    if (getPlaySport(p) === sport && normalizeFolderName(p.folder) === oldName) {
+      p.folder = newName;
+      changed.push(p);
+    }
+  });
+  if (normalizeFolderName(state.folder) === oldName) {
+    state.folder = newName;
+    if (playFolderInput) playFolderInput.value = newName;
+  }
+  if (changed.length > 0) {
+    if (isCloudSyncActive() && window.PizarraCloud) {
+      cloudSession.cloudPlays = plays;
+      changed.forEach(function (cp) {
+        window.PizarraCloud.savePlay(cp).catch(function () {});
+      });
+    } else {
+      savePlaybookToStorage(plays);
+    }
+  }
+}
+
+if (btnAddPlaybookFolder) {
+  btnAddPlaybookFolder.addEventListener('click', function () {
+    openFolderModal('create', '');
+  });
+}
+if (btnRenameActiveFolder) {
+  btnRenameActiveFolder.addEventListener('click', function () {
+    if (state.playbookFolderFilter !== '__all__' && state.playbookFolderFilter !== '__none__') {
+      openFolderModal('rename', state.playbookFolderFilter);
+    }
+  });
+}
+if (btnDeleteActiveFolder) {
+  btnDeleteActiveFolder.addEventListener('click', function () {
+    if (state.playbookFolderFilter !== '__all__' && state.playbookFolderFilter !== '__none__') {
+      openFolderModal('delete', state.playbookFolderFilter);
+    }
+  });
+}
+if (btnCloseFolderModal) btnCloseFolderModal.addEventListener('click', closeFolderModal);
+if (btnCancelFolderModal) btnCancelFolderModal.addEventListener('click', closeFolderModal);
+
+if (folderModalForm) {
+  folderModalForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    const sport = state.sport;
+    const custom = getSportCustomFolders(sport);
+    const mode = folderModalState.mode;
+    const target = folderModalState.targetFolder;
+
+    if (mode === 'create') {
+      const name = normalizeFolderName(folderModalInput.value);
+      if (!name) return;
+      if (custom.indexOf(name) === -1) {
+        custom.push(name);
+        setSportCustomFolders(sport, custom);
+      }
+      state.playbookFolderFilter = name;
+      closeFolderModal();
+      renderPlaybookList();
+      showToast('Carpeta creada: ' + name);
+      return;
+    }
+
+    if (mode === 'rename') {
+      const newName = normalizeFolderName(folderModalInput.value);
+      if (!newName || newName === target) {
+        closeFolderModal();
+        return;
+      }
+      const nextCustom = custom.map(function (f) { return f === target ? newName : f; });
+      if (nextCustom.indexOf(newName) === -1) nextCustom.push(newName);
+      setSportCustomFolders(sport, nextCustom);
+      applyFolderChangeToPlays(target, newName);
+      state.playbookFolderFilter = newName;
+      closeFolderModal();
+      renderPlaybookList();
+      showToast('Carpeta renombrada a: ' + newName);
+      return;
+    }
+
+    if (mode === 'delete') {
+      const nextCustom = custom.filter(function (f) { return f !== target; });
+      setSportCustomFolders(sport, nextCustom);
+      applyFolderChangeToPlays(target, '');
+      state.playbookFolderFilter = '__all__';
+      closeFolderModal();
+      renderPlaybookList();
+      showToast('Carpeta eliminada (jugadas movidas a Sin carpeta)');
+    }
+  });
+}
+
+// Legal & Support modal
+function activateLegalTab(tabKey) {
+  const key = tabKey === 'privacy' || tabKey === 'support' ? tabKey : 'terms';
+  if (legalModalTabs) {
+    legalModalTabs.querySelectorAll('.auth-tab-btn').forEach(function (btn) {
+      btn.classList.toggle('active', btn.dataset.legalTab === key);
+    });
+  }
+  if (legalTabTerms) legalTabTerms.classList.toggle('is-hidden', key !== 'terms');
+  if (legalTabPrivacy) legalTabPrivacy.classList.toggle('is-hidden', key !== 'privacy');
+  if (legalTabSupport) legalTabSupport.classList.toggle('is-hidden', key !== 'support');
+}
+
+function openLegalModal(tabKey) {
+  if (!legalModal) return;
+  activateLegalTab(tabKey || 'terms');
+  legalModal.classList.add('open');
+}
+
+function closeLegalModal() {
+  if (legalModal) legalModal.classList.remove('open');
+}
+
+document.querySelectorAll('[data-open-legal]').forEach(function (el) {
+  el.addEventListener('click', function () {
+    openLegalModal(el.dataset.openLegal || 'terms');
+  });
+});
+
+if (legalModalTabs) {
+  legalModalTabs.addEventListener('click', function (e) {
+    const btn = e.target.closest('.auth-tab-btn');
+    if (!btn || !btn.dataset.legalTab) return;
+    activateLegalTab(btn.dataset.legalTab);
+  });
+}
+if (btnCloseLegalModal) btnCloseLegalModal.addEventListener('click', closeLegalModal);
+if (btnCloseLegalAck) btnCloseLegalAck.addEventListener('click', closeLegalModal);
+if (btnOpenAssistantFromSupport) {
+  btnOpenAssistantFromSupport.addEventListener('click', function () {
+    closeLegalModal();
+    assistantHelper.open();
+  });
+}
+
+// Close new modals / dropdown on Escape
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') {
+    closeTopbarMoreMenu();
+    closeUnsavedModal();
+    closeFolderModal();
+    closeLegalModal();
+  }
+});
+
+// Mark initial loaded play as clean after boot
+markPlayClean();
 
   return { showToast };
 }

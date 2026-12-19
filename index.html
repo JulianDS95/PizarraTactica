@@ -224,7 +224,13 @@
 
         <footer class="landing-footer">
           <div>Táctika · Plataforma de pizarra táctica multi-deporte y playbook para clubes.</div>
-          <div>Soporte comercial · Pagos preparados para Mercado Pago y Stripe</div>
+          <div class="landing-footer-links">
+            <button type="button" class="footer-link-btn" data-open-legal="terms">Términos y Condiciones</button>
+            <span aria-hidden="true">·</span>
+            <button type="button" class="footer-link-btn" data-open-legal="privacy">Política de Privacidad</button>
+            <span aria-hidden="true">·</span>
+            <button type="button" class="footer-link-btn" data-open-legal="support">Soporte</button>
+          </div>
         </footer>
       </main>
     </div>
@@ -261,22 +267,14 @@
           <span id="headerPhaseMeta">Ataque</span>
           <span aria-hidden="true">·</span>
           <span id="headerRivalMeta">Rival visible</span>
+          <span id="unsavedStatusBadge" class="unsaved-status-badge" title="Estado de guardado de la jugada actual">Guardado</span>
         </div>
         <div class="topbar-actions">
-          <button id="btnInstallAppTopbar" type="button" class="btn btn-ghost btn-sm is-hidden" title="Instalar Táctika en tu dispositivo">
-            Instalar
-          </button>
           <button id="btnOpenAssistant" type="button" class="btn btn-ghost btn-sm" title="Asistente IA de uso, táctica y soporte">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
             </svg>
-            <span>Ayuda IA</span>
-          </button>
-          <button id="btnTopbarJoinCode" type="button" class="btn btn-ghost btn-sm" title="Entrar a una sesión en vivo con un código sin iniciar sesión">
-            Unirme<span class="hide-xs"> con código</span>
-          </button>
-          <button id="btnOpenBilling" type="button" class="btn btn-ghost btn-sm" title="Ver plan activo">
-            <span id="btnBillingLabel">Prueba 14d</span>
+            <span class="hide-xs">Ayuda IA</span>
           </button>
           <button id="btnCloudSync" type="button" class="btn btn-cloud btn-sm" title="Cuenta, club, sub-usuarios y sincronización">
             <svg id="cloudSyncIcon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -292,7 +290,7 @@
               <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
               <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
             </svg>
-            <span><span class="hide-xs">Compartir</span></span>
+            <span class="hide-xs">Compartir</span>
           </button>
           <button id="btnLiveMode" type="button" class="btn btn-live btn-sm" title="Abrir pizarra en pantalla completa para charla técnica">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -300,16 +298,9 @@
               <line x1="8" y1="21" x2="16" y2="21"></line>
               <line x1="12" y1="17" x2="12" y2="21"></line>
             </svg>
-            <span>En vivo</span>
+            <span class="hide-xs">En vivo</span>
           </button>
-          <button id="btnShareLink" type="button" class="btn btn-ghost btn-sm" title="Copiar enlace web de esta jugada">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-            </svg>
-            <span class="hide-xs">Link</span>
-          </button>
-          <button id="btnSavePlay" type="button" class="btn btn-secondary btn-sm" title="Guardar jugada en el playbook">
+          <button id="btnSavePlay" type="button" class="btn btn-primary btn-sm" title="Guardar jugada en el playbook">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
               <polyline points="17 21 17 13 7 13 7 21"></polyline>
@@ -317,14 +308,36 @@
             </svg>
             <span>Guardar</span>
           </button>
-          <button id="btnExportPng" type="button" class="btn btn-primary btn-sm" title="Descargar lámina PNG">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="7 10 12 15 17 10"></polyline>
-              <line x1="12" y1="15" x2="12" y2="3"></line>
-            </svg>
-            <span>PNG</span>
-          </button>
+          <div class="topbar-more-wrap">
+            <button id="btnTopbarMore" type="button" class="btn btn-ghost btn-sm" aria-haspopup="menu" aria-expanded="false" aria-controls="topbarMoreMenu" title="Más opciones y exportaciones">
+              <span>Más ▾</span>
+            </button>
+            <div id="topbarMoreMenu" class="topbar-more-menu is-hidden" role="menu">
+              <button id="btnExportPng" type="button" class="more-menu-item" role="menuitem">
+                <span>Descargar PNG</span>
+              </button>
+              <button id="btnTopbarExportVideo" type="button" class="more-menu-item" role="menuitem">
+                <span>Video MP4 con voz</span>
+              </button>
+              <button id="btnShareLink" type="button" class="more-menu-item" role="menuitem">
+                <span>Copiar enlace de jugada</span>
+              </button>
+              <div class="more-menu-sep" role="separator"></div>
+              <button id="btnTopbarJoinCode" type="button" class="more-menu-item" role="menuitem">
+                <span>Unirme con código</span>
+              </button>
+              <button id="btnOpenBilling" type="button" class="more-menu-item" role="menuitem">
+                <span id="btnBillingLabel">Prueba 14d</span>
+              </button>
+              <button id="btnInstallAppTopbar" type="button" class="more-menu-item is-hidden" role="menuitem">
+                <span>Instalar app</span>
+              </button>
+              <div class="more-menu-sep" role="separator"></div>
+              <button type="button" class="more-menu-item" role="menuitem" data-open-legal="terms">
+                <span>Términos y Soporte</span>
+              </button>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -481,6 +494,8 @@
               </div>
               <button id="btnBoardUndoStroke" type="button" class="btn btn-ghost btn-sm" title="Deshacer último trazo de este paso">↶ Trazo</button>
               <button id="btnBoardClearStrokes" type="button" class="btn btn-ghost btn-sm" title="Borrar todos los trazos de este paso">Limpiar</button>
+              <button id="btnMirrorPlay" type="button" class="btn btn-ghost btn-sm" title="Espejar jugada completa (invertir lado de ataque)">⇄ Espejar</button>
+              <button id="btnToggleGhostOverlay" type="button" class="btn btn-ghost btn-sm" aria-pressed="false" title="Mostrar posición anterior semitransparente desde el Paso 2">Paso anterior</button>
             </div>
             <div class="board-draw-group">
               <label class="jersey-color-control" title="Color de camiseta de tu equipo">
@@ -555,6 +570,30 @@
                   placeholder="Ej: JUG-01 · Salida principal"
                 />
               </div>
+              <div class="play-meta-row">
+                <div>
+                  <label for="playFolderInput" class="field-label">Carpeta</label>
+                  <input
+                    id="playFolderInput"
+                    type="text"
+                    class="input"
+                    maxlength="60"
+                    list="folderSuggestionsList"
+                    placeholder="Ej: Salidas, Pelota parada..."
+                  />
+                  <datalist id="folderSuggestionsList"></datalist>
+                </div>
+                <div>
+                  <label for="playTagsInput" class="field-label">Etiquetas</label>
+                  <input
+                    id="playTagsInput"
+                    type="text"
+                    class="input"
+                    maxlength="140"
+                    placeholder="Ej: zona baja, rival, fast"
+                  />
+                </div>
+              </div>
               <div>
                 <label for="playNotesInput" class="field-label">Notas tácticas y llamadas</label>
                 <textarea
@@ -591,8 +630,11 @@
                   <button id="btnExportGif" type="button" class="btn btn-secondary btn-sm" title="Descargar animación liviana en formato GIF">
                     Descargar GIF
                   </button>
+                  <button id="btnExportVideo" type="button" class="btn btn-secondary btn-sm" title="Descargar video MP4 animado con narración (apto WhatsApp)">
+                    Video MP4
+                  </button>
                   <button id="btnExportAudio" type="button" class="btn btn-secondary btn-sm" title="Descargar narración de la jugada en audio (.mp4)">
-                    Descargar Audio
+                    Audio MP4
                   </button>
                 </div>
               </div>
@@ -800,6 +842,28 @@
                 <span>Playbooks guardados</span>
                 <span id="playbookMetaCount" class="play-item-meta">0 guardadas</span>
               </div>
+
+              <div class="playbook-search-row">
+                <input
+                  id="playbookSearchInput"
+                  type="search"
+                  class="input"
+                  maxlength="80"
+                  placeholder="Buscar por nombre, nota, carpeta o etiqueta..."
+                  aria-label="Buscar jugadas en el Playbook"
+                />
+                <button id="btnAddPlaybookFolder" type="button" class="btn btn-secondary btn-sm" title="Crear nueva carpeta para organizar jugadas">+ Carpeta</button>
+              </div>
+
+              <div id="playbookFoldersBar" class="playbook-folders-bar" role="group" aria-label="Filtrar por carpeta"></div>
+              <div id="playbookFolderActionsRow" class="playbook-folder-actions-row is-hidden">
+                <span id="activeFolderLabel" class="play-item-meta">Carpeta</span>
+                <div style="display:flex;gap:4px;">
+                  <button id="btnRenameActiveFolder" type="button" class="btn btn-ghost btn-sm">Renombrar</button>
+                  <button id="btnDeleteActiveFolder" type="button" class="btn btn-danger-ghost btn-sm">Eliminar</button>
+                </div>
+              </div>
+
               <div id="playbookSubtabs" class="playbook-subtabs" role="tablist" aria-label="Separar playbook por modo">
                 <button type="button" class="playbook-subtab active" role="tab" aria-selected="true" data-playbook-tab="lineout" id="subtabLineoutBtn">
                   Line-Out (0)
@@ -813,6 +877,45 @@
                 <button type="button" class="phase-filter-btn" data-filter-phase="attack" id="filterPhaseAttackBtn">Ataque (0)</button>
                 <button type="button" class="phase-filter-btn" data-filter-phase="defense" id="filterPhaseDefenseBtn">Defensa (0)</button>
               </div>
+              <div id="playbookTagsBar" class="playbook-tags-bar is-hidden" role="group" aria-label="Filtrar por etiqueta"></div>
+
+              <div id="trainingSessionCard" class="training-session-card is-hidden">
+                <div class="section-heading">
+                  <span>Hoja de entrenamiento</span>
+                  <span id="sessionSelectedCount" class="play-item-meta">0 elegidas</span>
+                </div>
+                <input
+                  id="sessionTitleInput"
+                  type="text"
+                  class="input"
+                  maxlength="80"
+                  placeholder="Título (ej: Entrenamiento Martes)"
+                />
+                <div class="session-meta-row">
+                  <input
+                    id="sessionFocusInput"
+                    type="text"
+                    class="input"
+                    maxlength="100"
+                    placeholder="Foco / objetivo..."
+                  />
+                  <input
+                    id="sessionMinutesInput"
+                    type="number"
+                    class="input"
+                    min="2"
+                    max="90"
+                    value="12"
+                    title="Minutos por bloque"
+                    aria-label="Minutos por bloque"
+                  />
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button id="btnExportSessionPdf" type="button" class="btn btn-primary btn-sm" style="flex:1;">Generar Hoja PDF</button>
+                  <button id="btnClearSessionSelection" type="button" class="btn btn-ghost btn-sm">Limpiar</button>
+                </div>
+              </div>
+
               <div id="playbookList" class="playbook-list"></div>
             </div>
           </div>
@@ -1478,6 +1581,98 @@
         <button id="btnSendAssistant" type="submit" class="btn btn-primary btn-sm">Enviar</button>
       </form>
     </aside>
+
+    <!-- Unsaved Changes Confirmation Modal -->
+    <div id="unsavedConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="unsavedConfirmTitle">
+      <div class="modal-card modal-card-compact">
+        <div class="modal-head">
+          <h2 id="unsavedConfirmTitle" class="modal-title">Tenés cambios sin guardar</h2>
+          <button id="btnCloseUnsavedModal" type="button" class="icon-btn" aria-label="Cerrar">×</button>
+        </div>
+        <div class="modal-body">
+          <p id="unsavedConfirmText" class="sequence-guide">
+            Si continuás ahora vas a perder las modificaciones recientes de la jugada actual.
+          </p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+            <button id="btnUnsavedCancel" type="button" class="btn btn-ghost btn-sm">Cancelar</button>
+            <button id="btnUnsavedDiscard" type="button" class="btn btn-danger-ghost btn-sm">Descartar</button>
+            <button id="btnUnsavedSaveContinue" type="button" class="btn btn-primary btn-sm">Guardar y seguir</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Folder Create / Rename / Delete Modal -->
+    <div id="folderModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="folderModalTitle">
+      <div class="modal-card modal-card-compact">
+        <div class="modal-head">
+          <h2 id="folderModalTitle" class="modal-title">Nueva carpeta</h2>
+          <button id="btnCloseFolderModal" type="button" class="icon-btn" aria-label="Cerrar">×</button>
+        </div>
+        <form id="folderModalForm" class="modal-body">
+          <div id="folderModalInputWrap">
+            <label for="folderModalInput" class="field-label">Nombre de la carpeta</label>
+            <input id="folderModalInput" type="text" class="input" maxlength="60" placeholder="Ej: Salidas de presión" />
+          </div>
+          <p id="folderModalMessage" class="sequence-guide is-hidden"></p>
+          <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button id="btnCancelFolderModal" type="button" class="btn btn-ghost btn-sm">Cancelar</button>
+            <button id="btnSubmitFolderModal" type="submit" class="btn btn-primary btn-sm">Crear carpeta</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Legal & Support Modal -->
+    <div id="legalModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="legalModalTitle" class="modal-title">Información legal y soporte</h2>
+          <button id="btnCloseLegalModal" type="button" class="icon-btn" aria-label="Cerrar">×</button>
+        </div>
+        <div class="modal-body">
+          <div id="legalModalTabs" class="auth-tabs" role="tablist" aria-label="Secciones legales">
+            <button type="button" class="auth-tab-btn active" data-legal-tab="terms">Términos</button>
+            <button type="button" class="auth-tab-btn" data-legal-tab="privacy">Privacidad</button>
+            <button type="button" class="auth-tab-btn" data-legal-tab="support">Soporte</button>
+          </div>
+          <div id="legalTabTerms" class="legal-tab-pane">
+            <p class="sequence-guide">
+              <strong>Uso del servicio:</strong> Táctika es una herramienta de pizarra táctica multi-deporte y gestión de playbooks para entrenadores, staff y clubes. El contenido que creás (jugadas, carpetas, notas, planteles) sigue siendo de tu propiedad.
+            </p>
+            <p class="sequence-guide">
+              <strong>Cuentas y suscripciones:</strong> El acceso gratuito incluye un período de prueba de 14 días. Los planes pagos (Entrenador Pro y Club &amp; Staff) se cobran según el ciclo elegido y pueden cancelarse en cualquier momento antes de la próxima renovación.
+            </p>
+            <p class="sequence-guide">
+              <strong>Disponibilidad y responsabilidad:</strong> Las jugadas creadas en modo local se guardan en el navegador del dispositivo; recomendamos iniciar sesión o exportar respaldo JSON con regularidad para evitar pérdidas por borrado de caché.
+            </p>
+          </div>
+          <div id="legalTabPrivacy" class="legal-tab-pane is-hidden">
+            <p class="sequence-guide">
+              <strong>Datos recolectados:</strong> Solo almacenamos los datos necesarios para operar tu cuenta (correo, nombre visible, nombre/logo de club, jugadas, carpetas, etiquetas y planteles) cuando elegís iniciar sesión.
+            </p>
+            <p class="sequence-guide">
+              <strong>Seguridad y permisos:</strong> El acceso a los datos en la nube está protegido por reglas estrictas por usuario y por club. Solo vos o los miembros autorizados con código de tu club pueden leer o editar tus playbooks.
+            </p>
+            <p class="sequence-guide">
+              <strong>Asistente IA y multimedia:</strong> Cuando usás el Asistente Táctika o generás Audio/Video MP4 con narración, el texto descriptivo de la consulta o de la jugada se procesa de forma transitoria para devolverte la respuesta o archivo sin almacenarse como historial público.
+            </p>
+          </div>
+          <div id="legalTabSupport" class="legal-tab-pane is-hidden">
+            <p class="sequence-guide">
+              <strong>¿Necesitás ayuda?</strong> Podés usar el botón <strong>«Ayuda IA»</strong> en cualquier pantalla para consultar cómo crear jugadas, configurar carpetas, compartir sesiones en vivo con QR o resolver problemas de cuenta al instante.
+            </p>
+            <p class="sequence-guide">
+              <strong>Soporte comercial y clubes:</strong> Para activación de planes anuales, migración de playbooks de tu club o incidencias de facturación, escribinos indicando el correo de tu cuenta y el nombre de tu club.
+            </p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              <button id="btnOpenAssistantFromSupport" type="button" class="btn btn-primary btn-sm">Abrir Asistente IA</button>
+              <button id="btnCloseLegalAck" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 

@@ -216,6 +216,13 @@ function sanitizePlayMutableFields(rawPlay, fallbackOrder) {
   const onlyCelulas = Boolean(rawPlay && rawPlay.onlyCelulas);
   const teamColor = sanitizeHexColor(rawPlay && rawPlay.teamColor, '#1D4ED8');
   const rivalColor = sanitizeHexColor(rawPlay && rawPlay.rivalColor, '#DC2626');
+  const folder = String((rawPlay && rawPlay.folder) || '').trim().slice(0, 60);
+  const rawTags = Array.isArray(rawPlay && rawPlay.tags) ? rawPlay.tags : [];
+  const tags = [];
+  for (let i = 0; i < rawTags.length && tags.length < 10; i++) {
+    const t = String(rawTags[i] || '').trim().slice(0, 28);
+    if (t && !tags.includes(t)) tags.push(t);
+  }
   const order = Number.isFinite(Number(rawPlay && rawPlay.order))
     ? Number(rawPlay.order)
     : Number.isFinite(Number(fallbackOrder))
@@ -245,6 +252,8 @@ function sanitizePlayMutableFields(rawPlay, fallbackOrder) {
     teamColor,
     rivalColor,
     order,
+    folder,
+    tags,
     celulas,
     redPlayers,
     steps: rawSteps
