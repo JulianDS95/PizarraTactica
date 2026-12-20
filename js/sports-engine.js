@@ -187,12 +187,126 @@ function makeUid() {
 
 // ---------- FORMATION BUILDERS FOR NON-RUGBY SPORTS ----------
 
-export function buildSportBlueFormation(sportId, mode, phase, formationId) {
+export function buildSportBlueFormation(sportId, mode, phase, formationId, options) {
   const isDef = phase === 'defense';
   const fId = formationId || '';
+  const isRivalHalfDef = isDef && options && options.defenseZone === 'rival';
 
   if (sportId === 'football') {
     if (mode === 'half') {
+      if (isDef) {
+        if (isRivalHalfDef) {
+          // High press defending in opponent's half: no own goalkeeper shown
+          if (fId.startsWith('f5_')) {
+            return [
+              { id: '2', num: '2', role: 'Cierre', x: 500, y: 425 },
+              { id: '7', num: '7', role: 'Presión Izq', x: 355, y: 245 },
+              { id: '10', num: '10', role: 'Presión Der', x: 645, y: 245 },
+              { id: '9', num: '9', role: 'Presión', x: 500, y: 155 }
+            ];
+          }
+          if (fId.startsWith('f7_')) {
+            return [
+              { id: '2', num: '2', role: 'Cierre Izq', x: 390, y: 465 },
+              { id: '3', num: '3', role: 'Cierre Der', x: 610, y: 465 },
+              { id: '6', num: '6', role: 'Cobertura', x: 500, y: 345 },
+              { id: '7', num: '7', role: 'Presión Izq', x: 315, y: 235 },
+              { id: '11', num: '11', role: 'Presión Der', x: 685, y: 235 },
+              { id: '9', num: '9', role: 'Presión', x: 500, y: 155 }
+            ];
+          }
+          if (fId.startsWith('f9_')) {
+            return [
+              { id: '3', num: '3', role: 'Def Izq', x: 315, y: 485 },
+              { id: '4', num: '4', role: 'Central', x: 500, y: 495 },
+              { id: '2', num: '2', role: 'Def Der', x: 685, y: 485 },
+              { id: '8', num: '8', role: 'Vol Izq', x: 335, y: 340 },
+              { id: '5', num: '5', role: 'Pivote', x: 500, y: 365 },
+              { id: '10', num: '10', role: 'Vol Der', x: 665, y: 340 },
+              { id: '11', num: '11', role: 'Presión Izq', x: 370, y: 190 },
+              { id: '9', num: '9', role: 'Presión Der', x: 630, y: 190 }
+            ];
+          }
+          // 11v11 high press in rival half (10 outfield players, no GK)
+          return [
+            { id: '3', num: '3', role: 'Lat Izq', x: 225, y: 470 },
+            { id: '6', num: '6', role: 'Central', x: 405, y: 500 },
+            { id: '4', num: '4', role: 'Central', x: 595, y: 500 },
+            { id: '2', num: '2', role: 'Lat Der', x: 775, y: 470 },
+            { id: '5', num: '5', role: 'Pivote', x: 500, y: 375 },
+            { id: '8', num: '8', role: 'Int Izq', x: 345, y: 300 },
+            { id: '10', num: '10', role: 'Int Der', x: 655, y: 300 },
+            { id: '11', num: '11', role: 'Presión Izq', x: 295, y: 190 },
+            { id: '9', num: '9', role: 'Presión', x: 500, y: 152 },
+            { id: '7', num: '7', role: 'Presión Der', x: 705, y: 190 }
+          ];
+        }
+
+        // Default defense in own half: own goalkeeper (#1 Arq) sits in the visible goal at the top
+        if (fId.startsWith('f5_')) {
+          return [
+            { id: '1', num: '1', role: 'Arq', x: 500, y: 74 },
+            { id: '2', num: '2', role: 'Marca', x: 430, y: 170 },
+            { id: '3', num: '3', role: 'Marca', x: 570, y: 170 },
+            { id: '7', num: '7', role: 'Cierre', x: 500, y: 245 },
+            { id: '9', num: '9', role: 'Rebote', x: 635, y: 215 }
+          ];
+        }
+        if (fId.startsWith('f7_')) {
+          return [
+            { id: '1', num: '1', role: 'Arq', x: 500, y: 74 },
+            { id: '2', num: '2', role: 'Marca', x: 395, y: 152 },
+            { id: '4', num: '4', role: 'Marca', x: 485, y: 142 },
+            { id: '3', num: '3', role: 'Marca', x: 575, y: 152 },
+            { id: '6', num: '6', role: '1er palo', x: 648, y: 168 },
+            { id: '8', num: '8', role: 'Rebote', x: 445, y: 248 },
+            { id: '9', num: '9', role: 'Contra', x: 585, y: 270 }
+          ];
+        }
+        if (fId.startsWith('f9_')) {
+          return [
+            { id: '1', num: '1', role: 'Arq', x: 500, y: 74 },
+            { id: '3', num: '3', role: '1er palo', x: 440, y: 108 },
+            { id: '4', num: '4', role: 'Marca', x: 390, y: 165 },
+            { id: '6', num: '6', role: 'Marca', x: 475, y: 150 },
+            { id: '2', num: '2', role: 'Marca', x: 560, y: 152 },
+            { id: '5', num: '5', role: '2do palo', x: 635, y: 168 },
+            { id: '8', num: '8', role: 'Borde área', x: 425, y: 248 },
+            { id: '10', num: '10', role: 'Rebote', x: 560, y: 248 },
+            { id: '9', num: '9', role: 'Contra', x: 500, y: 365 }
+          ];
+        }
+        if (fId === 'f_freekick') {
+          return [
+            { id: '1', num: '1', role: 'Arq', x: 500, y: 74 },
+            { id: '2', num: '2', role: 'Marca', x: 350, y: 165 },
+            { id: '4', num: '4', role: 'Marca', x: 435, y: 158 },
+            { id: '6', num: '6', role: 'Marca', x: 525, y: 158 },
+            { id: '3', num: '3', role: 'Marca', x: 615, y: 168 },
+            { id: '5', num: '5', role: 'Barrera', x: 455, y: 245 },
+            { id: '8', num: '8', role: 'Barrera', x: 486, y: 245 },
+            { id: '10', num: '10', role: 'Barrera', x: 517, y: 245 },
+            { id: '7', num: '7', role: 'Barrera', x: 548, y: 245 },
+            { id: '11', num: '11', role: 'Rebote', x: 355, y: 275 },
+            { id: '9', num: '9', role: 'Contra', x: 500, y: 395 }
+          ];
+        }
+        // 11v11 corner / own-box defense
+        return [
+          { id: '1', num: '1', role: 'Arq', x: 500, y: 74 },
+          { id: '3', num: '3', role: '1er palo', x: 440, y: 102 },
+          { id: '2', num: '2', role: '2do palo', x: 560, y: 102 },
+          { id: '4', num: '4', role: 'Zona', x: 395, y: 155 },
+          { id: '6', num: '6', role: 'Zona', x: 470, y: 145 },
+          { id: '5', num: '5', role: 'Zona', x: 538, y: 145 },
+          { id: '8', num: '8', role: 'Zona', x: 612, y: 158 },
+          { id: '10', num: '10', role: 'Corto', x: 755, y: 148 },
+          { id: '7', num: '7', role: 'Borde área', x: 430, y: 245 },
+          { id: '11', num: '11', role: 'Rebote', x: 565, y: 245 },
+          { id: '9', num: '9', role: 'Contra', x: 500, y: 385 }
+        ];
+      }
+
       if (fId === 'f5_corner') {
         return [
           { id: '1', num: '1', role: 'Arq', x: 500, y: 565 },
@@ -257,31 +371,41 @@ export function buildSportBlueFormation(sportId, mode, phase, formationId) {
       ];
     }
 
+    const finalizeFootballFull = function (players) {
+      if (!isRivalHalfDef) return players;
+      // High press in opponent's half: omit own goalkeeper and push block into rival half
+      return players
+        .filter(function (p) { return p.id !== '1'; })
+        .map(function (p) {
+          return Object.assign({}, p, { x: Math.min(845, Math.max(415, p.x + 150)) });
+        });
+    };
+
     if (fId === 'f5_121') {
-      const shiftX = isDef ? -40 : 0;
-      return [
+      const shiftX = isDef ? (isRivalHalfDef ? 0 : -40) : 0;
+      return finalizeFootballFull([
         { id: '1', num: '1', role: 'Arq', x: 108, y: 310 },
         { id: '2', num: '2', role: 'Cierre', x: 265 + shiftX, y: 310 },
         { id: '7', num: '7', role: 'Ala Izq', x: 445 + shiftX, y: 155 },
         { id: '10', num: '10', role: 'Ala Der', x: 445 + shiftX, y: 465 },
         { id: '9', num: '9', role: 'Pívot', x: 640 + shiftX, y: 310 }
-      ];
+      ]);
     }
 
     if (fId === 'f5_22') {
-      const shiftX = isDef ? -40 : 0;
-      return [
+      const shiftX = isDef ? (isRivalHalfDef ? 0 : -40) : 0;
+      return finalizeFootballFull([
         { id: '1', num: '1', role: 'Arq', x: 108, y: 310 },
         { id: '2', num: '2', role: 'Base Izq', x: 280 + shiftX, y: 200 },
         { id: '3', num: '3', role: 'Base Der', x: 280 + shiftX, y: 420 },
         { id: '10', num: '10', role: 'Punta Izq', x: 545 + shiftX, y: 185 },
         { id: '9', num: '9', role: 'Punta Der', x: 545 + shiftX, y: 435 }
-      ];
+      ]);
     }
 
     if (fId === 'f7_321') {
-      const shiftX = isDef ? -42 : 0;
-      return [
+      const shiftX = isDef ? (isRivalHalfDef ? 0 : -42) : 0;
+      return finalizeFootballFull([
         { id: '1', num: '1', role: 'Arq', x: 105, y: 310 },
         { id: '3', num: '3', role: 'Lat Izq', x: 265 + shiftX, y: 145 },
         { id: '4', num: '4', role: 'Central', x: 245 + shiftX, y: 310 },
@@ -289,34 +413,36 @@ export function buildSportBlueFormation(sportId, mode, phase, formationId) {
         { id: '8', num: '8', role: 'Int Izq', x: 460 + shiftX, y: 220 },
         { id: '10', num: '10', role: 'Int Der', x: 460 + shiftX, y: 400 },
         { id: '9', num: '9', role: 'Punta', x: 665 + shiftX, y: 310 }
-      ];
+      ]);
     }
 
     if (fId === 'f7_231') {
-      return isDef
-        ? [
-            { id: '1', num: '1', role: 'Arq', x: 110, y: 310 },
-            { id: '2', num: '2', role: 'Def Izq', x: 260, y: 215 },
-            { id: '3', num: '3', role: 'Def Der', x: 260, y: 405 },
-            { id: '6', num: '6', role: 'Volante', x: 410, y: 310 },
-            { id: '8', num: '8', role: 'Int Izq', x: 445, y: 175 },
-            { id: '10', num: '10', role: 'Int Der', x: 445, y: 445 },
-            { id: '9', num: '9', role: 'Delantero', x: 585, y: 310 }
-          ]
-        : [
-            { id: '1', num: '1', role: 'Arq', x: 105, y: 310 },
-            { id: '2', num: '2', role: 'Def Izq', x: 270, y: 195 },
-            { id: '3', num: '3', role: 'Def Der', x: 270, y: 425 },
-            { id: '6', num: '6', role: 'Central', x: 445, y: 310 },
-            { id: '7', num: '7', role: 'Ext Izq', x: 495, y: 135 },
-            { id: '11', num: '11', role: 'Ext Der', x: 495, y: 485 },
-            { id: '9', num: '9', role: 'Punta', x: 675, y: 310 }
-          ];
+      return finalizeFootballFull(
+        isDef && !isRivalHalfDef
+          ? [
+              { id: '1', num: '1', role: 'Arq', x: 110, y: 310 },
+              { id: '2', num: '2', role: 'Def Izq', x: 260, y: 215 },
+              { id: '3', num: '3', role: 'Def Der', x: 260, y: 405 },
+              { id: '6', num: '6', role: 'Volante', x: 410, y: 310 },
+              { id: '8', num: '8', role: 'Int Izq', x: 445, y: 175 },
+              { id: '10', num: '10', role: 'Int Der', x: 445, y: 445 },
+              { id: '9', num: '9', role: 'Delantero', x: 585, y: 310 }
+            ]
+          : [
+              { id: '1', num: '1', role: 'Arq', x: 105, y: 310 },
+              { id: '2', num: '2', role: 'Def Izq', x: 270, y: 195 },
+              { id: '3', num: '3', role: 'Def Der', x: 270, y: 425 },
+              { id: '6', num: '6', role: 'Central', x: 445, y: 310 },
+              { id: '7', num: '7', role: 'Ext Izq', x: 495, y: 135 },
+              { id: '11', num: '11', role: 'Ext Der', x: 495, y: 485 },
+              { id: '9', num: '9', role: 'Punta', x: 675, y: 310 }
+            ]
+      );
     }
 
     if (fId === 'f9_332') {
-      const shiftX = isDef ? -44 : 0;
-      return [
+      const shiftX = isDef ? (isRivalHalfDef ? 0 : -44) : 0;
+      return finalizeFootballFull([
         { id: '1', num: '1', role: 'Arq', x: 98, y: 310 },
         { id: '3', num: '3', role: 'Def Izq', x: 255 + shiftX, y: 145 },
         { id: '4', num: '4', role: 'Central', x: 235 + shiftX, y: 310 },
@@ -326,12 +452,12 @@ export function buildSportBlueFormation(sportId, mode, phase, formationId) {
         { id: '10', num: '10', role: 'Vol Der', x: 455 + shiftX, y: 455 },
         { id: '11', num: '11', role: 'Punta Izq', x: 660 + shiftX, y: 225 },
         { id: '9', num: '9', role: 'Punta Der', x: 660 + shiftX, y: 395 }
-      ];
+      ]);
     }
 
     if (fId === 'f9_341') {
-      const shiftX = isDef ? -44 : 0;
-      return [
+      const shiftX = isDef ? (isRivalHalfDef ? 0 : -44) : 0;
+      return finalizeFootballFull([
         { id: '1', num: '1', role: 'Arq', x: 98, y: 310 },
         { id: '3', num: '3', role: 'Stopper Izq', x: 250 + shiftX, y: 155 },
         { id: '4', num: '4', role: 'Líbero', x: 230 + shiftX, y: 310 },
@@ -341,44 +467,46 @@ export function buildSportBlueFormation(sportId, mode, phase, formationId) {
         { id: '8', num: '8', role: 'Interior', x: 415 + shiftX, y: 372 },
         { id: '7', num: '7', role: 'Carril Der', x: 450 + shiftX, y: 508 },
         { id: '9', num: '9', role: 'Punta', x: 685 + shiftX, y: 310 }
-      ];
+      ]);
     }
 
     if (fId === 'f11_442') {
-      return [
+      const shiftX = isDef ? (isRivalHalfDef ? 0 : -46) : 0;
+      return finalizeFootballFull([
         { id: '1', num: '1', role: 'Arq', x: 96, y: 310 },
-        { id: '2', num: '2', role: 'Lat Der', x: 250, y: 500 },
-        { id: '4', num: '4', role: 'Central', x: 235, y: 375 },
-        { id: '6', num: '6', role: 'Central', x: 235, y: 245 },
-        { id: '3', num: '3', role: 'Lat Izq', x: 250, y: 120 },
-        { id: '7', num: '7', role: 'Vol Der', x: 440, y: 505 },
-        { id: '5', num: '5', role: 'Medio', x: 420, y: 365 },
-        { id: '8', num: '8', role: 'Medio', x: 420, y: 255 },
-        { id: '11', num: '11', role: 'Vol Izq', x: 440, y: 115 },
-        { id: '10', num: '10', role: 'Enganche', x: 635, y: 370 },
-        { id: '9', num: '9', role: 'Punta', x: 660, y: 240 }
-      ];
+        { id: '2', num: '2', role: 'Lat Der', x: 250 + shiftX, y: 500 },
+        { id: '4', num: '4', role: 'Central', x: 235 + shiftX, y: 375 },
+        { id: '6', num: '6', role: 'Central', x: 235 + shiftX, y: 245 },
+        { id: '3', num: '3', role: 'Lat Izq', x: 250 + shiftX, y: 120 },
+        { id: '7', num: '7', role: 'Vol Der', x: 440 + shiftX, y: 505 },
+        { id: '5', num: '5', role: 'Medio', x: 420 + shiftX, y: 365 },
+        { id: '8', num: '8', role: 'Medio', x: 420 + shiftX, y: 255 },
+        { id: '11', num: '11', role: 'Vol Izq', x: 440 + shiftX, y: 115 },
+        { id: '10', num: '10', role: 'Enganche', x: 635 + shiftX, y: 370 },
+        { id: '9', num: '9', role: 'Punta', x: 660 + shiftX, y: 240 }
+      ]);
     }
 
     if (fId === 'f11_352') {
-      return [
+      const shiftX = isDef ? (isRivalHalfDef ? 0 : -46) : 0;
+      return finalizeFootballFull([
         { id: '1', num: '1', role: 'Arq', x: 96, y: 310 },
-        { id: '2', num: '2', role: 'Stopper Der', x: 240, y: 430 },
-        { id: '4', num: '4', role: 'Líbero', x: 225, y: 310 },
-        { id: '6', num: '6', role: 'Stopper Izq', x: 240, y: 190 },
-        { id: '7', num: '7', role: 'Carril Der', x: 435, y: 525 },
-        { id: '5', num: '5', role: 'Pivote', x: 390, y: 310 },
-        { id: '8', num: '8', role: 'Interior', x: 460, y: 400 },
-        { id: '10', num: '10', role: 'Interior', x: 460, y: 220 },
-        { id: '3', num: '3', role: 'Carril Izq', x: 435, y: 95 },
-        { id: '9', num: '9', role: 'Punta', x: 670, y: 245 },
-        { id: '11', num: '11', role: 'Punta', x: 670, y: 375 }
-      ];
+        { id: '2', num: '2', role: 'Stopper Der', x: 240 + shiftX, y: 430 },
+        { id: '4', num: '4', role: 'Líbero', x: 225 + shiftX, y: 310 },
+        { id: '6', num: '6', role: 'Stopper Izq', x: 240 + shiftX, y: 190 },
+        { id: '7', num: '7', role: 'Carril Der', x: 435 + shiftX, y: 525 },
+        { id: '5', num: '5', role: 'Pivote', x: 390 + shiftX, y: 310 },
+        { id: '8', num: '8', role: 'Interior', x: 460 + shiftX, y: 400 },
+        { id: '10', num: '10', role: 'Interior', x: 460 + shiftX, y: 220 },
+        { id: '3', num: '3', role: 'Carril Izq', x: 435 + shiftX, y: 95 },
+        { id: '9', num: '9', role: 'Punta', x: 670 + shiftX, y: 245 },
+        { id: '11', num: '11', role: 'Punta', x: 670 + shiftX, y: 375 }
+      ]);
     }
 
     // Default 4-3-3
-    const shiftX = isDef ? -48 : 0;
-    return [
+    const shiftX = isDef ? (isRivalHalfDef ? 0 : -48) : 0;
+    return finalizeFootballFull([
       { id: '1', num: '1', role: 'Arq', x: 96, y: 310 },
       { id: '3', num: '3', role: 'Lat Izq', x: 265 + shiftX, y: 112 },
       { id: '6', num: '6', role: 'Central', x: 240 + shiftX, y: 242 },
@@ -390,11 +518,39 @@ export function buildSportBlueFormation(sportId, mode, phase, formationId) {
       { id: '11', num: '11', role: 'Ext Izq', x: 645 + shiftX, y: 120 },
       { id: '9', num: '9', role: '9', x: 695 + shiftX, y: 310 },
       { id: '7', num: '7', role: 'Ext Der', x: 645 + shiftX, y: 500 }
-    ];
+    ]);
   }
 
   if (sportId === 'futsal') {
     if (mode === 'half') {
+      if (isDef) {
+        if (isRivalHalfDef) {
+          // High press in opponent's half: 4 outfield players, no own goalkeeper
+          return [
+            { id: '4', num: '4', role: 'Cierre', x: 500, y: 455 },
+            { id: '7', num: '7', role: 'Presión Izq', x: 325, y: 275 },
+            { id: '8', num: '8', role: 'Presión Der', x: 675, y: 275 },
+            { id: '10', num: '10', role: 'Presión', x: 500, y: 170 }
+          ];
+        }
+        // Defending own goal: own goalkeeper (#1 Arq) sits in the top goal
+        if (fId === 'fs_freekick') {
+          return [
+            { id: '1', num: '1', role: 'Arq', x: 500, y: 78 },
+            { id: '4', num: '4', role: 'Barrera', x: 472, y: 255 },
+            { id: '7', num: '7', role: 'Barrera', x: 506, y: 255 },
+            { id: '8', num: '8', role: '2do Palo', x: 380, y: 185 },
+            { id: '10', num: '10', role: 'Rebote', x: 615, y: 210 }
+          ];
+        }
+        return [
+          { id: '1', num: '1', role: 'Arq', x: 500, y: 78 },
+          { id: '4', num: '4', role: '1er Palo', x: 605, y: 148 },
+          { id: '7', num: '7', role: 'Zona', x: 500, y: 185 },
+          { id: '8', num: '8', role: '2do Palo', x: 395, y: 162 },
+          { id: '10', num: '10', role: 'Rebote', x: 555, y: 278 }
+        ];
+      }
       if (fId === 'fs_fly5') {
         return [
           { id: '5', num: 'AJ', role: 'Arq-Jugador', x: 500, y: 455 },
@@ -423,37 +579,46 @@ export function buildSportBlueFormation(sportId, mode, phase, formationId) {
       ];
     }
 
+    const finalizeFutsalFull = function (players) {
+      if (!isRivalHalfDef) return players;
+      return players
+        .filter(function (p) { return p.id !== '1'; })
+        .map(function (p) {
+          return Object.assign({}, p, { x: Math.min(840, Math.max(415, p.x + 165)) });
+        });
+    };
+
     if (fId === 'fs_40') {
-      const shiftX = isDef ? -45 : 0;
-      return [
+      const shiftX = isDef ? (isRivalHalfDef ? 0 : -45) : 0;
+      return finalizeFutsalFull([
         { id: '1', num: '1', role: 'Arq', x: 102, y: 310 },
         { id: '4', num: '4', role: 'Cierre Izq', x: 335 + shiftX, y: 230 },
         { id: '5', num: '5', role: 'Cierre Der', x: 335 + shiftX, y: 390 },
         { id: '7', num: '7', role: 'Ala Izq', x: 485 + shiftX, y: 135 },
         { id: '10', num: '10', role: 'Ala Der', x: 485 + shiftX, y: 485 }
-      ];
+      ]);
     }
 
     if (fId === 'fs_121') {
-      const shiftX = isDef ? -45 : 0;
-      return [
+      const shiftX = isDef ? (isRivalHalfDef ? 0 : -45) : 0;
+      return finalizeFutsalFull([
         { id: '1', num: '1', role: 'Arq', x: 102, y: 310 },
         { id: '4', num: '4', role: 'Cierre', x: 280 + shiftX, y: 310 },
         { id: '7', num: '7', role: 'Ala Izq', x: 455 + shiftX, y: 155 },
         { id: '8', num: '8', role: 'Ala Der', x: 455 + shiftX, y: 465 },
         { id: '9', num: '9', role: 'Pívot', x: 645 + shiftX, y: 310 }
-      ];
+      ]);
     }
 
     // Default Futsal 3-1 con Pívot
-    const shiftX = isDef ? -45 : 0;
-    return [
+    const shiftX = isDef ? (isRivalHalfDef ? 0 : -45) : 0;
+    return finalizeFutsalFull([
       { id: '1', num: '1', role: 'Arq', x: 102, y: 310 },
       { id: '4', num: '4', role: 'Cierre', x: 260 + shiftX, y: 310 },
       { id: '7', num: '7', role: 'Ala Izq', x: 420 + shiftX, y: 140 },
       { id: '8', num: '8', role: 'Ala Der', x: 420 + shiftX, y: 480 },
       { id: '10', num: '10', role: 'Pívot', x: 650 + shiftX, y: 295 }
-    ];
+    ]);
   }
 
   if (sportId === 'basketball') {
@@ -538,6 +703,20 @@ export function buildSportBlueFormation(sportId, mode, phase, formationId) {
 
   if (sportId === 'hockey') {
     if (mode === 'half') {
+      if (isDef && isRivalHalfDef) {
+        // High press in opponent's half / 23m area: no own goalkeeper shown
+        return [
+          { id: '2', num: '2', role: 'Cierre Izq', x: 325, y: 465 },
+          { id: '4', num: '4', role: 'Central', x: 500, y: 485 },
+          { id: '3', num: '3', role: 'Cierre Der', x: 675, y: 465 },
+          { id: '6', num: '6', role: 'Volante 5', x: 500, y: 365 },
+          { id: '8', num: '8', role: 'Vol Izq', x: 345, y: 295 },
+          { id: '10', num: '10', role: 'Vol Der', x: 655, y: 295 },
+          { id: '11', num: '11', role: 'Presión Izq', x: 310, y: 185 },
+          { id: '9', num: '9', role: 'Presión', x: 500, y: 155 },
+          { id: '7', num: '7', role: 'Presión Der', x: 690, y: 185 }
+        ];
+      }
       if (fId === 'h_pc_defense' || isDef) {
         return [
           { id: '1', num: 'GK', role: 'Arquero', x: 500, y: 98 },
@@ -560,36 +739,46 @@ export function buildSportBlueFormation(sportId, mode, phase, formationId) {
       ];
     }
 
+    const finalizeHockeyFull = function (players) {
+      if (!isRivalHalfDef) return players;
+      return players
+        .filter(function (p) { return p.id !== '1'; })
+        .map(function (p) {
+          return Object.assign({}, p, { x: Math.min(845, Math.max(415, p.x + 150)) });
+        });
+    };
+
+    const shiftX = isDef ? (isRivalHalfDef ? 0 : -46) : 0;
     if (fId === 'h_343') {
-      return [
+      return finalizeHockeyFull([
         { id: '1', num: '1', role: 'GK', x: 92, y: 310 },
-        { id: '2', num: '2', role: 'Def', x: 230, y: 155 },
-        { id: '4', num: '4', role: 'Líbero', x: 210, y: 310 },
-        { id: '3', num: '3', role: 'Def', x: 230, y: 465 },
-        { id: '5', num: '5', role: 'Volante Central', x: 385, y: 250 },
-        { id: '6', num: '6', role: 'Volante Central', x: 385, y: 370 },
-        { id: '7', num: '7', role: 'Carril Izq', x: 440, y: 110 },
-        { id: '8', num: '8', role: 'Carril Der', x: 440, y: 510 },
-        { id: '11', num: '11', role: 'Del Izq', x: 655, y: 155 },
-        { id: '9', num: '9', role: 'Centro', x: 695, y: 310 },
-        { id: '10', num: '10', role: 'Del Der', x: 655, y: 465 }
-      ];
+        { id: '2', num: '2', role: 'Def', x: 230 + shiftX, y: 155 },
+        { id: '4', num: '4', role: 'Líbero', x: 210 + shiftX, y: 310 },
+        { id: '3', num: '3', role: 'Def', x: 230 + shiftX, y: 465 },
+        { id: '5', num: '5', role: 'Volante Central', x: 385 + shiftX, y: 250 },
+        { id: '6', num: '6', role: 'Volante Central', x: 385 + shiftX, y: 370 },
+        { id: '7', num: '7', role: 'Carril Izq', x: 440 + shiftX, y: 110 },
+        { id: '8', num: '8', role: 'Carril Der', x: 440 + shiftX, y: 510 },
+        { id: '11', num: '11', role: 'Del Izq', x: 655 + shiftX, y: 155 },
+        { id: '9', num: '9', role: 'Centro', x: 695 + shiftX, y: 310 },
+        { id: '10', num: '10', role: 'Del Der', x: 655 + shiftX, y: 465 }
+      ]);
     }
 
     // Default Hockey 4-3-3
-    return [
+    return finalizeHockeyFull([
       { id: '1', num: '1', role: 'GK', x: 92, y: 310 },
-      { id: '2', num: '2', role: 'Lat Izq', x: 255, y: 118 },
-      { id: '4', num: '4', role: 'Central', x: 235, y: 245 },
-      { id: '5', num: '5', role: 'Central', x: 235, y: 375 },
-      { id: '3', num: '3', role: 'Lat Der', x: 255, y: 502 },
-      { id: '6', num: '6', role: '5', x: 410, y: 310 },
-      { id: '8', num: '8', role: 'Vol Izq', x: 460, y: 195 },
-      { id: '10', num: '10', role: 'Vol Der', x: 460, y: 425 },
-      { id: '11', num: '11', role: 'Del Izq', x: 650, y: 125 },
-      { id: '9', num: '9', role: 'Del Centro', x: 695, y: 310 },
-      { id: '7', num: '7', role: 'Del Der', x: 650, y: 495 }
-    ];
+      { id: '2', num: '2', role: 'Lat Izq', x: 255 + shiftX, y: 118 },
+      { id: '4', num: '4', role: 'Central', x: 235 + shiftX, y: 245 },
+      { id: '5', num: '5', role: 'Central', x: 235 + shiftX, y: 375 },
+      { id: '3', num: '3', role: 'Lat Der', x: 255 + shiftX, y: 502 },
+      { id: '6', num: '6', role: '5', x: 410 + shiftX, y: 310 },
+      { id: '8', num: '8', role: 'Vol Izq', x: 460 + shiftX, y: 195 },
+      { id: '10', num: '10', role: 'Vol Der', x: 460 + shiftX, y: 425 },
+      { id: '11', num: '11', role: 'Del Izq', x: 650 + shiftX, y: 125 },
+      { id: '9', num: '9', role: 'Del Centro', x: 695 + shiftX, y: 310 },
+      { id: '7', num: '7', role: 'Del Der', x: 650 + shiftX, y: 495 }
+    ]);
   }
 
   if (sportId === 'handball') {
@@ -639,12 +828,123 @@ export function buildSportBlueFormation(sportId, mode, phase, formationId) {
   return [];
 }
 
-export function buildSportRedFormation(sportId, mode, phase, formationId) {
+export function buildSportRedFormation(sportId, mode, phase, formationId, options) {
   const isDef = phase === 'defense';
   const fId = String(formationId || '');
+  const isRivalHalfDef = isDef && options && options.defenseZone === 'rival';
 
   if (sportId === 'football') {
     if (mode === 'half') {
+      if (isDef && !isRivalHalfDef) {
+        // Defending own goal: rival red team attacks without a rival goalkeeper in our goal
+        if (fId.startsWith('f5_')) {
+          return [
+            { id: 'r2', num: '2', role: 'Cierre', x: 500, y: 365 },
+            { id: 'r7', num: '7', role: 'Ejecutante', x: 878, y: 74 },
+            { id: 'r10', num: '10', role: 'Apoyo', x: 705, y: 165 },
+            { id: 'r9', num: '9', role: 'Área', x: 485, y: 192 }
+          ];
+        }
+        if (fId.startsWith('f7_')) {
+          return [
+            { id: 'r2', num: '2', role: 'Cierre', x: 385, y: 390 },
+            { id: 'r3', num: '3', role: 'Cierre', x: 615, y: 390 },
+            { id: 'r8', num: '8', role: 'Rebote', x: 500, y: 270 },
+            { id: 'r7', num: '7', role: 'Ejecutante', x: 882, y: 70 },
+            { id: 'r10', num: '10', role: '1er palo', x: 430, y: 185 },
+            { id: 'r9', num: '9', role: '2do palo', x: 575, y: 180 }
+          ];
+        }
+        if (fId.startsWith('f9_')) {
+          return [
+            { id: 'r2', num: '2', role: 'Cierre', x: 380, y: 410 },
+            { id: 'r6', num: '6', role: 'Cierre', x: 620, y: 410 },
+            { id: 'r5', num: '5', role: 'Rebote', x: 500, y: 295 },
+            { id: 'r8', num: '8', role: 'Borde', x: 390, y: 270 },
+            { id: 'r7', num: '7', role: 'Ejecutante', x: 886, y: 68 },
+            { id: 'r4', num: '4', role: '1er palo', x: 430, y: 182 },
+            { id: 'r9', num: '9', role: 'Área', x: 510, y: 175 },
+            { id: 'r11', num: '11', role: '2do palo', x: 590, y: 185 }
+          ];
+        }
+        if (fId === 'f_freekick') {
+          return [
+            { id: 'r4', num: '4', role: 'Cierre', x: 345, y: 455 },
+            { id: 'r5', num: '5', role: 'Cierre', x: 655, y: 455 },
+            { id: 'r8', num: '8', role: 'Rebote', x: 385, y: 335 },
+            { id: 'r10', num: '10', role: 'Pateador', x: 485, y: 330 },
+            { id: 'r11', num: '11', role: 'Finta', x: 530, y: 330 },
+            { id: 'r9', num: '9', role: 'Área', x: 480, y: 188 },
+            { id: 'r7', num: '7', role: '2do palo', x: 625, y: 192 },
+            { id: 'r6', num: '6', role: '1er palo', x: 375, y: 195 },
+            { id: 'r2', num: '2', role: 'Arrastre', x: 265, y: 245 },
+            { id: 'r3', num: '3', role: 'Arrastre', x: 735, y: 245 }
+          ];
+        }
+        return [
+          { id: 'r2', num: '2', role: 'Cierre', x: 370, y: 430 },
+          { id: 'r6', num: '6', role: 'Cierre', x: 630, y: 430 },
+          { id: 'r5', num: '5', role: 'Rebote', x: 500, y: 300 },
+          { id: 'r8', num: '8', role: 'Borde área', x: 390, y: 270 },
+          { id: 'r10', num: '10', role: 'Córner corto', x: 785, y: 148 },
+          { id: 'r7', num: '7', role: 'Ejecutante', x: 888, y: 68 },
+          { id: 'r4', num: '4', role: '1er palo', x: 435, y: 182 },
+          { id: 'r9', num: '9', role: 'Centro área', x: 505, y: 175 },
+          { id: 'r3', num: '3', role: '2do palo', x: 580, y: 182 },
+          { id: 'r11', num: '11', role: 'Arrastre', x: 365, y: 195 }
+        ];
+      }
+
+      if (isDef && isRivalHalfDef) {
+        // Rival building out from their own goal while blue presses high
+        if (fId.startsWith('f5_')) {
+          return [
+            { id: 'r1', num: '1', role: 'Arq', x: 500, y: 74 },
+            { id: 'r2', num: '2', role: 'Cierre', x: 500, y: 215 },
+            { id: 'r4', num: '4', role: 'Ala Izq', x: 295, y: 275 },
+            { id: 'r5', num: '5', role: 'Ala Der', x: 705, y: 275 },
+            { id: 'r9', num: '9', role: 'Pívot', x: 500, y: 390 }
+          ];
+        }
+        if (fId.startsWith('f7_')) {
+          return [
+            { id: 'r1', num: '1', role: 'Arq', x: 500, y: 74 },
+            { id: 'r2', num: '2', role: 'Def Izq', x: 345, y: 185 },
+            { id: 'r3', num: '3', role: 'Def Der', x: 655, y: 185 },
+            { id: 'r6', num: '6', role: 'Pivote', x: 500, y: 265 },
+            { id: 'r7', num: '7', role: 'Vol Izq', x: 270, y: 325 },
+            { id: 'r11', num: '11', role: 'Vol Der', x: 730, y: 325 },
+            { id: 'r9', num: '9', role: 'Punta', x: 500, y: 425 }
+          ];
+        }
+        if (fId.startsWith('f9_')) {
+          return [
+            { id: 'r1', num: '1', role: 'Arq', x: 500, y: 74 },
+            { id: 'r2', num: '2', role: 'Def Izq', x: 280, y: 195 },
+            { id: 'r4', num: '4', role: 'Central', x: 500, y: 175 },
+            { id: 'r3', num: '3', role: 'Def Der', x: 720, y: 195 },
+            { id: 'r6', num: '6', role: 'Vol Izq', x: 340, y: 295 },
+            { id: 'r5', num: '5', role: 'Medio', x: 500, y: 285 },
+            { id: 'r8', num: '8', role: 'Vol Der', x: 660, y: 295 },
+            { id: 'r10', num: '10', role: 'Punta', x: 405, y: 445 },
+            { id: 'r9', num: '9', role: 'Punta', x: 595, y: 445 }
+          ];
+        }
+        return [
+          { id: 'r1', num: '1', role: 'Arq', x: 500, y: 74 },
+          { id: 'r3', num: '3', role: 'Lat Izq', x: 215, y: 215 },
+          { id: 'r6', num: '6', role: 'Central', x: 395, y: 168 },
+          { id: 'r4', num: '4', role: 'Central', x: 605, y: 168 },
+          { id: 'r2', num: '2', role: 'Lat Der', x: 785, y: 215 },
+          { id: 'r5', num: '5', role: 'Pivote', x: 500, y: 270 },
+          { id: 'r8', num: '8', role: 'Int Izq', x: 335, y: 340 },
+          { id: 'r10', num: '10', role: 'Int Der', x: 665, y: 340 },
+          { id: 'r11', num: '11', role: 'Ext Izq', x: 250, y: 430 },
+          { id: 'r9', num: '9', role: 'Punta', x: 500, y: 455 },
+          { id: 'r7', num: '7', role: 'Ext Der', x: 750, y: 430 }
+        ];
+      }
+
       if (fId.startsWith('f5_')) {
         return [
           { id: 'r1', num: '1', role: 'Arq', x: 500, y: 76 },
@@ -726,6 +1026,33 @@ export function buildSportRedFormation(sportId, mode, phase, formationId) {
 
   if (sportId === 'futsal') {
     if (mode === 'half') {
+      if (isDef && !isRivalHalfDef) {
+        // Defending own goal: rival attacks without a goalkeeper in our goal
+        if (fId === 'fs_freekick') {
+          return [
+            { id: 'r10', num: '10', role: 'Pateador', x: 490, y: 375 },
+            { id: 'r7', num: '7', role: 'Finta', x: 545, y: 375 },
+            { id: 'r8', num: '8', role: '2do Palo', x: 665, y: 195 },
+            { id: 'r4', num: '4', role: 'Rebote', x: 345, y: 245 }
+          ];
+        }
+        return [
+          { id: 'r7', num: '7', role: 'Ejecutante', x: 878, y: 74 },
+          { id: 'r4', num: '4', role: 'Cierre', x: 495, y: 385 },
+          { id: 'r8', num: '8', role: 'Bloqueo', x: 410, y: 235 },
+          { id: 'r10', num: '10', role: '2do Palo', x: 355, y: 185 }
+        ];
+      }
+      if (isDef && isRivalHalfDef) {
+        // Rival builds out from own goal under blue high press
+        return [
+          { id: 'r1', num: '1', role: 'Arq', x: 500, y: 78 },
+          { id: 'r2', num: '2', role: 'Cierre', x: 500, y: 225 },
+          { id: 'r3', num: '3', role: 'Ala Izq', x: 270, y: 300 },
+          { id: 'r4', num: '4', role: 'Ala Der', x: 730, y: 300 },
+          { id: 'r5', num: '5', role: 'Pívot', x: 500, y: 425 }
+        ];
+      }
       if (fId === 'fs_fly5') {
         // 4 defenders in tight diamond/box against 5v4 overload
         return [
@@ -810,6 +1137,31 @@ export function buildSportRedFormation(sportId, mode, phase, formationId) {
 
   if (sportId === 'hockey') {
     if (mode === 'half') {
+      if (isDef && !isRivalHalfDef) {
+        // Defending own D / goal: rival executes penalty corner without a rival GK in our goal
+        return [
+          { id: 'r2', num: '2', role: 'Servidora', x: 255, y: 78 },
+          { id: 'r5', num: '5', role: 'Paradora 1', x: 470, y: 365 },
+          { id: 'r9', num: '9', role: 'Arrastradora 1', x: 515, y: 365 },
+          { id: 'r4', num: '4', role: 'Paradora 2', x: 645, y: 345 },
+          { id: 'r10', num: '10', role: 'Opción 2', x: 685, y: 345 },
+          { id: 'r7', num: '7', role: 'Desvío Izq', x: 355, y: 205 },
+          { id: 'r11', num: '11', role: 'Rebote', x: 445, y: 180 },
+          { id: 'r8', num: '8', role: 'Desvío Der', x: 615, y: 200 }
+        ];
+      }
+      if (isDef && isRivalHalfDef) {
+        // Rival builds out from their own goal/D under blue high press
+        return [
+          { id: 'r1', num: 'GK', role: 'Arquero', x: 500, y: 88 },
+          { id: 'r2', num: '2', role: 'Def Izq', x: 275, y: 205 },
+          { id: 'r4', num: '4', role: 'Central', x: 500, y: 185 },
+          { id: 'r3', num: '3', role: 'Def Der', x: 725, y: 205 },
+          { id: 'r6', num: '6', role: 'Volante 5', x: 500, y: 295 },
+          { id: 'r8', num: '8', role: 'Vol Izq', x: 315, y: 365 },
+          { id: 'r10', num: '10', role: 'Vol Der', x: 685, y: 365 }
+        ];
+      }
       return [
         { id: 'r1', num: 'GK', role: 'GK', x: 500, y: 92 },
         { id: 'r2', num: '1', role: 'Salidor 1', x: 465, y: 108 },
@@ -1358,7 +1710,7 @@ export function buildSportStarterPlays(sportId) {
 
 // ---------- COURT & PITCH BACKGROUND RENDERERS ----------
 
-function drawPhaseArrow(c, ax, bottomY, phase, darkText) {
+function drawPhaseArrow(c, ax, bottomY, phase, darkText, subLabel) {
   const isDef = phase === 'defense';
   const tint = isDef
     ? darkText ? 'rgba(225, 29, 72, 0.78)' : 'rgba(253, 164, 175, 0.8)'
@@ -1390,12 +1742,17 @@ function drawPhaseArrow(c, ax, bottomY, phase, darkText) {
   c.font = '700 11px "Plus Jakarta Sans", sans-serif';
   c.textAlign = 'center';
   c.fillText(isDef ? 'DEFENSA' : 'ATAQUE', ax, bottomY + 14);
+  if (subLabel) {
+    c.font = '600 9.5px "Plus Jakarta Sans", sans-serif';
+    c.fillText(subLabel, ax, bottomY + 27);
+  }
   c.restore();
 }
 
-export function drawNonRugbyPitchBackground(c, sportId, mode, phase) {
+export function drawNonRugbyPitchBackground(c, sportId, mode, phase, options) {
   const W = BOARD_W;
   const H = BOARD_H;
+  const isRivalHalfDef = phase === 'defense' && options && options.defenseZone === 'rival';
 
   if (sportId === 'football') {
     c.fillStyle = '#1E6B3A';
@@ -1442,7 +1799,14 @@ export function drawNonRugbyPitchBackground(c, sportId, mode, phase) {
       c.beginPath();
       c.arc(right, top, 20, Math.PI / 2, Math.PI);
       c.stroke();
-      drawPhaseArrow(c, right - 34, 165, phase, false);
+      drawPhaseArrow(
+        c,
+        right - 34,
+        165,
+        phase,
+        false,
+        phase === 'defense' ? (isRivalHalfDef ? 'CAMPO RIVAL' : 'ARCO PROPIO') : ''
+      );
     } else {
       const left = 60;
       const right = W - 60;
@@ -1562,7 +1926,14 @@ export function drawNonRugbyPitchBackground(c, sportId, mode, phase) {
       c.arc(W / 2, bot, 72, Math.PI, Math.PI * 2);
       c.stroke();
 
-      drawPhaseArrow(c, right - 34, bot - 42, phase, false);
+      drawPhaseArrow(
+        c,
+        right - 34,
+        bot - 42,
+        phase,
+        false,
+        phase === 'defense' ? (isRivalHalfDef ? 'CAMPO RIVAL' : 'ARCO PROPIO') : ''
+      );
     } else {
       // Midline & 3m center circle
       c.beginPath();
@@ -1865,7 +2236,14 @@ export function drawNonRugbyPitchBackground(c, sportId, mode, phase) {
       c.font = '700 12px "JetBrains Mono", monospace';
       c.textAlign = 'center';
       c.fillText('23m', left + 30, top + 332);
-      drawPhaseArrow(c, right - 34, 180, phase, false);
+      drawPhaseArrow(
+        c,
+        right - 34,
+        180,
+        phase,
+        false,
+        phase === 'defense' ? (isRivalHalfDef ? 'CAMPO RIVAL' : 'ARCO PROPIO') : ''
+      );
     } else {
       // Midline & 23m lines
       const cw = right - left;

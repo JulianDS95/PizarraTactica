@@ -1,3 +1,11 @@
+import {
+  renderPlaySheetWithTemplate,
+  loadTemplateAssets,
+  getTemplateFontStacks,
+  applyTemplateBackdropToPdfPage,
+  drawTemplateSponsorsOnPdfFooter
+} from './club-template.js';
+
 export function createExporters(deps) {
   const {
     W,
@@ -17,7 +25,8 @@ export function createExporters(deps) {
     getPlayPhase,
     serializeCurrentPlay,
     loadImageElement,
-    getTokenDisplayLabel
+    getTokenDisplayLabel,
+    getClubTemplate
   } = deps;
 
   // Fast Self-Contained Pure-JS GIF89a Encoder
@@ -281,6 +290,34 @@ export function createExporters(deps) {
   function exportPlaySequenceAsPng(playData) {
     stopPlayback(true);
     const pctx = normalizePlayContext(playData);
+    const activeTpl = typeof getClubTemplate === 'function' ? getClubTemplate() : null;
+    if (activeTpl && activeTpl.enabled) {
+      const state = getState();
+      const outTpl = document.createElement('canvas');
+      showToast('Aplicando plantilla del club...');
+      renderPlaySheetWithTemplate(
+        outTpl,
+        playData,
+        { clubName: state.clubName || '', clubLogo: state.clubLogo || '' },
+        activeTpl,
+        { W, H, normalizePlayContext, drawPitchScene, roundRect, loadImageElement }
+      )
+        .then(function () {
+          const filename = slugifyName(pctx.name) + '-secuencia.png';
+          outTpl.toBlob(function (blob) {
+            if (!blob) {
+              showToast('No se pudo generar el archivo PNG');
+              return;
+            }
+            downloadBlob(blob, filename);
+            showToast('PNG descargado con plantilla del club');
+          }, 'image/png');
+        })
+        .catch(function () {
+          showToast('No se pudo aplicar la plantilla al PNG');
+        });
+      return;
+    }
     const steps = pctx.steps;
     const outW = 1600;
     const pad = 32;
@@ -866,7 +903,20 @@ export function createExporters(deps) {
     }
     showToast('Generando Playbook PDF...');
 
-    loadImageElement(state.clubLogo).then(function (logoImg) {
+    const activeTpl = typeof getClubTemplate === 'function' ? getClubTemplate() : null;
+    const tplPromise =
+      activeTpl && activeTpl.enabled
+        ? loadTemplateAssets(activeTpl, state.clubLogo, loadImageElement)
+        : loadImageElement(state.clubLogo).then(function (img) {
+            return { logoImg: img, uploadedBgImg: null, customBgImg: null, sponsorImgs: [], activeFont: '' };
+          });
+
+    tplPromise.then(function (tplAssets) {
+      const logoImg = tplAssets && tplAssets.logoImg ? tplAssets.logoImg : null;
+      const tplFonts =
+        activeTpl && activeTpl.enabled
+          ? getTemplateFontStacks(activeTpl, tplAssets.activeFont)
+          : { displayFont: '"Barlow Condensed", "Plus Jakarta Sans", sans-serif', bodyFont: '"Plus Jakarta Sans", sans-serif' };
       setTimeout(function () {
         try {
           const PAGE_W = 1488;
@@ -934,22 +984,34 @@ export function createExporters(deps) {
             c.height = PAGE_H;
             const g = c.getContext('2d');
 
-            g.fillStyle = '#FFFFFF';
-            g.fillRect(0, 0, PAGE_W, PAGE_H);
+            if (activeTpl && activeTpl.enabled) {
+              applyTemplateBackdropToPdfPage(g, PAGE_W, PAGE_H, activeTpl, tplAssets);
+            } else {
+              g.fillStyle = '#FFFFFF';
+              g.fillRect(0, 0, PAGE_W, PAGE_H);
+            }
 
             const headH = 88;
-            const grad = g.createLinearGradient(0, 0, PAGE_W, 0);
-            grad.addColorStop(0, '#0B1220');
-            grad.addColorStop(1, '#16243D');
-            g.fillStyle = grad;
-            g.fillRect(0, 0, PAGE_W, headH);
+            if (activeTpl && activeTpl.enabled && activeTpl.mode === 'custom') {
+              g.fillStyle = activeTpl.primaryColor;
+              g.fillRect(0, 0, PAGE_W, headH);
+              g.fillStyle = activeTpl.accentColor;
+              g.fillRect(0, headH - 4, PAGE_W, 4);
+            } else if (!(activeTpl && activeTpl.enabled && activeTpl.mode === 'upload' && tplAssets.uploadedBgImg)) {
+              const grad = g.createLinearGradient(0, 0, PAGE_W, 0);
+              grad.addColorStop(0, '#0B1220');
+              grad.addColorStop(1, '#16243D');
+              g.fillStyle = grad;
+              g.fillRect(0, 0, PAGE_W, headH);
 
-            // Bottom color stripe on running header
-            g.fillStyle = sec.accent;
-            g.fillRect(0, headH - 4, PAGE_W, 4);
+              // Bottom color stripe on running header
+              g.fillStyle = sec.accent;
+              g.fillRect(0, headH - 4, PAGE_W, 4);
+            }
 
             let textStartX = MARGIN;
-            if (logoImg) {
+            const showHeaderLogo = logoImg && (!(activeTpl && activeTpl.enabled) || activeTpl.showLogo !== false);
+            if (showHeaderLogo) {
               const boxSize = 54;
               const boxY = Math.round((headH - 4 - boxSize) / 2);
               g.save();
@@ -961,15 +1023,24 @@ export function createExporters(deps) {
               textStartX = MARGIN + boxSize + 16;
             }
 
-            g.fillStyle = '#F8FAFC';
-            g.font = '700 26px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+            g.fillStyle =
+              activeTpl && activeTpl.enabled && activeTpl.mode === 'custom'
+                ? activeTpl.textColor
+                : '#F8FAFC';
+            g.font = '700 26px ' + tplFonts.displayFont;
             g.textAlign = 'left';
             g.textBaseline = 'middle';
-            const headTitle = (clubName ? clubName.toUpperCase() + ' · ' : '') + 'PLAYBOOK TÁCTICO';
-            g.fillText(fitTextEllipsis(g, headTitle, CONTENT_W - 320), textStartX, 34);
+            const customTitle =
+              activeTpl && activeTpl.enabled && activeTpl.headerTitle
+                ? activeTpl.headerTitle.toUpperCase()
+                : (clubName ? clubName.toUpperCase() + ' · ' : '') + 'PLAYBOOK TÁCTICO';
+            g.fillText(fitTextEllipsis(g, customTitle, CONTENT_W - 320), textStartX, 34);
 
-            g.fillStyle = '#94A3B8';
-            g.font = '500 14px "Plus Jakarta Sans", sans-serif';
+            g.fillStyle =
+              activeTpl && activeTpl.enabled && activeTpl.mode === 'custom'
+                ? activeTpl.mutedTextColor
+                : '#94A3B8';
+            g.font = '500 14px ' + tplFonts.bodyFont;
             g.fillText(scopeLabel + ' · ' + dateLabel, textStartX, 60);
 
             // Section badge right
@@ -1671,22 +1742,26 @@ export function createExporters(deps) {
           const allPages = [coverCanvas].concat(contentCanvases);
           const jpegPages = allPages.map(function (c, i) {
             const g = c.getContext('2d');
-            g.strokeStyle = '#E2E8F0';
+            g.strokeStyle = activeTpl && activeTpl.enabled && activeTpl.mode === 'custom' ? 'rgba(226, 232, 240, 0.25)' : '#E2E8F0';
             g.lineWidth = 1.2;
             g.beginPath();
             g.moveTo(MARGIN, PAGE_H - FOOTER_H);
             g.lineTo(PAGE_W - MARGIN, PAGE_H - FOOTER_H);
             g.stroke();
 
-            g.fillStyle = '#64748B';
-            g.font = '500 15px "Plus Jakarta Sans", sans-serif';
+            g.fillStyle = activeTpl && activeTpl.enabled && activeTpl.mode === 'custom' ? activeTpl.mutedTextColor : '#64748B';
+            g.font = '500 15px ' + tplFonts.bodyFont;
             g.textAlign = 'left';
             g.textBaseline = 'middle';
-            g.fillText(
-              (clubName ? clubName + ' · ' : '') + 'Táctika · Playbook de ' + sportMeta.name,
-              MARGIN,
-              PAGE_H - FOOTER_H / 2
-            );
+            const footerTxt =
+              activeTpl && activeTpl.enabled && activeTpl.footerText
+                ? activeTpl.footerText
+                : (clubName ? clubName + ' · ' : '') + 'Táctika · Playbook de ' + sportMeta.name;
+            g.fillText(footerTxt, MARGIN, PAGE_H - FOOTER_H / 2);
+
+            if (activeTpl && activeTpl.enabled) {
+              drawTemplateSponsorsOnPdfFooter(g, PAGE_W, PAGE_H, FOOTER_H, MARGIN, tplAssets);
+            }
 
             g.textAlign = 'right';
             g.font = '600 15px "JetBrains Mono", monospace';
@@ -2465,6 +2540,7 @@ export function createExporters(deps) {
   }
 
   return {
+    slugifyName,
     exportPlaySequenceAsPng,
     exportPlaySequenceAsGif,
     exportPlaybookAsGif,

@@ -584,7 +584,7 @@ async function startServer(): Promise<void> {
   });
 
   app.use((req: Request, res: Response, next) => {
-    if (req.path === '/api/plays/video') return next();
+    if (req.path === '/api/plays/video' || req.path === '/api/plays/import-media') return next();
     express.json({ limit: '1mb' })(req, res, next);
   });
 
@@ -805,6 +805,306 @@ async function startServer(): Promise<void> {
       contextLines.join(' · ')
     ].join('\n');
   }
+
+  app.post('/api/plays/import-media', express.json({ limit: '16mb' }), async (req: Request, res: Response) => {
+    if (!ai || !(process.env.GEMINI_API_KEY || '').trim()) {
+      res.status(503).json({
+        error: 'No se pudo analizar el archivo porque el servicio de análisis no está configurado en el servidor.'
+      });
+      return;
+    }
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const rawData = typeof body.data === 'string' ? body.data.trim() : '';
+    const rawMime = typeof body.mimeType === 'string' ? body.mimeType.trim().toLowerCase() : '';
+    const fallbackSport = typeof body.sport === 'string' ? body.sport.trim().toLowerCase() : 'football';
+    const fallbackMode = typeof body.mode === 'string' ? body.mode.trim().toLowerCase() : 'full';
+    const fallbackPhase = body.phase === 'defense' ? 'defense' : 'attack';
+    const fallbackDefenseZone = body.defenseZone === 'rival' ? 'rival' : 'own';
+    const fileName = typeof body.fileName === 'string' ? body.fileName.trim().slice(0, 120) : '';
+
+    const ALLOWED_MIMES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'application/pdf']);
+    if (!rawData || !ALLOWED_MIMES.has(rawMime)) {
+      res.status(400).json({ error: 'Formato no soportado. Subí una imagen (PNG, JPG, WEBP) o un PDF.' });
+      return;
+    }
+    const cleanMime = rawMime === 'image/jpg' ? 'image/jpeg' : rawMime;
+    const base64Data = rawData.includes(',') ? rawData.slice(rawData.indexOf(',') + 1) : rawData;
+    const approxBytes = Math.floor((base64Data.length * 3) / 4);
+    if (approxBytes < 100 || approxBytes > 10 * 1024 * 1024) {
+      res.status(400).json({ error: 'El archivo debe pesar menos de 10 MB.' });
+      return;
+    }
+
+    const ALLOWED_SPORTS = new Set(['rugby', 'football', 'futsal', 'basketball', 'volleyball', 'hockey', 'handball']);
+    const sportHint = ALLOWED_SPORTS.has(fallbackSport) ? fallbackSport : 'football';
+    const contentType: 'document' | 'image' = cleanMime === 'application/pdf' ? 'document' : 'image';
+
+    const playSchema = {
+      type: 'object',
+      properties: {
+        plays: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              sport: { type: 'string' },
+              mode: { type: 'string' },
+              phase: { type: 'string' },
+              defenseZone: { type: 'string' },
+              notes: { type: 'string' },
+              bluePlayers: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    num: { type: 'string' },
+                    role: { type: 'string' },
+                    x: { type: 'number' },
+                    y: { type: 'number' }
+                  },
+                  required: ['num', 'x', 'y']
+                }
+              },
+              redPlayers: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    num: { type: 'string' },
+                    role: { type: 'string' },
+                    x: { type: 'number' },
+                    y: { type: 'number' }
+                  },
+                  required: ['num', 'x', 'y']
+                }
+              },
+              ball: {
+                type: 'object',
+                properties: {
+                  x: { type: 'number' },
+                  y: { type: 'number' }
+                },
+                required: ['x', 'y']
+              },
+              steps: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    text: { type: 'string' },
+                    bluePlayers: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        properties: {
+                          num: { type: 'string' },
+                          role: { type: 'string' },
+                          x: { type: 'number' },
+                          y: { type: 'number' }
+                        },
+                        required: ['num', 'x', 'y']
+                      }
+                    },
+                    redPlayers: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        properties: {
+                          num: { type: 'string' },
+                          role: { type: 'string' },
+                          x: { type: 'number' },
+                          y: { type: 'number' }
+                        },
+                        required: ['num', 'x', 'y']
+                      }
+                    },
+                    ball: {
+                      type: 'object',
+                      properties: {
+                        x: { type: 'number' },
+                        y: { type: 'number' }
+                      },
+                      required: ['x', 'y']
+                    }
+                  },
+                  required: ['text']
+                }
+              }
+            },
+            required: ['name', 'bluePlayers']
+          }
+        }
+      },
+      required: ['plays']
+    };
+
+    const promptText = [
+      'Sos un analista táctico deportivo experto. Analizá esta imagen o PDF de una jugada o pizarra táctica y devolvé los datos estructurados para replicarla en una pizarra interactiva de 1000x620 píxeles.',
+      'Contexto actual de la pizarra (usalo como valor por defecto si el archivo no indica otra cosa):',
+      `- Deporte actual: ${sportHint}`,
+      `- Modo actual: ${fallbackMode} ("full" = cancha completa horizontal con arcos a izquierda y derecha; "half" = media cancha vertical con el arco arriba; en rugby: "lineout" o "team")`,
+      `- Fase actual: ${fallbackPhase} ("attack" o "defense")`,
+      `- Zona defensiva (fútbol/futsal/hockey): ${fallbackDefenseZone} ("own" = arco propio con arquero propio; "rival" = campo rival/presión alta sin arquero propio)`,
+      fileName ? `- Nombre de archivo: ${fileName}` : '',
+      'Reglas para coordenadas:',
+      '- El tablero mide 1000 de ancho (x de 60 a 940) por 620 de alto (y de 50 a 580).',
+      '- Ubicá a cada jugador del equipo principal en bluePlayers y a los rivales visibles en redPlayers. Respetá sus números/dorsales (ej: "1", "GK", "10", "9", etc.) y roles cortos si se distinguen.',
+      '- Si el archivo muestra varios momentos o pasos de la misma jugada (secuencia o flechas de movimiento), devolvé hasta 6 pasos en "steps" describiendo brevemente cada movimiento en español rioplatense.',
+      '- Si el archivo muestra varias jugadas distintas (por ejemplo páginas de un PDF), devolvé hasta 5 jugadas en el array "plays".',
+      '- Si en defensa en campo rival no se ve el arquero propio, no lo inventes.',
+      '- Devolvé solo posiciones coherentes dentro del rectángulo 60..940 x 50..580.'
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    try {
+      const interaction = await ai.interactions.create({
+        model: 'gemini-helium',
+        store: false,
+        generation_config: { thinking_level: 'low' },
+        input: [
+          {
+            type: contentType,
+            mime_type: cleanMime,
+            data: base64Data
+          },
+          {
+            type: 'text',
+            text: promptText
+          }
+        ],
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: playSchema
+        }
+      });
+
+      const rawText = String(interaction.output_text || '').trim();
+      if (!rawText) {
+        res.status(502).json({ error: 'No se pudo interpretar el contenido del archivo. Probá con una imagen más nítida.' });
+        return;
+      }
+
+      const parsed = JSON.parse(rawText);
+      const rawPlays = Array.isArray(parsed && parsed.plays) ? parsed.plays.slice(0, 5) : [];
+
+      const clampX = (n: unknown) => {
+        const v = Number(n);
+        if (!Number.isFinite(v)) return 500;
+        return Math.round(Math.max(55, Math.min(945, v)));
+      };
+      const clampY = (n: unknown) => {
+        const v = Number(n);
+        if (!Number.isFinite(v)) return 310;
+        return Math.round(Math.max(48, Math.min(585, v)));
+      };
+      const normPlayers = (arr: unknown, prefix: string) => {
+        if (!Array.isArray(arr)) return [];
+        return arr.slice(0, 15).map((p: any, idx: number) => {
+          const num = String(p && p.num !== undefined ? p.num : idx + 1).trim().slice(0, 4) || String(idx + 1);
+          const role = String(p && p.role ? p.role : '').trim().slice(0, 22);
+          return {
+            id: `${prefix}${idx + 1}`,
+            num,
+            role,
+            x: clampX(p && p.x),
+            y: clampY(p && p.y)
+          };
+        });
+      };
+
+      const sanitizedPlays = rawPlays
+        .map((pl: any, pIdx: number) => {
+          const sportVal = String(pl && pl.sport ? pl.sport : sportHint).toLowerCase();
+          const sport = ALLOWED_SPORTS.has(sportVal) ? sportVal : sportHint;
+          const rawMode = String(pl && pl.mode ? pl.mode : fallbackMode).toLowerCase();
+          const mode =
+            sport === 'rugby'
+              ? rawMode === 'team'
+                ? 'team'
+                : 'lineout'
+              : rawMode === 'half'
+                ? 'half'
+                : 'full';
+          const phase = pl && pl.phase === 'defense' ? 'defense' : pl && pl.phase === 'attack' ? 'attack' : fallbackPhase;
+          const defenseZone = pl && pl.defenseZone === 'rival' ? 'rival' : 'own';
+          const bluePlayers = normPlayers(pl && pl.bluePlayers, '');
+          const redPlayers = normPlayers(pl && pl.redPlayers, 'r');
+          if (bluePlayers.length === 0) return null;
+          const ballObj = {
+            mode: 'free',
+            playerId: null,
+            x: clampX(pl && pl.ball ? pl.ball.x : 500),
+            y: clampY(pl && pl.ball ? pl.ball.y : 310)
+          };
+          const rawSteps = Array.isArray(pl && pl.steps) ? pl.steps.slice(0, 6) : [];
+          const steps =
+            rawSteps.length > 0
+              ? rawSteps.map((st: any, sIdx: number) => {
+                  const sBlue = normPlayers(st && st.bluePlayers, '');
+                  const sRed = normPlayers(st && st.redPlayers, 'r');
+                  const sBall = st && st.ball
+                    ? { mode: 'free', playerId: null, x: clampX(st.ball.x), y: clampY(st.ball.y) }
+                    : { ...ballObj };
+                  return {
+                    id: `imp_s_${Date.now()}_${pIdx}_${sIdx}`,
+                    text: String(st && st.text ? st.text : `Paso ${sIdx + 1}`).trim().slice(0, 140),
+                    bluePlayers: sBlue.length > 0 ? sBlue : bluePlayers,
+                    redPlayers: sRed.length > 0 ? sRed : redPlayers,
+                    ball: sBall,
+                    strokes: []
+                  };
+                })
+              : [
+                  {
+                    id: `imp_s_${Date.now()}_${pIdx}_0`,
+                    text: 'Posición replicada desde archivo',
+                    bluePlayers,
+                    redPlayers,
+                    ball: ballObj,
+                    strokes: []
+                  }
+                ];
+
+          return {
+            sport,
+            mode,
+            phase,
+            defenseZone,
+            name: String(pl && pl.name ? pl.name : `Jugada importada ${pIdx + 1}`).trim().slice(0, 80),
+            notes: String(pl && pl.notes ? pl.notes : '').trim().slice(0, 600),
+            lineCount: Math.min(22, Math.max(1, bluePlayers.length)),
+            showRival: redPlayers.length > 0,
+            bluePlayers: steps[0].bluePlayers,
+            redPlayers: steps[0].redPlayers,
+            ball: steps[0].ball,
+            steps
+          };
+        })
+        .filter(Boolean);
+
+      if (sanitizedPlays.length === 0) {
+        res.status(422).json({
+          error: 'No se identificaron jugadores claros en el archivo. Probá con una foto o captura más nítida.'
+        });
+        return;
+      }
+
+      res.json({ plays: sanitizedPlays });
+    } catch (err: any) {
+      const status = Number(err && err.status) || 500;
+      const msg = String(err && err.message ? err.message : 'Error analizando el archivo');
+      console.error('Error in /api/plays/import-media:', msg);
+      if (status === 429) {
+        res.status(429).json({ error: 'Se alcanzó el límite temporal de análisis. Esperá unos segundos y reintentá.' });
+        return;
+      }
+      res.status(502).json({ error: 'No se pudo procesar el archivo. Verificá que sea legible y volvé a intentar.' });
+    }
+  });
 
   app.post('/api/assistant/chat', async (req: Request, res: Response) => {
     if (!ai || !(process.env.GEMINI_API_KEY || '').trim()) {

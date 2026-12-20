@@ -171,15 +171,9 @@ export function createAssistantHelper(deps) {
 
     const title = document.createElement('div');
     title.className = 'assistant-welcome-title';
-    title.textContent = '¿En qué te puedo ayudar hoy?';
-
-    const desc = document.createElement('p');
-    desc.className = 'assistant-welcome-desc';
-    desc.textContent =
-      'Consultame cómo usar cualquier herramienta de Táctika, dudas tácticas de tu deporte, armado de planteles, exportaciones o solución de problemas.';
+    title.textContent = '¿En qué te puedo ayudar?';
 
     intro.appendChild(title);
-    intro.appendChild(desc);
     messagesEl.appendChild(intro);
   }
 

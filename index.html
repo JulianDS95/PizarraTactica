@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Táctika · Pizarra Táctica Multi-Deporte y Playbook para Clubes</title>
     <meta
       name="description"
@@ -39,12 +39,10 @@
           <a href="#sec-planes">Planes</a>
         </nav>
         <div class="landing-actions">
-          <button id="btnInstallAppLanding" type="button" class="btn btn-ghost is-hidden">Instalar app</button>
-          <button id="btnLandingAssistant" type="button" class="btn btn-ghost">Ayuda IA</button>
-          <button id="btnLandingJoinCode" type="button" class="btn btn-ghost">Tengo un código</button>
-          <button id="btnLandingLogin" type="button" class="btn btn-ghost">Ingresar</button>
-          <button id="btnLandingTryDemo" type="button" class="btn btn-secondary">Abrir pizarra demo</button>
-          <button id="btnLandingStartTrial" type="button" class="btn btn-primary">Probar 14 días gratis</button>
+          <button id="btnInstallAppLanding" type="button" class="btn btn-ghost btn-sm is-hidden">Instalar app</button>
+          <button id="btnLandingJoinCode" type="button" class="btn btn-ghost btn-sm">Tengo un código</button>
+          <button id="btnLandingLogin" type="button" class="btn btn-emerald btn-sm">Ingresar</button>
+          <button id="btnLandingTryDemo" type="button" class="btn btn-primary btn-sm">Probar demo</button>
         </div>
       </header>
 
@@ -80,14 +78,19 @@
                 <button type="button" class="landing-sport-tab" data-demo-sport="hockey">Hockey</button>
                 <button type="button" class="landing-sport-tab" data-demo-sport="handball">Handball</button>
               </div>
-              <button id="btnLandingPlayDemo" type="button" class="btn btn-play btn-sm">▶ Reproducir jugada</button>
             </div>
             <div class="landing-demo-canvas-wrap">
               <canvas id="landingPreviewCanvas" width="1000" height="620" aria-label="Vista previa táctica interactiva"></canvas>
             </div>
             <div class="landing-demo-foot">
-              <span id="landingDemoCaption">Rugby · LO-01 Salto al 4 + Maul</span>
-              <button id="btnLandingOpenThisSport" type="button" class="btn btn-ghost btn-sm">Editar esta jugada →</button>
+              <div class="landing-demo-meta">
+                <div id="landingDemoCaption" class="landing-demo-title">Rugby · LO-01 Salto al 4 + Maul</div>
+                <div id="landingDemoStepText" class="landing-demo-step-text">Inicio: #2 listo en el touch con pelota</div>
+              </div>
+              <div class="landing-demo-controls">
+                <div id="landingDemoSteps" class="landing-demo-steps" role="tablist" aria-label="Pasos de la jugada"></div>
+                <button id="btnLandingPlayDemo" type="button" class="btn btn-play btn-sm">▶ Reproducir jugada</button>
+              </div>
             </div>
           </div>
         </section>
@@ -239,7 +242,7 @@
     <div id="appShell" class="is-hidden">
       <header class="topbar">
         <div class="brand-wrap">
-          <button id="btnBackToLanding" type="button" class="btn btn-ghost btn-sm" title="Ver portada y planes">← Inicio</button>
+          <button id="btnBackToLanding" type="button" class="btn btn-ghost btn-sm" aria-label="Volver a la portada" title="Ver portada y planes">← <span class="hide-xs">Inicio</span></button>
           <div id="appBrandTitle" class="brand">Táctika</div>
           <div class="sport-picker-wrap">
             <select id="sportSelect" class="sport-select" aria-label="Seleccionar deporte activo">
@@ -270,12 +273,6 @@
           <span id="unsavedStatusBadge" class="unsaved-status-badge" title="Estado de guardado de la jugada actual">Guardado</span>
         </div>
         <div class="topbar-actions">
-          <button id="btnOpenAssistant" type="button" class="btn btn-ghost btn-sm" title="Asistente IA de uso, táctica y soporte">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-            </svg>
-            <span class="hide-xs">Ayuda IA</span>
-          </button>
           <button id="btnCloudSync" type="button" class="btn btn-cloud btn-sm" title="Cuenta, club, sub-usuarios y sincronización">
             <svg id="cloudSyncIcon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
@@ -283,7 +280,7 @@
             <span id="btnCloudSyncLabel">Ingresar</span>
           </button>
           <span class="topbar-divider" aria-hidden="true"></span>
-          <button id="btnShareClubSession" type="button" class="btn btn-secondary btn-sm" title="Compartir sesión en vivo o código">
+          <button id="btnShareClubSession" type="button" class="btn btn-secondary btn-sm" aria-label="Compartir" title="Compartir sesión en vivo o código">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
               <circle cx="9" cy="7" r="4"></circle>
@@ -292,7 +289,7 @@
             </svg>
             <span class="hide-xs">Compartir</span>
           </button>
-          <button id="btnLiveMode" type="button" class="btn btn-live btn-sm" title="Abrir pizarra en pantalla completa para charla técnica">
+          <button id="btnLiveMode" type="button" class="btn btn-live btn-sm" aria-label="En vivo" title="Abrir pizarra en pantalla completa para charla técnica">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
               <line x1="8" y1="21" x2="16" y2="21"></line>
@@ -533,7 +530,7 @@
         <aside class="deck" aria-label="Configuración de jugada, células, plantel y Playbook">
           <div class="deck-tabs" role="tablist">
             <button type="button" class="deck-tab active" role="tab" aria-selected="true" data-tab="play">
-              Jugada y secuencia
+              Jugada<span class="hide-xs"> y secuencia</span>
             </button>
             <button type="button" class="deck-tab is-hidden" role="tab" aria-selected="false" data-tab="celulas" id="tabCelulasBtn">
               Células
@@ -558,6 +555,13 @@
                 <div id="playPhaseGroup" class="phase-segmented" role="group" aria-label="Separación entre ataque y defensa">
                   <button type="button" class="phase-btn active" data-phase="attack">Ataque</button>
                   <button type="button" class="phase-btn" data-phase="defense">Defensa</button>
+                </div>
+                <div id="defenseZoneWrap" class="defense-zone-wrap is-hidden">
+                  <span class="field-label defense-zone-label">Defensa en</span>
+                  <div id="defenseZoneGroup" class="phase-segmented defense-zone-segmented" role="group" aria-label="Zona defensiva">
+                    <button type="button" class="phase-btn active" data-def-zone="own">Arco propio</button>
+                    <button type="button" class="phase-btn" data-def-zone="rival">Campo rival (sin arq.)</button>
+                  </div>
                 </div>
               </div>
               <div>
@@ -787,6 +791,16 @@
                     <input id="clubLogoInput" type="file" accept="image/*" class="hidden-input" />
                   </div>
                 </div>
+
+                <div class="logo-uploader">
+                  <div class="logo-uploader-info">
+                    <span class="logo-uploader-title">Plantilla de jugadas</span>
+                    <span id="clubTemplateSummaryPlaybook" class="logo-uploader-sub">Predeterminada · Subí la tuya o creá una a gusto</span>
+                  </div>
+                  <div class="logo-uploader-actions">
+                    <button id="btnOpenClubTemplatePlaybook" type="button" class="btn btn-secondary btn-sm">Configurar</button>
+                  </div>
+                </div>
               </div>
 
               <div class="playbook-toolbar">
@@ -828,12 +842,13 @@
               </div>
 
               <div class="playbook-toolbar">
-                <button id="btnExportJson" type="button" class="btn btn-ghost">Exportar JSON</button>
-                <button id="btnImportJson" type="button" class="btn btn-ghost">Importar JSON</button>
+                <button id="btnExportJson" type="button" class="btn btn-ghost">Exportar jugadas</button>
+                <button id="btnImportJson" type="button" class="btn btn-ghost">Importar jugadas</button>
                 <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden-input" />
+                <input id="importMediaInput" type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf" class="hidden-input" />
               </div>
               <p class="sequence-guide">
-                Las jugadas del deporte activo se guardan organizadas por modo y fase (Ataque / Defensa). Podés exportarlas unificadas en PDF o pasar el JSON a otro dispositivo.
+                Las jugadas del deporte activo se guardan organizadas por modo y fase (Ataque / Defensa). Podés exportarlas en PDF, respaldarlas o importar jugadas desde un archivo, imagen o PDF.
               </p>
             </div>
 
@@ -1110,6 +1125,14 @@
                 <div class="cloud-inline-row">
                   <input id="joinClubCodeInput" type="text" class="input" maxlength="32" placeholder="Pegá el código (ej: CLUB-4821)" style="text-transform:uppercase;" />
                   <button id="btnJoinClub" type="button" class="btn btn-primary btn-sm">Unirme</button>
+                </div>
+              </div>
+
+              <div class="cloud-card-box">
+                <span class="field-label">Plantilla de jugadas del club</span>
+                <span id="clubTemplateSummaryClub" class="logo-uploader-sub">Cargá la plantilla que ya usa tu club o creá una propia con fuentes, colores, imágenes y sponsors.</span>
+                <div class="cloud-inline-row" style="justify-content:flex-start;">
+                  <button id="btnOpenClubTemplate" type="button" class="btn btn-secondary btn-sm">Configurar plantilla</button>
                 </div>
               </div>
 
@@ -1554,16 +1577,11 @@
       <div class="assistant-head">
         <div class="assistant-head-copy">
           <h2 id="assistantDrawerTitle" class="assistant-title">Asistente Táctika</h2>
-          <div class="assistant-subtitle">Guía de uso, consultas tácticas y soporte</div>
         </div>
         <div class="assistant-head-actions">
           <button id="btnResetAssistant" type="button" class="btn btn-ghost btn-sm">Nueva consulta</button>
           <button id="btnCloseAssistant" type="button" class="icon-btn" aria-label="Cerrar asistente">×</button>
         </div>
-      </div>
-
-      <div id="assistantContextLine" class="assistant-context-line">
-        Pizarra interactiva
       </div>
 
       <div id="assistantMessages" class="assistant-messages" aria-live="polite"></div>
@@ -1581,6 +1599,19 @@
         <button id="btnSendAssistant" type="submit" class="btn btn-primary btn-sm">Enviar</button>
       </form>
     </aside>
+
+    <!-- Discreet floating assistant trigger (available across landing & workspace) -->
+    <button
+      id="btnFloatingAssistant"
+      type="button"
+      class="floating-assistant-btn"
+      aria-label="Asistente de Táctika"
+      title="Asistente de ayuda y seguimiento"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </svg>
+    </button>
 
     <!-- Unsaved Changes Confirmation Modal -->
     <div id="unsavedConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="unsavedConfirmTitle">
@@ -1644,7 +1675,7 @@
               <strong>Cuentas y suscripciones:</strong> El acceso gratuito incluye un período de prueba de 14 días. Los planes pagos (Entrenador Pro y Club &amp; Staff) se cobran según el ciclo elegido y pueden cancelarse en cualquier momento antes de la próxima renovación.
             </p>
             <p class="sequence-guide">
-              <strong>Disponibilidad y responsabilidad:</strong> Las jugadas creadas en modo local se guardan en el navegador del dispositivo; recomendamos iniciar sesión o exportar respaldo JSON con regularidad para evitar pérdidas por borrado de caché.
+              <strong>Disponibilidad y responsabilidad:</strong> Las jugadas creadas en modo local se guardan en el navegador del dispositivo; recomendamos iniciar sesión o exportar respaldo de jugadas con regularidad para evitar pérdidas por borrado de caché.
             </p>
           </div>
           <div id="legalTabPrivacy" class="legal-tab-pane is-hidden">
@@ -1655,21 +1686,246 @@
               <strong>Seguridad y permisos:</strong> El acceso a los datos en la nube está protegido por reglas estrictas por usuario y por club. Solo vos o los miembros autorizados con código de tu club pueden leer o editar tus playbooks.
             </p>
             <p class="sequence-guide">
-              <strong>Asistente IA y multimedia:</strong> Cuando usás el Asistente Táctika o generás Audio/Video MP4 con narración, el texto descriptivo de la consulta o de la jugada se procesa de forma transitoria para devolverte la respuesta o archivo sin almacenarse como historial público.
+              <strong>Audio y video con voz:</strong> Cuando generás Audio o Video MP4 con narración, el texto descriptivo de la jugada se procesa de forma transitoria para devolverte el archivo sin almacenarse como historial público.
             </p>
           </div>
           <div id="legalTabSupport" class="legal-tab-pane is-hidden">
             <p class="sequence-guide">
-              <strong>¿Necesitás ayuda?</strong> Podés usar el botón <strong>«Ayuda IA»</strong> en cualquier pantalla para consultar cómo crear jugadas, configurar carpetas, compartir sesiones en vivo con QR o resolver problemas de cuenta al instante.
+              <strong>¿Necesitás ayuda?</strong> Podés abrir el asistente discreto desde el botón de chat en la esquina inferior derecha para recibir guía paso a paso, consultas tácticas o ayuda con tu cuenta.
             </p>
             <p class="sequence-guide">
               <strong>Soporte comercial y clubes:</strong> Para activación de planes anuales, migración de playbooks de tu club o incidencias de facturación, escribinos indicando el correo de tu cuenta y el nombre de tu club.
             </p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-              <button id="btnOpenAssistantFromSupport" type="button" class="btn btn-primary btn-sm">Abrir Asistente IA</button>
-              <button id="btnCloseLegalAck" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
+              <button id="btnOpenAssistantFromSupport" type="button" class="btn btn-secondary btn-sm">Abrir asistente</button>
+              <button id="btnCloseLegalAck" type="button" class="btn btn-ghost btn-sm">Cerrar</button>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Club Play Template Studio Modal -->
+    <div id="clubTemplateModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="clubTemplateModalTitle">
+      <div class="modal-card modal-card-wide">
+        <div class="modal-head">
+          <h2 id="clubTemplateModalTitle" class="modal-title">Plantilla de jugadas del club</h2>
+          <button id="btnCloseClubTemplateModal" type="button" class="icon-btn" aria-label="Cerrar">×</button>
+        </div>
+        <div class="modal-body">
+          <label class="tpl-enable-row">
+            <input id="tplEnabledCheck" type="checkbox" />
+            <span>Usar esta plantilla al exportar jugadas en <strong>PNG</strong> y <strong>Playbook PDF</strong></span>
+          </label>
+
+          <div id="tplModeTabs" class="auth-tabs" role="tablist" aria-label="Modo de plantilla">
+            <button type="button" class="auth-tab-btn active" data-tpl-mode="upload">Cargar plantilla</button>
+            <button type="button" class="auth-tab-btn" data-tpl-mode="custom">Crear plantilla</button>
+          </div>
+
+          <div class="tpl-studio-grid">
+            <div class="tpl-controls-col">
+              <!-- MODE 1: UPLOAD EXISTING TEMPLATE -->
+              <div id="tplPaneUpload" class="tpl-pane">
+                <p class="sequence-guide">
+                  Si tu club ya tiene una hoja diseñada (Canva, Photoshop, etc.), subila en PNG, JPG o WebP y ubicamos tus jugadas encima.
+                </p>
+                <div class="logo-uploader">
+                  <div class="logo-uploader-info">
+                    <span class="logo-uploader-title">Imagen de plantilla</span>
+                    <span id="tplUploadBgStatus" class="logo-uploader-sub">Sin imagen cargada</span>
+                  </div>
+                  <div class="logo-uploader-actions">
+                    <button id="btnTplUploadBg" type="button" class="btn btn-secondary btn-sm">Subir</button>
+                    <button id="btnTplRemoveUploadBg" type="button" class="btn btn-danger-ghost btn-sm is-hidden">Quitar</button>
+                    <input id="tplUploadBgInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden-input" />
+                  </div>
+                </div>
+                <div class="tpl-slider-group">
+                  <label class="tpl-slider-label" for="tplPadTop">
+                    <span>Margen superior</span>
+                    <span id="tplPadTopVal">14%</span>
+                  </label>
+                  <input id="tplPadTop" type="range" min="2" max="35" value="14" />
+                </div>
+                <div class="tpl-slider-group">
+                  <label class="tpl-slider-label" for="tplPadBottom">
+                    <span>Margen inferior</span>
+                    <span id="tplPadBottomVal">8%</span>
+                  </label>
+                  <input id="tplPadBottom" type="range" min="2" max="30" value="8" />
+                </div>
+                <div class="tpl-slider-group">
+                  <label class="tpl-slider-label" for="tplPadSide">
+                    <span>Márgenes laterales</span>
+                    <span id="tplPadSideVal">5%</span>
+                  </label>
+                  <input id="tplPadSide" type="range" min="2" max="20" value="5" />
+                </div>
+                <label class="tpl-check-row">
+                  <input id="tplUploadShowHeader" type="checkbox" checked />
+                  <span>Mostrar nombre de la jugada arriba</span>
+                </label>
+                <label class="tpl-check-row">
+                  <input id="tplUploadShowSteps" type="checkbox" checked />
+                  <span>Mostrar texto debajo de cada paso</span>
+                </label>
+              </div>
+
+              <!-- MODE 2: CREATE CUSTOM TEMPLATE -->
+              <div id="tplPaneCustom" class="tpl-pane is-hidden">
+                <div class="tpl-color-grid">
+                  <label class="tpl-color-field">
+                    <span>Fondo</span>
+                    <input id="tplBgColor" type="color" value="#0C1320" />
+                  </label>
+                  <label class="tpl-color-field">
+                    <span>Encabezado</span>
+                    <input id="tplPrimaryColor" type="color" value="#1E3A8A" />
+                  </label>
+                  <label class="tpl-color-field">
+                    <span>Acento</span>
+                    <input id="tplAccentColor" type="color" value="#38BDF8" />
+                  </label>
+                  <label class="tpl-color-field">
+                    <span>Texto</span>
+                    <input id="tplTextColor" type="color" value="#F8FAFC" />
+                  </label>
+                </div>
+
+                <div>
+                  <label for="tplFontSelect" class="field-label">Tipografía</label>
+                  <select id="tplFontSelect" class="input">
+                    <option value="Barlow Condensed">Barlow Condensed (Deportiva)</option>
+                    <option value="Plus Jakarta Sans">Plus Jakarta Sans (Moderna)</option>
+                    <option value="JetBrains Mono">JetBrains Mono (Técnica)</option>
+                    <option value="Georgia">Georgia (Clásica)</option>
+                    <option value="Arial">Arial (Simple)</option>
+                  </select>
+                </div>
+
+                <div class="logo-uploader">
+                  <div class="logo-uploader-info">
+                    <span class="logo-uploader-title">Fuente propia (.ttf, .otf, .woff, .woff2)</span>
+                    <span id="tplCustomFontStatus" class="logo-uploader-sub">Usando tipografía integrada</span>
+                  </div>
+                  <div class="logo-uploader-actions">
+                    <button id="btnTplUploadFont" type="button" class="btn btn-secondary btn-sm">Subir</button>
+                    <button id="btnTplRemoveFont" type="button" class="btn btn-danger-ghost btn-sm is-hidden">Quitar</button>
+                    <input id="tplCustomFontInput" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" class="hidden-input" />
+                  </div>
+                </div>
+
+                <div class="logo-uploader">
+                  <div class="logo-uploader-info">
+                    <span class="logo-uploader-title">Imagen de fondo (opcional)</span>
+                    <span id="tplCustomBgStatus" class="logo-uploader-sub">Sin imagen de fondo</span>
+                  </div>
+                  <div class="logo-uploader-actions">
+                    <button id="btnTplCustomBg" type="button" class="btn btn-secondary btn-sm">Subir</button>
+                    <button id="btnTplRemoveCustomBg" type="button" class="btn btn-danger-ghost btn-sm is-hidden">Quitar</button>
+                    <input id="tplCustomBgInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden-input" />
+                  </div>
+                </div>
+
+                <div class="tpl-slider-group">
+                  <label class="tpl-slider-label" for="tplBgOpacity">
+                    <span>Opacidad de imagen de fondo</span>
+                    <span id="tplBgOpacityVal">22%</span>
+                  </label>
+                  <input id="tplBgOpacity" type="range" min="0" max="100" value="22" />
+                </div>
+
+                <div class="logo-uploader">
+                  <div class="logo-uploader-info">
+                    <span class="logo-uploader-title">Logos de sponsors (máx. 4)</span>
+                    <span id="tplSponsorsStatus" class="logo-uploader-sub">Sin sponsors agregados</span>
+                  </div>
+                  <div class="logo-uploader-actions">
+                    <button id="btnTplAddSponsor" type="button" class="btn btn-secondary btn-sm">Agregar</button>
+                    <input id="tplSponsorInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden-input" />
+                  </div>
+                </div>
+                <div id="tplSponsorsList" class="tpl-sponsors-list"></div>
+
+                <div>
+                  <label for="tplHeaderTitleInput" class="field-label">Título del encabezado (opcional)</label>
+                  <input id="tplHeaderTitleInput" type="text" class="input" maxlength="80" placeholder="Por defecto: nombre de la jugada" />
+                </div>
+
+                <div>
+                  <label for="tplFooterTextInput" class="field-label">Texto del pie de página</label>
+                  <input id="tplFooterTextInput" type="text" class="input" maxlength="100" placeholder="Ej: @miclub · Temporada 2026" />
+                </div>
+
+                <div>
+                  <label for="tplFrameStyleSelect" class="field-label">Marco de las canchas</label>
+                  <select id="tplFrameStyleSelect" class="input">
+                    <option value="rounded">Redondeado con borde de acento</option>
+                    <option value="sharp">Recto con borde de acento</option>
+                    <option value="none">Sin borde</option>
+                  </select>
+                </div>
+
+                <div class="tpl-checks-grid">
+                  <label class="tpl-check-row">
+                    <input id="tplShowLogoCheck" type="checkbox" checked />
+                    <span>Mostrar escudo</span>
+                  </label>
+                  <label class="tpl-check-row">
+                    <input id="tplShowFooterCheck" type="checkbox" checked />
+                    <span>Mostrar pie</span>
+                  </label>
+                  <label class="tpl-check-row">
+                    <input id="tplShowStepNotesCheck" type="checkbox" checked />
+                    <span>Mostrar pasos</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="tpl-preview-col">
+              <div class="field-label">Vista previa en vivo</div>
+              <div class="tpl-preview-frame">
+                <canvas id="tplPreviewCanvas" width="800" height="560" aria-label="Vista previa de la plantilla del club"></canvas>
+              </div>
+              <div class="logo-uploader-sub">Se aplica con tu jugada actual, tu escudo, las fuentes e imágenes que cargues.</div>
+            </div>
+          </div>
+
+          <div class="tpl-modal-footer">
+            <button id="btnTplReset" type="button" class="btn btn-danger-ghost btn-sm">Restablecer</button>
+            <div class="tpl-modal-footer-right">
+              <button id="btnTplTestPng" type="button" class="btn btn-secondary btn-sm">Descargar PNG de prueba</button>
+              <button id="btnTplSave" type="button" class="btn btn-primary btn-sm">Guardar plantilla</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Importar jugadas (archivo guardado, imagen o PDF) -->
+    <div id="importPlaysModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="importPlaysModalTitle">
+      <div class="modal-card import-plays-modal-card">
+        <div class="modal-head">
+          <span id="importPlaysModalTitle" class="modal-title">Importar jugadas</span>
+          <button id="btnCloseImportPlaysModal" type="button" class="icon-btn" aria-label="Cerrar">×</button>
+        </div>
+        <div class="modal-body">
+          <p class="import-plays-intro">
+            Elegí cómo querés sumar jugadas a tu Playbook actual:
+          </p>
+          <div class="import-plays-options">
+            <button id="btnImportFromMedia" type="button" class="import-option-card">
+              <span class="import-option-title">Desde imagen o PDF</span>
+              <span class="import-option-desc">Subí una foto de pizarra, captura o página de PDF (PNG, JPG, WEBP o PDF, hasta 10 MB) y la app replica la jugada sobre la cancha interactiva.</span>
+            </button>
+            <button id="btnImportFromFile" type="button" class="import-option-card">
+              <span class="import-option-title">Desde respaldo de Táctika</span>
+              <span class="import-option-desc">Cargá un archivo exportado previamente desde Táctika para traer todas tus jugadas de otro dispositivo.</span>
+            </button>
+          </div>
+          <div id="importPlaysStatus" class="import-plays-status is-hidden" role="status" aria-live="polite"></div>
         </div>
       </div>
     </div>
