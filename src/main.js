@@ -2,7 +2,12 @@ import './styles/app.css';
 import { initApp } from './js/app.js';
 import { initPwaControls } from './js/pwa-controls.js';
 import { bootFirebaseBridge } from './js/firebase-bridge.js';
+import { initVideoAnalysis } from './js/video-analysis.js';
 
 const appApi = initApp();
 initPwaControls({ showToast: appApi && appApi.showToast });
+initVideoAnalysis({
+  showToast: appApi && appApi.showToast,
+  getClubName: appApi && appApi.getClubName
+});
 bootFirebaseBridge();

@@ -112,10 +112,14 @@ const btnLandingOpenThisSport = document.getElementById('btnLandingOpenThisSport
 const landingSportsGrid = document.getElementById('landingSportsGrid');
 const pricingCurrencyGroup = document.getElementById('pricingCurrencyGroup');
 const pricingCadenceGroup = document.getElementById('pricingCadenceGroup');
+const priceEssentialAmount = document.getElementById('priceEssentialAmount');
+const priceEssentialCadence = document.getElementById('priceEssentialCadence');
 const priceProAmount = document.getElementById('priceProAmount');
 const priceProCadence = document.getElementById('priceProCadence');
 const priceClubAmount = document.getElementById('priceClubAmount');
 const priceClubCadence = document.getElementById('priceClubCadence');
+const btnTogglePricingCompare = document.getElementById('btnTogglePricingCompare');
+const pricingCompareTableWrap = document.getElementById('pricingCompareTableWrap');
 
 // App Workspace DOM references
 const btnBackToLanding = document.getElementById('btnBackToLanding');
@@ -201,10 +205,50 @@ const btnExportJson = document.getElementById('btnExportJson');
 const btnImportJson = document.getElementById('btnImportJson');
 const importJsonInput = document.getElementById('importJsonInput');
 const importMediaInput = document.getElementById('importMediaInput');
+const importCameraInput = document.getElementById('importCameraInput');
 const importPlaysModal = document.getElementById('importPlaysModal');
+const importPlaysModalCard = importPlaysModal ? importPlaysModal.querySelector('.import-plays-modal-card') : null;
 const btnCloseImportPlaysModal = document.getElementById('btnCloseImportPlaysModal');
 const btnImportFromMedia = document.getElementById('btnImportFromMedia');
+const btnImportFromCamera = document.getElementById('btnImportFromCamera');
 const btnImportFromFile = document.getElementById('btnImportFromFile');
+const importMediaDropzone = document.getElementById('importMediaDropzone');
+const importStageChoose = document.getElementById('importStageChoose');
+const importStagePrepare = document.getElementById('importStagePrepare');
+const importStageReview = document.getElementById('importStageReview');
+const importPrepareFileName = document.getElementById('importPrepareFileName');
+const importPrepareSizeInfo = document.getElementById('importPrepareSizeInfo');
+const btnImportChangeFile = document.getElementById('btnImportChangeFile');
+const importImageEditor = document.getElementById('importImageEditor');
+const importPrepareCanvas = document.getElementById('importPrepareCanvas');
+const btnImportRotateLeft = document.getElementById('btnImportRotateLeft');
+const btnImportRotateRight = document.getElementById('btnImportRotateRight');
+const btnImportCropReset = document.getElementById('btnImportCropReset');
+const importCropX = document.getElementById('importCropX');
+const importCropY = document.getElementById('importCropY');
+const importCropXVal = document.getElementById('importCropXVal');
+const importCropYVal = document.getElementById('importCropYVal');
+const importPdfCard = document.getElementById('importPdfCard');
+const btnImportBackToChoose = document.getElementById('btnImportBackToChoose');
+const btnImportAnalyze = document.getElementById('btnImportAnalyze');
+const importReviewSummary = document.getElementById('importReviewSummary');
+const btnImportToggleCompare = document.getElementById('btnImportToggleCompare');
+const importReviewWarnings = document.getElementById('importReviewWarnings');
+const importPlaysList = document.getElementById('importPlaysList');
+const importReviewGrid = document.getElementById('importReviewGrid');
+const btnImportMirrorPlay = document.getElementById('btnImportMirrorPlay');
+const importReviewCanvas = document.getElementById('importReviewCanvas');
+const importReviewStepsBar = document.getElementById('importReviewStepsBar');
+const importOriginalPane = document.getElementById('importOriginalPane');
+const importOriginalImg = document.getElementById('importOriginalImg');
+const importEditName = document.getElementById('importEditName');
+const importEditSport = document.getElementById('importEditSport');
+const importEditMode = document.getElementById('importEditMode');
+const importEditPhase = document.getElementById('importEditPhase');
+const importEditDefenseZoneWrap = document.getElementById('importEditDefenseZoneWrap');
+const importEditDefenseZone = document.getElementById('importEditDefenseZone');
+const btnImportTryAnother = document.getElementById('btnImportTryAnother');
+const btnImportCommit = document.getElementById('btnImportCommit');
 const importPlaysStatus = document.getElementById('importPlaysStatus');
 const clubNameInput = document.getElementById('clubNameInput');
 const clubLogoPreview = document.getElementById('clubLogoPreview');
@@ -5674,6 +5718,35 @@ btnExportJson.addEventListener('click', function () {
 
 let importMediaBusy = false;
 
+const mediaImportState = {
+  stage: 'choose',
+  file: null,
+  fileName: '',
+  mimeType: '',
+  rawBytes: 0,
+  isPdf: false,
+  pdfDataUrl: '',
+  sourceImg: null,
+  rotation: 0, // 0, 90, 180, 270
+  cropX: 0, // percent trimmed from each side (0..30)
+  cropY: 0, // percent trimmed from top & bottom (0..30)
+  sentImageDataUrl: '',
+  compareOpen: false,
+  plays: [],
+  selectedFlags: [],
+  activePlayIndex: 0,
+  activeStepIndex: 0,
+  confidence: 'media',
+  warnings: []
+};
+
+function formatFileSizeCompact(bytes) {
+  const b = Number(bytes) || 0;
+  if (b < 1024) return b + ' B';
+  if (b < 1024 * 1024) return Math.round(b / 1024) + ' KB';
+  return (b / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
 function setImportPlaysStatus(msg, isError) {
   if (!importPlaysStatus) return;
   if (!msg) {
@@ -5687,10 +5760,59 @@ function setImportPlaysStatus(msg, isError) {
   importPlaysStatus.classList.toggle('is-error', Boolean(isError));
 }
 
+function setImportPlaysStage(stage) {
+  mediaImportState.stage = stage;
+  if (importPlaysModalCard) {
+    importPlaysModalCard.setAttribute('data-stage', stage);
+  }
+  if (importStageChoose) importStageChoose.classList.toggle('is-hidden', stage !== 'choose');
+  if (importStagePrepare) importStagePrepare.classList.toggle('is-hidden', stage !== 'prepare');
+  if (importStageReview) importStageReview.classList.toggle('is-hidden', stage !== 'review');
+}
+
 function setImportPlaysBusy(busy) {
   importMediaBusy = busy;
   if (btnImportFromMedia) btnImportFromMedia.disabled = busy;
+  if (btnImportFromCamera) btnImportFromCamera.disabled = busy;
   if (btnImportFromFile) btnImportFromFile.disabled = busy;
+  if (btnImportAnalyze) btnImportAnalyze.disabled = busy;
+  if (btnImportBackToChoose) btnImportBackToChoose.disabled = busy;
+  if (btnImportChangeFile) btnImportChangeFile.disabled = busy;
+  if (btnImportRotateLeft) btnImportRotateLeft.disabled = busy;
+  if (btnImportRotateRight) btnImportRotateRight.disabled = busy;
+  if (btnImportCropReset) btnImportCropReset.disabled = busy;
+  if (importCropX) importCropX.disabled = busy;
+  if (importCropY) importCropY.disabled = busy;
+  if (btnImportCommit) btnImportCommit.disabled = busy;
+  if (btnImportTryAnother) btnImportTryAnother.disabled = busy;
+}
+
+function resetMediaImportState() {
+  mediaImportState.file = null;
+  mediaImportState.fileName = '';
+  mediaImportState.mimeType = '';
+  mediaImportState.rawBytes = 0;
+  mediaImportState.isPdf = false;
+  mediaImportState.pdfDataUrl = '';
+  mediaImportState.sourceImg = null;
+  mediaImportState.rotation = 0;
+  mediaImportState.cropX = 0;
+  mediaImportState.cropY = 0;
+  mediaImportState.sentImageDataUrl = '';
+  mediaImportState.compareOpen = false;
+  mediaImportState.plays = [];
+  mediaImportState.selectedFlags = [];
+  mediaImportState.activePlayIndex = 0;
+  mediaImportState.activeStepIndex = 0;
+  mediaImportState.confidence = 'media';
+  mediaImportState.warnings = [];
+  if (importCropX) importCropX.value = '0';
+  if (importCropY) importCropY.value = '0';
+  if (importCropXVal) importCropXVal.textContent = '0%';
+  if (importCropYVal) importCropYVal.textContent = '0%';
+  if (importOriginalImg) importOriginalImg.removeAttribute('src');
+  if (importOriginalPane) importOriginalPane.classList.add('is-hidden');
+  if (importReviewGrid) importReviewGrid.classList.remove('is-comparing');
 }
 
 function openImportPlaysModal() {
@@ -5701,8 +5823,10 @@ function openImportPlaysModal() {
     }
     return;
   }
+  resetMediaImportState();
   setImportPlaysStatus('', false);
   setImportPlaysBusy(false);
+  setImportPlaysStage('choose');
   importPlaysModal.classList.remove('is-hidden');
 }
 
@@ -5710,6 +5834,521 @@ function closeImportPlaysModal() {
   if (!importPlaysModal || importMediaBusy) return;
   importPlaysModal.classList.add('is-hidden');
   setImportPlaysStatus('', false);
+}
+
+function buildRotatedCropCanvas(img, rotationDeg, cropXPct, cropYPct, maxDim) {
+  const rad = ((rotationDeg % 360) + 360) % 360;
+  const srcW = img.naturalWidth || img.width;
+  const srcH = img.naturalHeight || img.height;
+  const rotatedW = rad === 90 || rad === 270 ? srcH : srcW;
+  const rotatedH = rad === 90 || rad === 270 ? srcW : srcH;
+
+  const rotCanvas = document.createElement('canvas');
+  rotCanvas.width = rotatedW;
+  rotCanvas.height = rotatedH;
+  const rctx = rotCanvas.getContext('2d');
+  rctx.fillStyle = '#ffffff';
+  rctx.fillRect(0, 0, rotatedW, rotatedH);
+  rctx.save();
+  rctx.translate(rotatedW / 2, rotatedH / 2);
+  rctx.rotate((rad * Math.PI) / 180);
+  rctx.drawImage(img, -srcW / 2, -srcH / 2, srcW, srcH);
+  rctx.restore();
+
+  const fx = Math.min(0.35, Math.max(0, (Number(cropXPct) || 0) / 100));
+  const fy = Math.min(0.35, Math.max(0, (Number(cropYPct) || 0) / 100));
+  const sx = Math.round(rotatedW * fx);
+  const sy = Math.round(rotatedH * fy);
+  const sw = Math.max(100, Math.round(rotatedW * (1 - fx * 2)));
+  const sh = Math.max(100, Math.round(rotatedH * (1 - fy * 2)));
+
+  let outW = sw;
+  let outH = sh;
+  if (maxDim && Math.max(outW, outH) > maxDim) {
+    const scale = maxDim / Math.max(outW, outH);
+    outW = Math.max(1, Math.round(outW * scale));
+    outH = Math.max(1, Math.round(outH * scale));
+  }
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = outW;
+  outCanvas.height = outH;
+  const octx = outCanvas.getContext('2d');
+  octx.fillStyle = '#ffffff';
+  octx.fillRect(0, 0, outW, outH);
+  octx.drawImage(rotCanvas, sx, sy, sw, sh, 0, 0, outW, outH);
+  return outCanvas;
+}
+
+function estimateOptimizedImageSizeLabel() {
+  if (!mediaImportState.sourceImg) return '';
+  try {
+    const c = buildRotatedCropCanvas(
+      mediaImportState.sourceImg,
+      mediaImportState.rotation,
+      mediaImportState.cropX,
+      mediaImportState.cropY,
+      1600
+    );
+    const dataUrl = c.toDataURL('image/jpeg', 0.82);
+    const b64 = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : dataUrl;
+    const estBytes = Math.floor((b64.length * 3) / 4);
+    return (
+      'Original: ' +
+      formatFileSizeCompact(mediaImportState.rawBytes) +
+      ' → Optimizada: ~' +
+      formatFileSizeCompact(estBytes) +
+      ' (' +
+      c.width +
+      '×' +
+      c.height +
+      ')'
+    );
+  } catch {
+    return 'Original: ' + formatFileSizeCompact(mediaImportState.rawBytes);
+  }
+}
+
+function renderImportPreparePreview() {
+  if (!importPrepareCanvas || !mediaImportState.sourceImg) return;
+  const img = mediaImportState.sourceImg;
+  const rad = ((mediaImportState.rotation % 360) + 360) % 360;
+  const srcW = img.naturalWidth || img.width;
+  const srcH = img.naturalHeight || img.height;
+  const rotatedW = rad === 90 || rad === 270 ? srcH : srcW;
+  const rotatedH = rad === 90 || rad === 270 ? srcW : srcH;
+
+  const maxPreview = 720;
+  const scale = Math.min(1, maxPreview / Math.max(rotatedW, rotatedH));
+  const cw = Math.max(120, Math.round(rotatedW * scale));
+  const ch = Math.max(120, Math.round(rotatedH * scale));
+  importPrepareCanvas.width = cw;
+  importPrepareCanvas.height = ch;
+
+  const pctx = importPrepareCanvas.getContext('2d');
+  pctx.fillStyle = '#0f172a';
+  pctx.fillRect(0, 0, cw, ch);
+  pctx.save();
+  pctx.translate(cw / 2, ch / 2);
+  pctx.rotate((rad * Math.PI) / 180);
+  pctx.drawImage(img, (-srcW * scale) / 2, (-srcH * scale) / 2, srcW * scale, srcH * scale);
+  pctx.restore();
+
+  const fx = Math.min(0.35, Math.max(0, mediaImportState.cropX / 100));
+  const fy = Math.min(0.35, Math.max(0, mediaImportState.cropY / 100));
+  if (fx > 0 || fy > 0) {
+    const rx = cw * fx;
+    const ry = ch * fy;
+    const rw = cw * (1 - fx * 2);
+    const rh = ch * (1 - fy * 2);
+    pctx.fillStyle = 'rgba(2, 6, 23, 0.58)';
+    pctx.fillRect(0, 0, cw, ry);
+    pctx.fillRect(0, ry + rh, cw, ch - (ry + rh));
+    pctx.fillRect(0, ry, rx, rh);
+    pctx.fillRect(rx + rw, ry, cw - (rx + rw), rh);
+    pctx.save();
+    pctx.strokeStyle = '#38bdf8';
+    pctx.lineWidth = 2;
+    pctx.setLineDash([6, 4]);
+    pctx.strokeRect(rx + 1, ry + 1, rw - 2, rh - 2);
+    pctx.restore();
+  }
+
+  if (importPrepareSizeInfo) {
+    importPrepareSizeInfo.textContent = estimateOptimizedImageSizeLabel();
+  }
+}
+
+function handleSelectedMediaFile(file) {
+  if (!file) return;
+  const lower = String(file.name || '').toLowerCase();
+  const isPdf = file.type === 'application/pdf' || lower.endsWith('.pdf');
+  const isImage =
+    /^image\/(png|jpeg|jpg|webp)$/i.test(file.type || '') ||
+    /\.(png|jpe?g|webp)$/i.test(lower);
+
+  if (!isPdf && !isImage) {
+    setImportPlaysStatus('Formato no soportado. Subí una foto PNG, JPG, WEBP o un archivo PDF.', true);
+    return;
+  }
+  // Allow larger camera photos for images since we compress client-side before sending
+  const maxRawBytes = isPdf ? 10 * 1024 * 1024 : 20 * 1024 * 1024;
+  if (file.size > maxRawBytes) {
+    setImportPlaysStatus(
+      isPdf
+        ? 'El PDF supera el máximo permitido de 10 MB.'
+        : 'La imagen supera el máximo permitido de 20 MB.',
+      true
+    );
+    return;
+  }
+
+  setImportPlaysStatus('', false);
+  mediaImportState.file = file;
+  mediaImportState.fileName = file.name || (isPdf ? 'jugada.pdf' : 'foto-pizarra.jpg');
+  mediaImportState.rawBytes = file.size;
+  mediaImportState.isPdf = isPdf;
+  mediaImportState.mimeType = isPdf
+    ? 'application/pdf'
+    : file.type && file.type.startsWith('image/')
+      ? file.type
+      : lower.endsWith('.png')
+        ? 'image/png'
+        : lower.endsWith('.webp')
+          ? 'image/webp'
+          : 'image/jpeg';
+  mediaImportState.rotation = 0;
+  mediaImportState.cropX = 0;
+  mediaImportState.cropY = 0;
+  if (importCropX) importCropX.value = '0';
+  if (importCropY) importCropY.value = '0';
+  if (importCropXVal) importCropXVal.textContent = '0%';
+  if (importCropYVal) importCropYVal.textContent = '0%';
+  if (importPrepareFileName) importPrepareFileName.textContent = mediaImportState.fileName;
+
+  if (isPdf) {
+    mediaImportState.sourceImg = null;
+    if (importImageEditor) importImageEditor.classList.add('is-hidden');
+    if (importPdfCard) importPdfCard.classList.remove('is-hidden');
+    if (importPrepareSizeInfo) {
+      importPrepareSizeInfo.textContent = 'PDF · ' + formatFileSizeCompact(file.size);
+    }
+    const reader = new FileReader();
+    reader.onload = function () {
+      mediaImportState.pdfDataUrl = typeof reader.result === 'string' ? reader.result : '';
+      setImportPlaysStage('prepare');
+    };
+    reader.onerror = function () {
+      setImportPlaysStatus('No se pudo leer el archivo PDF seleccionado.', true);
+    };
+    reader.readAsDataURL(file);
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = function () {
+    const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+    const img = new Image();
+    img.onload = function () {
+      mediaImportState.sourceImg = img;
+      if (importPdfCard) importPdfCard.classList.add('is-hidden');
+      if (importImageEditor) importImageEditor.classList.remove('is-hidden');
+      setImportPlaysStage('prepare');
+      renderImportPreparePreview();
+    };
+    img.onerror = function () {
+      setImportPlaysStatus('No se pudo abrir la imagen. Probá con otro archivo PNG, JPG o WEBP.', true);
+    };
+    img.src = dataUrl;
+  };
+  reader.onerror = function () {
+    setImportPlaysStatus('No se pudo leer la imagen seleccionada.', true);
+  };
+  reader.readAsDataURL(file);
+}
+
+function populateImportModeOptions(sport, currentMode) {
+  if (!importEditMode) return;
+  importEditMode.innerHTML = '';
+  const opts =
+    sport === 'rugby'
+      ? [
+          { value: 'lineout', label: 'Line-out' },
+          { value: 'team', label: 'Equipo XV' }
+        ]
+      : [
+          { value: 'full', label: 'Cancha completa' },
+          { value: 'half', label: 'Media cancha' }
+        ];
+  opts.forEach(function (o) {
+    const optEl = document.createElement('option');
+    optEl.value = o.value;
+    optEl.textContent = o.label;
+    importEditMode.appendChild(optEl);
+  });
+  const valid = opts.some(function (o) {
+    return o.value === currentMode;
+  });
+  importEditMode.value = valid ? currentMode : opts[0].value;
+}
+
+function getActiveReviewedPlay() {
+  return mediaImportState.plays[mediaImportState.activePlayIndex] || null;
+}
+
+function renderImportReviewCanvas() {
+  const pl = getActiveReviewedPlay();
+  if (!pl || !importReviewCanvas) return;
+  const normalized = normalizePlayContext(pl);
+  const stepIdx = Math.min(
+    Math.max(0, mediaImportState.activeStepIndex),
+    Math.max(0, normalized.steps.length - 1)
+  );
+  const step = normalized.steps[stepIdx] || normalized.steps[0];
+  const rctx = importReviewCanvas.getContext('2d');
+  rctx.clearRect(0, 0, importReviewCanvas.width, importReviewCanvas.height);
+  drawPitchScene(rctx, {
+    playContext: normalized,
+    exportMode: true,
+    overridePlayers: step.bluePlayers,
+    overrideReds: step.redPlayers,
+    overrideBall: step.ball,
+    overrideStepIndex: stepIdx
+  });
+}
+
+function syncImportEditFields() {
+  const pl = getActiveReviewedPlay();
+  if (!pl) return;
+  if (importEditName) importEditName.value = pl.name || '';
+  if (importEditSport) importEditSport.value = pl.sport || state.sport || 'football';
+  populateImportModeOptions(pl.sport || 'football', pl.mode || 'full');
+  if (importEditPhase) importEditPhase.value = pl.phase === 'defense' ? 'defense' : 'attack';
+  const showDefZone = isGoalDefenseSport(pl.sport) && pl.phase === 'defense';
+  if (importEditDefenseZoneWrap) {
+    importEditDefenseZoneWrap.classList.toggle('is-hidden', !showDefZone);
+  }
+  if (importEditDefenseZone) {
+    importEditDefenseZone.value = pl.defenseZone === 'rival' ? 'rival' : 'own';
+  }
+}
+
+function renderImportReviewPlaysList() {
+  if (!importPlaysList) return;
+  importPlaysList.innerHTML = '';
+  const plays = mediaImportState.plays;
+  if (plays.length <= 1) {
+    importPlaysList.classList.add('is-hidden');
+    return;
+  }
+  importPlaysList.classList.remove('is-hidden');
+  plays.forEach(function (pl, idx) {
+    const row = document.createElement('div');
+    row.className = 'import-play-chip' + (idx === mediaImportState.activePlayIndex ? ' is-active' : '');
+
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = Boolean(mediaImportState.selectedFlags[idx]);
+    cb.setAttribute('aria-label', 'Incluir ' + (pl.name || 'jugada'));
+    cb.addEventListener('change', function (e) {
+      e.stopPropagation();
+      mediaImportState.selectedFlags[idx] = cb.checked;
+      updateImportCommitButtonLabel();
+    });
+
+    const labelBtn = document.createElement('button');
+    labelBtn.type = 'button';
+    labelBtn.className = 'import-play-chip-btn';
+    labelBtn.textContent = pl.name || 'Jugada ' + (idx + 1);
+    labelBtn.addEventListener('click', function () {
+      mediaImportState.activePlayIndex = idx;
+      mediaImportState.activeStepIndex = 0;
+      renderImportReviewUI();
+    });
+
+    row.appendChild(cb);
+    row.appendChild(labelBtn);
+    importPlaysList.appendChild(row);
+  });
+}
+
+function renderImportReviewStepsBar() {
+  if (!importReviewStepsBar) return;
+  const pl = getActiveReviewedPlay();
+  const steps = pl && Array.isArray(pl.steps) ? pl.steps : [];
+  importReviewStepsBar.innerHTML = '';
+  if (steps.length <= 1) {
+    importReviewStepsBar.classList.add('is-hidden');
+    return;
+  }
+  importReviewStepsBar.classList.remove('is-hidden');
+  steps.forEach(function (st, idx) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'import-step-pill' + (idx === mediaImportState.activeStepIndex ? ' is-active' : '');
+    b.textContent = 'Paso ' + (idx + 1);
+    b.title = st && st.text ? st.text : '';
+    b.addEventListener('click', function () {
+      mediaImportState.activeStepIndex = idx;
+      renderImportReviewStepsBar();
+      renderImportReviewCanvas();
+    });
+    importReviewStepsBar.appendChild(b);
+  });
+}
+
+function updateImportCommitButtonLabel() {
+  if (!btnImportCommit) return;
+  const count = mediaImportState.selectedFlags.filter(Boolean).length;
+  btnImportCommit.disabled = importMediaBusy || count === 0;
+  btnImportCommit.textContent =
+    count === 0
+      ? 'Seleccioná al menos 1 jugada'
+      : count === 1
+        ? 'Guardar 1 jugada en el Playbook'
+        : 'Guardar ' + count + ' jugadas en el Playbook';
+}
+
+function renderImportReviewUI() {
+  const total = mediaImportState.plays.length;
+  if (importReviewSummary) {
+    const confLabel =
+      mediaImportState.confidence === 'alta'
+        ? 'Precisión alta'
+        : mediaImportState.confidence === 'baja'
+          ? 'Revisar posiciones'
+          : 'Precisión media';
+    importReviewSummary.textContent =
+      (total === 1 ? '1 jugada detectada' : total + ' jugadas detectadas') + ' · ' + confLabel;
+  }
+  if (importReviewWarnings) {
+    const warns = mediaImportState.warnings || [];
+    if (warns.length > 0) {
+      importReviewWarnings.textContent = 'Nota: ' + warns.join(' · ');
+      importReviewWarnings.classList.remove('is-hidden');
+    } else {
+      importReviewWarnings.textContent = '';
+      importReviewWarnings.classList.add('is-hidden');
+    }
+  }
+  const hasOriginalImg = Boolean(mediaImportState.sentImageDataUrl);
+  if (btnImportToggleCompare) {
+    btnImportToggleCompare.classList.toggle('is-hidden', !hasOriginalImg);
+    btnImportToggleCompare.textContent = mediaImportState.compareOpen ? 'Ocultar original' : 'Ver original';
+  }
+  if (importOriginalImg && hasOriginalImg) {
+    importOriginalImg.src = mediaImportState.sentImageDataUrl;
+  }
+  if (importOriginalPane) {
+    importOriginalPane.classList.toggle('is-hidden', !hasOriginalImg || !mediaImportState.compareOpen);
+  }
+  if (importReviewGrid) {
+    importReviewGrid.classList.toggle('is-comparing', hasOriginalImg && mediaImportState.compareOpen);
+  }
+  renderImportReviewPlaysList();
+  syncImportEditFields();
+  renderImportReviewStepsBar();
+  renderImportReviewCanvas();
+  updateImportCommitButtonLabel();
+}
+
+function mirrorActiveImportedPlay() {
+  const pl = getActiveReviewedPlay();
+  if (!pl) return;
+  const flipList = function (arr) {
+    if (!Array.isArray(arr)) return;
+    arr.forEach(function (p) {
+      if (p && typeof p.x === 'number') {
+        p.x = Math.round(Math.max(55, Math.min(945, 1000 - p.x)));
+      }
+    });
+  };
+  const flipBall = function (b) {
+    if (b && typeof b.x === 'number') {
+      b.x = Math.round(Math.max(55, Math.min(945, 1000 - b.x)));
+    }
+  };
+  flipList(pl.bluePlayers);
+  flipList(pl.redPlayers);
+  flipBall(pl.ball);
+  if (Array.isArray(pl.steps)) {
+    pl.steps.forEach(function (st) {
+      flipList(st.bluePlayers);
+      flipList(st.redPlayers);
+      flipBall(st.ball);
+    });
+  }
+  renderImportReviewCanvas();
+}
+
+async function runMediaImportAnalysis() {
+  if (!mediaImportState.file || importMediaBusy) return;
+  setImportPlaysBusy(true);
+
+  let payloadDataUrl = '';
+  let payloadMime = mediaImportState.mimeType;
+
+  try {
+    if (mediaImportState.isPdf) {
+      setImportPlaysStatus('Preparando PDF para lectura táctica…', false);
+      payloadDataUrl = mediaImportState.pdfDataUrl;
+      payloadMime = 'application/pdf';
+      mediaImportState.sentImageDataUrl = '';
+    } else if (mediaImportState.sourceImg) {
+      setImportPlaysStatus('Optimizando imagen (redimensionando y comprimiendo)…', false);
+      const optimizedCanvas = buildRotatedCropCanvas(
+        mediaImportState.sourceImg,
+        mediaImportState.rotation,
+        mediaImportState.cropX,
+        mediaImportState.cropY,
+        1600
+      );
+      payloadDataUrl = optimizedCanvas.toDataURL('image/jpeg', 0.82);
+      payloadMime = 'image/jpeg';
+      mediaImportState.sentImageDataUrl = payloadDataUrl;
+    } else {
+      setImportPlaysBusy(false);
+      setImportPlaysStatus('No se encontró un archivo válido para analizar.', true);
+      return;
+    }
+
+    setImportPlaysStatus('Leyendo posiciones y movimientos en la cancha…', false);
+
+    const headers = { 'Content-Type': 'application/json' };
+    try {
+      if (window.PizarraCloud && typeof window.PizarraCloud.getIdToken === 'function') {
+        const token = await window.PizarraCloud.getIdToken();
+        if (token) headers.Authorization = 'Bearer ' + token;
+      }
+    } catch {
+      // Optional auth header; fallback to IP rate limit on server
+    }
+
+    const resp = await fetch('/api/plays/import-media', {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify({
+        data: payloadDataUrl,
+        mimeType: payloadMime,
+        fileName: mediaImportState.fileName,
+        sport: state.sport || 'football',
+        mode: state.mode || 'full',
+        phase: state.phase || 'attack',
+        defenseZone: getPlayDefenseZone(state)
+      })
+    });
+
+    const json = await resp.json().catch(function () {
+      return null;
+    });
+
+    if (!resp.ok || !json || !Array.isArray(json.plays) || json.plays.length === 0) {
+      setImportPlaysBusy(false);
+      setImportPlaysStatus(
+        (json && json.error) ||
+          'No se pudo interpretar el archivo. Probá recortar más la cancha o usar una foto más nítida.',
+        true
+      );
+      return;
+    }
+
+    mediaImportState.plays = json.plays;
+    mediaImportState.selectedFlags = json.plays.map(function () {
+      return true;
+    });
+    mediaImportState.activePlayIndex = 0;
+    mediaImportState.activeStepIndex = 0;
+    mediaImportState.compareOpen = false;
+    mediaImportState.confidence = (json.meta && json.meta.confidence) || 'media';
+    mediaImportState.warnings = (json.meta && Array.isArray(json.meta.warnings) && json.meta.warnings) || [];
+
+    setImportPlaysBusy(false);
+    setImportPlaysStatus('', false);
+    setImportPlaysStage('review');
+    renderImportReviewUI();
+  } catch {
+    setImportPlaysBusy(false);
+    setImportPlaysStatus('No hubo conexión para analizar el archivo. Volvé a intentar en unos segundos.', true);
+  }
 }
 
 function commitImportedPlays(importedPlays, sourceLabel) {
@@ -5795,6 +6434,182 @@ if (btnImportFromMedia && importMediaInput) {
     importMediaInput.click();
   });
 }
+if (btnImportFromCamera && importCameraInput) {
+  btnImportFromCamera.addEventListener('click', function () {
+    importCameraInput.value = '';
+    importCameraInput.click();
+  });
+}
+if (importMediaDropzone && importMediaInput) {
+  importMediaDropzone.addEventListener('click', function () {
+    if (importMediaBusy) return;
+    importMediaInput.value = '';
+    importMediaInput.click();
+  });
+  importMediaDropzone.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (importMediaBusy) return;
+      importMediaInput.value = '';
+      importMediaInput.click();
+    }
+  });
+  ['dragenter', 'dragover'].forEach(function (evName) {
+    importMediaDropzone.addEventListener(evName, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      importMediaDropzone.classList.add('is-dragover');
+    });
+  });
+  ['dragleave', 'drop'].forEach(function (evName) {
+    importMediaDropzone.addEventListener(evName, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      importMediaDropzone.classList.remove('is-dragover');
+    });
+  });
+  importMediaDropzone.addEventListener('drop', function (e) {
+    if (importMediaBusy) return;
+    const files = e.dataTransfer && e.dataTransfer.files;
+    if (files && files[0]) handleSelectedMediaFile(files[0]);
+  });
+}
+
+if (btnImportChangeFile && importMediaInput) {
+  btnImportChangeFile.addEventListener('click', function () {
+    if (importMediaBusy) return;
+    importMediaInput.value = '';
+    importMediaInput.click();
+  });
+}
+if (btnImportBackToChoose) {
+  btnImportBackToChoose.addEventListener('click', function () {
+    if (importMediaBusy) return;
+    setImportPlaysStatus('', false);
+    setImportPlaysStage('choose');
+  });
+}
+if (btnImportRotateLeft) {
+  btnImportRotateLeft.addEventListener('click', function () {
+    mediaImportState.rotation = (mediaImportState.rotation + 270) % 360;
+    renderImportPreparePreview();
+  });
+}
+if (btnImportRotateRight) {
+  btnImportRotateRight.addEventListener('click', function () {
+    mediaImportState.rotation = (mediaImportState.rotation + 90) % 360;
+    renderImportPreparePreview();
+  });
+}
+if (btnImportCropReset) {
+  btnImportCropReset.addEventListener('click', function () {
+    mediaImportState.cropX = 0;
+    mediaImportState.cropY = 0;
+    if (importCropX) importCropX.value = '0';
+    if (importCropY) importCropY.value = '0';
+    if (importCropXVal) importCropXVal.textContent = '0%';
+    if (importCropYVal) importCropYVal.textContent = '0%';
+    renderImportPreparePreview();
+  });
+}
+if (importCropX) {
+  importCropX.addEventListener('input', function () {
+    mediaImportState.cropX = Number(importCropX.value) || 0;
+    if (importCropXVal) importCropXVal.textContent = mediaImportState.cropX + '%';
+    renderImportPreparePreview();
+  });
+}
+if (importCropY) {
+  importCropY.addEventListener('input', function () {
+    mediaImportState.cropY = Number(importCropY.value) || 0;
+    if (importCropYVal) importCropYVal.textContent = mediaImportState.cropY + '%';
+    renderImportPreparePreview();
+  });
+}
+if (btnImportAnalyze) {
+  btnImportAnalyze.addEventListener('click', function () {
+    runMediaImportAnalysis();
+  });
+}
+if (btnImportToggleCompare) {
+  btnImportToggleCompare.addEventListener('click', function () {
+    mediaImportState.compareOpen = !mediaImportState.compareOpen;
+    renderImportReviewUI();
+  });
+}
+if (btnImportMirrorPlay) {
+  btnImportMirrorPlay.addEventListener('click', mirrorActiveImportedPlay);
+}
+if (importEditName) {
+  importEditName.addEventListener('input', function () {
+    const pl = getActiveReviewedPlay();
+    if (!pl) return;
+    pl.name = importEditName.value;
+    const activeChipBtn = importPlaysList && importPlaysList.querySelector('.import-play-chip.is-active .import-play-chip-btn');
+    if (activeChipBtn) activeChipBtn.textContent = pl.name || 'Jugada ' + (mediaImportState.activePlayIndex + 1);
+  });
+}
+if (importEditSport) {
+  importEditSport.addEventListener('change', function () {
+    const pl = getActiveReviewedPlay();
+    if (!pl) return;
+    pl.sport = importEditSport.value;
+    populateImportModeOptions(pl.sport, pl.mode);
+    pl.mode = importEditMode ? importEditMode.value : pl.mode;
+    const showDefZone = isGoalDefenseSport(pl.sport) && pl.phase === 'defense';
+    if (importEditDefenseZoneWrap) importEditDefenseZoneWrap.classList.toggle('is-hidden', !showDefZone);
+    renderImportReviewCanvas();
+  });
+}
+if (importEditMode) {
+  importEditMode.addEventListener('change', function () {
+    const pl = getActiveReviewedPlay();
+    if (!pl) return;
+    pl.mode = importEditMode.value;
+    renderImportReviewCanvas();
+  });
+}
+if (importEditPhase) {
+  importEditPhase.addEventListener('change', function () {
+    const pl = getActiveReviewedPlay();
+    if (!pl) return;
+    pl.phase = importEditPhase.value === 'defense' ? 'defense' : 'attack';
+    const showDefZone = isGoalDefenseSport(pl.sport) && pl.phase === 'defense';
+    if (importEditDefenseZoneWrap) importEditDefenseZoneWrap.classList.toggle('is-hidden', !showDefZone);
+    renderImportReviewCanvas();
+  });
+}
+if (importEditDefenseZone) {
+  importEditDefenseZone.addEventListener('change', function () {
+    const pl = getActiveReviewedPlay();
+    if (!pl) return;
+    pl.defenseZone = importEditDefenseZone.value === 'rival' ? 'rival' : 'own';
+    renderImportReviewCanvas();
+  });
+}
+if (btnImportTryAnother) {
+  btnImportTryAnother.addEventListener('click', function () {
+    if (importMediaBusy) return;
+    resetMediaImportState();
+    setImportPlaysStatus('', false);
+    setImportPlaysStage('choose');
+  });
+}
+if (btnImportCommit) {
+  btnImportCommit.addEventListener('click', function () {
+    if (importMediaBusy) return;
+    const selected = mediaImportState.plays.filter(function (_pl, idx) {
+      return Boolean(mediaImportState.selectedFlags[idx]);
+    });
+    if (selected.length === 0) {
+      setImportPlaysStatus('Seleccioná al menos una jugada para guardar.', true);
+      return;
+    }
+    setImportPlaysBusy(true);
+    setImportPlaysStatus('Guardando jugadas en tu Playbook…', false);
+    commitImportedPlays(selected, 'replicadas desde archivo');
+  });
+}
 
 importJsonInput.addEventListener('change', function (e) {
   const file = e.target.files && e.target.files[0];
@@ -5841,67 +6656,13 @@ importJsonInput.addEventListener('change', function (e) {
 if (importMediaInput) {
   importMediaInput.addEventListener('change', function (e) {
     const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    if (file.size > 10 * 1024 * 1024) {
-      setImportPlaysStatus('El archivo supera el máximo permitido de 10 MB.', true);
-      return;
-    }
-    const mimeType =
-      file.type ||
-      (file.name.toLowerCase().endsWith('.pdf')
-        ? 'application/pdf'
-        : file.name.toLowerCase().endsWith('.png')
-          ? 'image/png'
-          : file.name.toLowerCase().endsWith('.webp')
-            ? 'image/webp'
-            : 'image/jpeg');
-
-    setImportPlaysBusy(true);
-    setImportPlaysStatus('Analizando «' + file.name + '» para replicar las posiciones en la cancha…', false);
-
-    const reader = new FileReader();
-    reader.onload = function () {
-      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
-      fetch('/api/plays/import-media', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          data: dataUrl,
-          mimeType: mimeType,
-          fileName: file.name,
-          sport: state.sport || 'football',
-          mode: state.mode || 'full',
-          phase: state.phase || 'attack',
-          defenseZone: getPlayDefenseZone(state)
-        })
-      })
-        .then(function (resp) {
-          return resp.json().then(function (json) {
-            return { ok: resp.ok, json: json };
-          });
-        })
-        .then(function (result) {
-          if (!result.ok || !result.json || !Array.isArray(result.json.plays)) {
-            setImportPlaysBusy(false);
-            setImportPlaysStatus(
-              (result.json && result.json.error) ||
-                'No se pudo interpretar el archivo. Probá con una imagen más nítida.',
-              true
-            );
-            return;
-          }
-          commitImportedPlays(result.json.plays, 'replicadas desde archivo');
-        })
-        .catch(function () {
-          setImportPlaysBusy(false);
-          setImportPlaysStatus('No hubo conexión para analizar el archivo. Volvé a intentar en unos segundos.', true);
-        });
-    };
-    reader.onerror = function () {
-      setImportPlaysBusy(false);
-      setImportPlaysStatus('No se pudo leer el archivo seleccionado.', true);
-    };
-    reader.readAsDataURL(file);
+    if (file) handleSelectedMediaFile(file);
+  });
+}
+if (importCameraInput) {
+  importCameraInput.addEventListener('change', function (e) {
+    const file = e.target.files && e.target.files[0];
+    if (file) handleSelectedMediaFile(file);
   });
 }
 
@@ -9071,12 +9832,12 @@ if (btnGenerateStaffCode) {
 // Landing Showcase, Animated 6-Sport Preview & Pricing UI
 const PRICING_TABLE = {
   USD: {
-    monthly: { pro: '$12', club: '$29', cadence: '/ mes' },
-    annual: { pro: '$10', club: '$23', cadence: '/ mes (fact. anual)' }
+    monthly: { essential: '$6', pro: '$14', club: '$39', cadence: '/ mes' },
+    annual: { essential: '$5', pro: '$11', club: '$31', cadence: '/ mes (fact. anual)' }
   },
   ARS: {
-    monthly: { pro: '$14.900', club: '$34.900', cadence: '/ mes' },
-    annual: { pro: '$11.900', club: '$27.900', cadence: '/ mes (fact. anual)' }
+    monthly: { essential: '$7.900', pro: '$17.900', club: '$49.900', cadence: '/ mes' },
+    annual: { essential: '$6.300', pro: '$14.300', club: '$39.900', cadence: '/ mes (fact. anual)' }
   }
 };
 
@@ -9161,6 +9922,8 @@ async function syncPricingFromServer() {
 
 function renderPricingCards() {
   const pack = (PRICING_TABLE[landingState.currency] || PRICING_TABLE.USD)[landingState.cadence] || PRICING_TABLE.USD.monthly;
+  if (priceEssentialAmount) priceEssentialAmount.textContent = pack.essential || '$6';
+  if (priceEssentialCadence) priceEssentialCadence.textContent = pack.cadence;
   if (priceProAmount) priceProAmount.textContent = pack.pro;
   if (priceProCadence) priceProCadence.textContent = pack.cadence;
   if (priceClubAmount) priceClubAmount.textContent = pack.club;
@@ -9447,9 +10210,50 @@ if (pricingCadenceGroup) {
     renderPricingCards();
   });
 }
+function setSelectedPricingPlan(planKey) {
+  const valid = planKey === 'trial' || planKey === 'essential' || planKey === 'pro' || planKey === 'club' ? planKey : 'pro';
+  document.querySelectorAll('[data-plan-card]').forEach(function (card) {
+    const isSel = card.getAttribute('data-plan-card') === valid;
+    card.classList.toggle('is-selected', isSel);
+    card.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+  });
+  document.querySelectorAll('[data-compare-col]').forEach(function (cell) {
+    const isSel = cell.getAttribute('data-compare-col') === valid;
+    cell.classList.toggle('is-selected-col', isSel);
+  });
+}
+
+document.querySelectorAll('[data-plan-card]').forEach(function (card) {
+  card.addEventListener('click', function (e) {
+    if (e.target.closest('[data-select-plan]')) return;
+    setSelectedPricingPlan(card.getAttribute('data-plan-card'));
+  });
+  card.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      if (e.target.closest('[data-select-plan]')) return;
+      e.preventDefault();
+      setSelectedPricingPlan(card.getAttribute('data-plan-card'));
+    }
+  });
+});
+
+document.querySelectorAll('#pricingCompareTable thead th[data-compare-col]').forEach(function (th) {
+  th.addEventListener('click', function () {
+    setSelectedPricingPlan(th.getAttribute('data-compare-col'));
+  });
+});
+
+if (btnTogglePricingCompare && pricingCompareTableWrap) {
+  btnTogglePricingCompare.addEventListener('click', function () {
+    const isHidden = pricingCompareTableWrap.classList.toggle('is-hidden');
+    btnTogglePricingCompare.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+    btnTogglePricingCompare.textContent = isHidden ? 'Ver comparativa' : 'Ocultar comparativa';
+  });
+}
 document.querySelectorAll('[data-select-plan]').forEach(function (btn) {
   btn.addEventListener('click', function () {
     const plan = btn.dataset.selectPlan;
+    setSelectedPricingPlan(plan);
     showAppView();
     if (!cloudSession.user) {
       openCloudModal('register');
@@ -9457,6 +10261,9 @@ document.querySelectorAll('[data-select-plan]').forEach(function (btn) {
     }
     if (plan === 'trial') {
       openOnboardingModal();
+    } else if (plan === 'essential') {
+      openBillingModal('pro');
+      showToast('El Plan Esencial (1 GB) se activará junto con el lanzamiento comercial');
     } else {
       openBillingModal(plan);
     }
@@ -11063,5 +11870,10 @@ refreshClubTemplateFromStorage();
 // Mark initial loaded play as clean after boot
 markPlayClean();
 
-  return { showToast };
+  return {
+    showToast,
+    getClubName: function () {
+      return state.clubName || '';
+    }
+  };
 }

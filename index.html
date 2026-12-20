@@ -151,9 +151,9 @@
         <section id="sec-planes" class="landing-section">
           <div class="landing-section-head">
             <div>
-              <h2 class="landing-section-title">Suscripción mensual transparente</h2>
+              <h2 class="landing-section-title">Planes claros para cada etapa</h2>
               <p class="landing-section-sub">
-                Empezá con 14 días de prueba sin tarjeta. Actualizá cuando tu cuerpo técnico necesite exportación completa y trabajo colaborativo.
+                Empezá gratis o probá 14 días sin tarjeta. Cambiá o cancelá tu plan en cualquier momento.
               </p>
             </div>
             <div class="pricing-toolbar">
@@ -168,60 +168,215 @@
             </div>
           </div>
 
-          <div class="landing-pricing-grid">
-            <article class="pricing-card">
-              <div>
-                <div class="pricing-audience">Para empezar a probar</div>
-                <h3 class="pricing-name">Prueba Gratis</h3>
-                <div class="pricing-price-row">
-                  <span class="pricing-amount" data-price-plan="trial">$0</span>
-                  <span class="pricing-cadence">/ 14 días</span>
+          <div class="landing-pricing-grid landing-pricing-grid-4">
+            <!-- Inicial (Gratis) -->
+            <article class="pricing-card pricing-card-tier" data-plan-card="trial" role="button" tabindex="0" aria-pressed="false">
+              <div class="pricing-card-top">
+                <div class="pricing-tier-header">
+                  <h3 class="pricing-name">Inicial</h3>
                 </div>
-                <ul class="pricing-list">
-                  <li>1 deporte asignado al crear la cuenta</li>
+                <div class="pricing-price-row">
+                  <span class="pricing-amount" data-price-plan="free">Gratis</span>
+                </div>
+                <p class="pricing-subnote">Para probar la pizarra sin límites de tiempo</p>
+                <div class="pricing-divider"></div>
+                <div class="pricing-highlight-title">Destacado</div>
+                <ul class="pricing-checklist">
+                  <li>1 deporte asignado por cuenta</li>
                   <li>Hasta 5 jugadas guardadas en la nube</li>
-                  <li>Exportación en PNG y enlace compartible</li>
-                  <li>Secuencias paso a paso y modo vivo local</li>
+                  <li>Exportación PNG y enlace compartible</li>
                 </ul>
               </div>
-              <button type="button" class="btn btn-secondary" data-select-plan="trial">Activar 14 días gratis</button>
+              <button type="button" class="btn pricing-btn-outline" data-select-plan="trial">Empezar gratis</button>
             </article>
 
-            <article class="pricing-card is-featured">
-              <div>
-                <div class="pricing-audience">Para entrenadores individuales</div>
-                <h3 class="pricing-name">Entrenador Pro</h3>
+            <!-- Esencial (1 GB - Argentina) -->
+            <article class="pricing-card pricing-card-tier" data-plan-card="essential" role="button" tabindex="0" aria-pressed="false">
+              <div class="pricing-card-top">
+                <div class="pricing-tier-header">
+                  <h3 class="pricing-name">Esencial</h3>
+                </div>
                 <div class="pricing-price-row">
-                  <span class="pricing-amount" id="priceProAmount">$12</span>
+                  <span class="pricing-amount" id="priceEssentialAmount">$6</span>
+                  <span class="pricing-cadence" id="priceEssentialCadence">/ mes</span>
+                </div>
+                <p class="pricing-subnote">1 GB en la nube · Ideal amateur y juveniles</p>
+                <div class="pricing-divider"></div>
+                <div class="pricing-highlight-title">Destacado</div>
+                <ul class="pricing-checklist">
+                  <li>1 deporte con jugadas ilimitadas</li>
+                  <li>Exportación Playbook PDF con escudo</li>
+                  <li>5 importaciones desde foto/PDF por mes</li>
+                </ul>
+              </div>
+              <button type="button" class="btn pricing-btn-outline" data-select-plan="essential">Probar 14 días gratis</button>
+            </article>
+
+            <!-- Entrenador Pro (3 GB - MÁS ELEGIDO) -->
+            <article class="pricing-card pricing-card-tier is-featured is-selected" data-plan-card="pro" role="button" tabindex="0" aria-pressed="true">
+              <div class="pricing-card-top">
+                <div class="pricing-tier-header">
+                  <h3 class="pricing-name">Entrenador Pro</h3>
+                  <span class="pricing-popular-badge">MÁS ELEGIDO</span>
+                </div>
+                <div class="pricing-price-row">
+                  <span class="pricing-amount" id="priceProAmount">$14</span>
                   <span class="pricing-cadence" id="priceProCadence">/ mes</span>
                 </div>
-                <ul class="pricing-list">
-                  <li>1 deporte asignado de forma permanente por cuenta</li>
-                  <li>Jugadas y playbooks ilimitados en la nube</li>
-                  <li>Exportación Playbook PDF con escudo e índice</li>
-                  <li>Exportación GIF animado + Modo vivo con QR</li>
+                <p class="pricing-subnote">3 GB en la nube · Para cuerpos técnicos</p>
+                <div class="pricing-divider"></div>
+                <div class="pricing-highlight-title">Destacado</div>
+                <ul class="pricing-checklist">
+                  <li>Plantillas personalizadas (fuentes e imágenes)</li>
+                  <li>GIF/MP4 con audio + Modo vivo con QR</li>
+                  <li>50 importaciones IA/mes y análisis de video</li>
                 </ul>
               </div>
-              <button type="button" class="btn btn-primary" data-select-plan="pro">Elegir Entrenador Pro</button>
+              <button type="button" class="btn pricing-btn-featured" data-select-plan="pro">Probar 14 días gratis</button>
             </article>
 
-            <article class="pricing-card">
-              <div>
-                <div class="pricing-audience">Para clubes y cuerpos técnicos</div>
-                <h3 class="pricing-name">Club &amp; Staff</h3>
+            <!-- Club & Staff (20 GB) -->
+            <article class="pricing-card pricing-card-tier" data-plan-card="club" role="button" tabindex="0" aria-pressed="false">
+              <div class="pricing-card-top">
+                <div class="pricing-tier-header">
+                  <h3 class="pricing-name">Club &amp; Staff</h3>
+                </div>
                 <div class="pricing-price-row">
-                  <span class="pricing-amount" id="priceClubAmount">$29</span>
+                  <span class="pricing-amount" id="priceClubAmount">$39</span>
                   <span class="pricing-cadence" id="priceClubCadence">/ mes</span>
                 </div>
-                <ul class="pricing-list">
+                <p class="pricing-subnote">20 GB compartidos · Hasta 8 entrenadores</p>
+                <div class="pricing-divider"></div>
+                <div class="pricing-highlight-title">Destacado</div>
+                <ul class="pricing-checklist">
                   <li>Los 7 deportes habilitados sin límite</li>
-                  <li>Sub-usuarios creados y asignados manualmente por deporte</li>
-                  <li>Hasta 8 entrenadores co-editando en vivo</li>
-                  <li>Plantel completo con lectura y confirmación de jugadas</li>
+                  <li>Sub-usuarios y permisos por deporte</li>
+                  <li>200 importaciones IA/mes + co-edición en vivo</li>
                 </ul>
               </div>
-              <button type="button" class="btn btn-secondary" data-select-plan="club">Elegir Club &amp; Staff</button>
+              <button type="button" class="btn pricing-btn-outline" data-select-plan="club">Probar 14 días gratis</button>
             </article>
+          </div>
+
+          <!-- Comparative Plan Breakdown Table -->
+          <div class="pricing-compare-wrap">
+            <div class="pricing-compare-head">
+              <h3 class="pricing-compare-title">Comparativa de planes</h3>
+              <button id="btnTogglePricingCompare" type="button" class="btn btn-ghost btn-sm" aria-expanded="true" aria-controls="pricingCompareTableWrap">
+                Ocultar comparativa
+              </button>
+            </div>
+            <div id="pricingCompareTableWrap" class="pricing-compare-scroll">
+              <table class="pricing-compare-table" id="pricingCompareTable">
+                <thead>
+                  <tr>
+                    <th scope="col">Función</th>
+                    <th scope="col" data-compare-col="trial">Inicial</th>
+                    <th scope="col" data-compare-col="essential">Esencial</th>
+                    <th scope="col" data-compare-col="pro" class="is-selected-col">Entrenador Pro</th>
+                    <th scope="col" data-compare-col="club">Club &amp; Staff</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="compare-group-row"><td colspan="5">Alcance y almacenamiento</td></tr>
+                  <tr>
+                    <th scope="row">Deportes habilitados</th>
+                    <td data-compare-col="trial">1 deporte</td>
+                    <td data-compare-col="essential">1 deporte</td>
+                    <td data-compare-col="pro" class="is-selected-col">1 deporte</td>
+                    <td data-compare-col="club">Los 7 deportes</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Almacenamiento en la nube</th>
+                    <td data-compare-col="trial">Básico</td>
+                    <td data-compare-col="essential"><strong>1 GB</strong></td>
+                    <td data-compare-col="pro" class="is-selected-col"><strong>3 GB</strong></td>
+                    <td data-compare-col="club"><strong>20 GB</strong></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Jugadas guardadas</th>
+                    <td data-compare-col="trial">Hasta 5</td>
+                    <td data-compare-col="essential">Ilimitadas</td>
+                    <td data-compare-col="pro" class="is-selected-col">Ilimitadas</td>
+                    <td data-compare-col="club">Ilimitadas</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Entrenadores / staff</th>
+                    <td data-compare-col="trial">1</td>
+                    <td data-compare-col="essential">1</td>
+                    <td data-compare-col="pro" class="is-selected-col">1</td>
+                    <td data-compare-col="club">Hasta 8</td>
+                  </tr>
+
+                  <tr class="compare-group-row"><td colspan="5">Exportación y presentación</td></tr>
+                  <tr>
+                    <th scope="row">PNG y enlace compartible</th>
+                    <td data-compare-col="trial"><span class="cmp-check" aria-label="Incluido">✓</span></td>
+                    <td data-compare-col="essential"><span class="cmp-check" aria-label="Incluido">✓</span></td>
+                    <td data-compare-col="pro" class="is-selected-col"><span class="cmp-check" aria-label="Incluido">✓</span></td>
+                    <td data-compare-col="club"><span class="cmp-check" aria-label="Incluido">✓</span></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Playbook PDF con escudo</th>
+                    <td data-compare-col="trial"><span class="cmp-dash" aria-label="No incluido">—</span></td>
+                    <td data-compare-col="essential"><span class="cmp-check" aria-label="Incluido">✓</span></td>
+                    <td data-compare-col="pro" class="is-selected-col"><span class="cmp-check" aria-label="Incluido">✓</span></td>
+                    <td data-compare-col="club"><span class="cmp-check" aria-label="Incluido">✓</span></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Plantillas propias (fuentes e imágenes)</th>
+                    <td data-compare-col="trial"><span class="cmp-dash" aria-label="No incluido">—</span></td>
+                    <td data-compare-col="essential"><span class="cmp-dash" aria-label="No incluido">—</span></td>
+                    <td data-compare-col="pro" class="is-selected-col"><span class="cmp-check" aria-label="Incluido">✓</span></td>
+                    <td data-compare-col="club"><span class="cmp-check" aria-label="Incluido">✓</span></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">GIF animado y MP4 con voz</th>
+                    <td data-compare-col="trial"><span class="cmp-dash" aria-label="No incluido">—</span></td>
+                    <td data-compare-col="essential">Solo GIF</td>
+                    <td data-compare-col="pro" class="is-selected-col">GIF + MP4 audio</td>
+                    <td data-compare-col="club">GIF + MP4 audio</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Modo en vivo con código / QR</th>
+                    <td data-compare-col="trial">Local</td>
+                    <td data-compare-col="essential">Local</td>
+                    <td data-compare-col="pro" class="is-selected-col">En la nube + QR</td>
+                    <td data-compare-col="club">Co-edición + QR</td>
+                  </tr>
+
+                  <tr class="compare-group-row"><td colspan="5">Herramientas inteligentes y equipo</td></tr>
+                  <tr>
+                    <th scope="row">Importar desde foto / PDF</th>
+                    <td data-compare-col="trial"><span class="cmp-dash" aria-label="No incluido">—</span></td>
+                    <td data-compare-col="essential">5 / mes</td>
+                    <td data-compare-col="pro" class="is-selected-col">50 / mes</td>
+                    <td data-compare-col="club">200 / mes</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Análisis de video y ángulos</th>
+                    <td data-compare-col="trial"><span class="cmp-dash" aria-label="No incluido">—</span></td>
+                    <td data-compare-col="essential"><span class="cmp-dash" aria-label="No incluido">—</span></td>
+                    <td data-compare-col="pro" class="is-selected-col"><span class="cmp-check" aria-label="Incluido">✓</span></td>
+                    <td data-compare-col="club"><span class="cmp-check" aria-label="Incluido">✓</span></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Roles y asignación por deporte</th>
+                    <td data-compare-col="trial"><span class="cmp-dash" aria-label="No incluido">—</span></td>
+                    <td data-compare-col="essential"><span class="cmp-dash" aria-label="No incluido">—</span></td>
+                    <td data-compare-col="pro" class="is-selected-col"><span class="cmp-dash" aria-label="No incluido">—</span></td>
+                    <td data-compare-col="club"><span class="cmp-check" aria-label="Incluido">✓</span></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Asistente Táctika</th>
+                    <td data-compare-col="trial">Básico</td>
+                    <td data-compare-col="essential">Incluido</td>
+                    <td data-compare-col="pro" class="is-selected-col">Incluido</td>
+                    <td data-compare-col="club">Prioritario</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
 
@@ -338,7 +493,25 @@
         </div>
       </header>
 
-      <main class="workspace">
+      <nav class="app-view-tabs" aria-label="Vistas de trabajo">
+        <button id="tabWorkspaceBoard" type="button" class="app-view-tab is-active" aria-selected="true" data-app-view="board">
+          <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <line x1="12" y1="3" x2="12" y2="21"></line>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+          <span>Pizarra táctica</span>
+        </button>
+        <button id="tabWorkspaceVideo" type="button" class="app-view-tab" aria-selected="false" data-app-view="video">
+          <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="23 7 16 12 23 17 23 7"></polygon>
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+          </svg>
+          <span>Análisis de video</span>
+        </button>
+      </nav>
+
+      <main id="boardWorkspaceView" class="workspace">
         <section class="stage-column" aria-label="Pizarra táctica interactiva">
           <div class="stage-head">
             <div class="mode-tabs" id="boardModeTabs" role="tablist" aria-label="Modo de pizarra">
@@ -846,6 +1019,7 @@
                 <button id="btnImportJson" type="button" class="btn btn-ghost">Importar jugadas</button>
                 <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden-input" />
                 <input id="importMediaInput" type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf" class="hidden-input" />
+                <input id="importCameraInput" type="file" accept="image/*" capture="environment" class="hidden-input" />
               </div>
               <p class="sequence-guide">
                 Las jugadas del deporte activo se guardan organizadas por modo y fase (Ataque / Defensa). Podés exportarlas en PDF, respaldarlas o importar jugadas desde un archivo, imagen o PDF.
@@ -936,6 +1110,138 @@
           </div>
         </aside>
       </main>
+
+      <!-- Video Analysis & Biomechanics Workspace Tab (100% client-side) -->
+      <section id="videoAnalysisView" class="va-workspace is-hidden" aria-label="Análisis de video y ángulos articulares">
+        <div class="va-main-col">
+          <div class="va-header">
+            <div>
+              <h2 class="va-title">Análisis de video y ángulos</h2>
+              <p class="va-sub">Procesamiento local en tu navegador: el video no se sube al servidor ni consume tu almacenamiento.</p>
+            </div>
+            <div class="va-header-actions">
+              <input id="vaVideoInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" class="hidden-input" />
+              <button id="btnVaUpload" type="button" class="btn btn-primary btn-sm">Cargar video</button>
+              <button id="btnVaExportPng" type="button" class="btn btn-emerald btn-sm" disabled>Descargar PNG anotado</button>
+            </div>
+          </div>
+
+          <div class="va-toolbar" role="toolbar" aria-label="Herramientas de medición y dibujo">
+            <div class="va-tool-group" id="vaToolGroup">
+              <button type="button" class="va-tool-btn is-active" data-va-tool="angle" title="Hacé clic en 3 puntos: extremo → vértice → extremo">
+                <span>∠ Ángulo (3 pts)</span>
+              </button>
+              <button type="button" class="va-tool-btn" data-va-tool="line" title="Trazá un eje de columna, piso o empuje">
+                <span>╱ Línea / eje</span>
+              </button>
+              <button type="button" class="va-tool-btn" data-va-tool="arrow" title="Marcá dirección de fuerza o carrera">
+                <span>↗ Flecha</span>
+              </button>
+              <button type="button" class="va-tool-btn" data-va-tool="circle" title="Resaltá apoyo, pie o contacto">
+                <span>○ Círculo</span>
+              </button>
+            </div>
+            <div class="va-tool-sep" aria-hidden="true"></div>
+            <div class="va-colors" id="vaColorGroup" aria-label="Color del trazo">
+              <button type="button" class="va-swatch is-active" data-va-color="#facc15" style="background:#facc15" aria-label="Amarillo"></button>
+              <button type="button" class="va-swatch" data-va-color="#38bdf8" style="background:#38bdf8" aria-label="Celeste"></button>
+              <button type="button" class="va-swatch" data-va-color="#34d399" style="background:#34d399" aria-label="Verde"></button>
+              <button type="button" class="va-swatch" data-va-color="#f87171" style="background:#f87171" aria-label="Rojo"></button>
+            </div>
+            <div class="va-tool-sep" aria-hidden="true"></div>
+            <div class="va-tool-actions">
+              <button id="btnVaDetectPose" type="button" class="btn btn-secondary btn-sm" disabled title="Detecta el esqueleto automáticamente y calcula los ángulos principales">
+                Detectar pose (IA)
+              </button>
+              <button id="btnVaUndo" type="button" class="btn btn-ghost btn-sm" disabled>↶ Deshacer</button>
+              <button id="btnVaClear" type="button" class="btn btn-ghost btn-sm" disabled>Limpiar</button>
+            </div>
+          </div>
+
+          <div id="vaStage" class="va-stage">
+            <div id="vaDropPrompt" class="va-drop-prompt" role="button" tabindex="0">
+              <div class="va-drop-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                  <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                </svg>
+              </div>
+              <div class="va-drop-title">Arrastrá un clip de video o tocá para elegir</div>
+              <div class="va-drop-sub">Ideal en vista lateral o cámara lenta (entrada al scrum, patada, remate, córner corto). MP4, MOV o WebM.</div>
+              <button id="btnVaUploadInner" type="button" class="btn btn-primary btn-sm">Elegir video del dispositivo</button>
+            </div>
+            <video id="vaVideoEl" class="va-video is-hidden" playsinline muted preload="auto"></video>
+            <canvas id="vaOverlayCanvas" class="va-overlay-canvas is-hidden"></canvas>
+            <div id="vaToolBanner" class="va-tool-banner is-hidden" aria-live="polite"></div>
+          </div>
+
+          <div id="vaControls" class="va-controls is-disabled">
+            <div class="va-seek-wrap">
+              <div id="vaTrimRangeHighlight" class="va-trim-highlight"></div>
+              <input id="vaSeekBar" type="range" min="0" max="100" step="0.01" value="0" class="va-seek-bar" disabled aria-label="Posición del video" />
+            </div>
+            <div class="va-controls-row">
+              <div class="va-playback-btns">
+                <button id="btnVaPrevFrame" type="button" class="btn btn-ghost btn-sm" disabled title="Retroceder 1 cuadro (←)">−1 cuadro</button>
+                <button id="btnVaPlayPause" type="button" class="btn btn-primary btn-sm" disabled>▶ Reproducir</button>
+                <button id="btnVaNextFrame" type="button" class="btn btn-ghost btn-sm" disabled title="Avanzar 1 cuadro (→)">+1 cuadro</button>
+                <span id="vaTimeLabel" class="va-time-label">0.00s / 0.00s</span>
+              </div>
+              <div class="va-speed-trim">
+                <div class="va-speed-group" id="vaSpeedGroup" aria-label="Velocidad de reproducción">
+                  <button type="button" class="va-speed-btn" data-va-speed="0.25">0.25×</button>
+                  <button type="button" class="va-speed-btn is-active" data-va-speed="0.5">0.5×</button>
+                  <button type="button" class="va-speed-btn" data-va-speed="0.75">0.75×</button>
+                  <button type="button" class="va-speed-btn" data-va-speed="1">1×</button>
+                </div>
+                <div class="va-trim-btns">
+                  <button id="btnVaSetTrimIn" type="button" class="btn btn-ghost btn-xs" disabled title="Marcar inicio del recorte">Inicio A</button>
+                  <button id="btnVaSetTrimOut" type="button" class="btn btn-ghost btn-xs" disabled title="Marcar fin del recorte">Fin B</button>
+                  <button id="btnVaClearTrim" type="button" class="btn btn-ghost btn-xs is-hidden" title="Quitar recorte">Reset A-B</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="vaStatusBar" class="va-status-bar is-hidden" role="status" aria-live="polite"></div>
+        </div>
+
+        <aside class="va-side-col" aria-label="Panel de ángulos y capturas">
+          <div class="va-side-card">
+            <div class="va-side-head">
+              <h3>Referencia de gesto</h3>
+            </div>
+            <div class="va-preset-row" id="vaPresetGroup">
+              <button type="button" class="va-preset-btn is-active" data-va-preset="scrum">Scrum</button>
+              <button type="button" class="va-preset-btn" data-va-preset="kick">Patada</button>
+              <button type="button" class="va-preset-btn" data-va-preset="sprint">Carrera</button>
+            </div>
+            <p id="vaPresetTip" class="va-preset-tip">
+              Entrada al scrum: buscá espalda recta, rodillas ~100°–125° y cadera alineada con los hombros en el momento de impacto.
+            </p>
+          </div>
+
+          <div class="va-side-card">
+            <div class="va-side-head">
+              <h3>Ángulos medidos</h3>
+              <span id="vaAnglesCount" class="play-item-meta">0</span>
+            </div>
+            <div id="vaAnglesList" class="va-angles-list">
+              <div class="va-empty-note">Elegí «Ángulo (3 pts)» y tocá extremo → articulación → extremo, o usá «Detectar pose (IA)».</div>
+            </div>
+          </div>
+
+          <div class="va-side-card">
+            <div class="va-side-head">
+              <h3>Capturas de la sesión</h3>
+              <button id="btnVaSaveSnapshot" type="button" class="btn btn-secondary btn-xs" disabled>+ Guardar frame</button>
+            </div>
+            <div id="vaSnapshotsList" class="va-snapshots-list">
+              <div class="va-empty-note">Guardá momentos clave (ej. Crouch vs Set) para compararlos o descargarlos.</div>
+            </div>
+          </div>
+        </aside>
+      </section>
     </div>
 
     <!-- Account, Auth (Email/Password + Google), Subscription & Simplified Code Sharing Modal -->
@@ -1904,27 +2210,163 @@
       </div>
     </div>
 
-    <!-- Modal: Importar jugadas (archivo guardado, imagen o PDF) -->
+    <!-- Modal: Importar jugadas (archivo guardado, imagen o PDF con ajuste y vista previa) -->
     <div id="importPlaysModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="importPlaysModalTitle">
-      <div class="modal-card import-plays-modal-card">
+      <div class="modal-card import-plays-modal-card" data-stage="choose">
         <div class="modal-head">
           <span id="importPlaysModalTitle" class="modal-title">Importar jugadas</span>
           <button id="btnCloseImportPlaysModal" type="button" class="icon-btn" aria-label="Cerrar">×</button>
         </div>
         <div class="modal-body">
-          <p class="import-plays-intro">
-            Elegí cómo querés sumar jugadas a tu Playbook actual:
-          </p>
-          <div class="import-plays-options">
-            <button id="btnImportFromMedia" type="button" class="import-option-card">
-              <span class="import-option-title">Desde imagen o PDF</span>
-              <span class="import-option-desc">Subí una foto de pizarra, captura o página de PDF (PNG, JPG, WEBP o PDF, hasta 10 MB) y la app replica la jugada sobre la cancha interactiva.</span>
-            </button>
-            <button id="btnImportFromFile" type="button" class="import-option-card">
-              <span class="import-option-title">Desde respaldo de Táctika</span>
-              <span class="import-option-desc">Cargá un archivo exportado previamente desde Táctika para traer todas tus jugadas de otro dispositivo.</span>
-            </button>
+          <!-- Stage 1: Elegir origen -->
+          <div id="importStageChoose" class="import-stage">
+            <p class="import-plays-intro">
+              Elegí cómo querés sumar jugadas a tu Playbook actual:
+            </p>
+            <div id="importMediaDropzone" class="import-dropzone" tabindex="0" role="button" aria-label="Arrastrá una imagen o PDF o hacé clic para elegir">
+              <div class="import-dropzone-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+              </div>
+              <div class="import-dropzone-title">Arrastrá una foto de pizarra, captura o PDF</div>
+              <div class="import-dropzone-sub">PNG, JPG, WEBP o PDF (hasta 10 MB). Las fotos grandes se optimizan automáticamente antes de analizar.</div>
+            </div>
+            <div class="import-plays-options">
+              <button id="btnImportFromMedia" type="button" class="import-option-card">
+                <span class="import-option-title">Subir imagen o PDF</span>
+                <span class="import-option-desc">Elegí un archivo de tu dispositivo para ajustar, encuadrar y replicar la jugada sobre la cancha interactiva.</span>
+              </button>
+              <button id="btnImportFromCamera" type="button" class="import-option-card import-option-camera">
+                <span class="import-option-title">Sacar foto con la cámara</span>
+                <span class="import-option-desc">Fotografiá un pizarrón o hoja táctica directamente desde tu celular.</span>
+              </button>
+              <button id="btnImportFromFile" type="button" class="import-option-card">
+                <span class="import-option-title">Desde respaldo de Táctika</span>
+                <span class="import-option-desc">Cargá un archivo exportado previamente desde Táctika para traer todas tus jugadas de otro dispositivo.</span>
+              </button>
+            </div>
           </div>
+
+          <!-- Stage 2: Ajustar, rotar, recortar y comprimir -->
+          <div id="importStagePrepare" class="import-stage is-hidden">
+            <div class="import-prepare-head">
+              <div>
+                <div id="importPrepareFileName" class="import-file-name">Archivo seleccionado</div>
+                <div id="importPrepareSizeInfo" class="import-file-meta">Listo para analizar</div>
+              </div>
+              <button id="btnImportChangeFile" type="button" class="btn btn-ghost btn-sm">Cambiar archivo</button>
+            </div>
+
+            <div id="importImageEditor" class="import-image-editor">
+              <div class="import-crop-stage">
+                <canvas id="importPrepareCanvas" class="import-prepare-canvas"></canvas>
+              </div>
+              <div class="import-image-tools">
+                <div class="import-tool-row">
+                  <button id="btnImportRotateLeft" type="button" class="btn btn-secondary btn-sm">↺ Rotar 90°</button>
+                  <button id="btnImportRotateRight" type="button" class="btn btn-secondary btn-sm">↻ Rotar 90°</button>
+                  <button id="btnImportCropReset" type="button" class="btn btn-ghost btn-sm">Resetear encuadre</button>
+                </div>
+                <div class="import-crop-sliders">
+                  <label class="import-slider-label">
+                    <span>Recorte horizontal <strong id="importCropXVal">0%</strong></span>
+                    <input id="importCropX" type="range" min="0" max="30" step="1" value="0" />
+                  </label>
+                  <label class="import-slider-label">
+                    <span>Recorte vertical <strong id="importCropYVal">0%</strong></span>
+                    <input id="importCropY" type="range" min="0" max="30" step="1" value="0" />
+                  </label>
+                </div>
+                <p class="import-hint">Si la foto tiene bordes, paredes o texto alrededor del pizarrón, ajustá el recorte para mejorar la precisión.</p>
+              </div>
+            </div>
+
+            <div id="importPdfCard" class="import-pdf-card is-hidden">
+              <div class="import-pdf-badge">PDF</div>
+              <div>
+                <div class="import-pdf-title">Documento listo para interpretar</div>
+                <div class="import-pdf-desc">Se detectarán hasta 5 jugadas dentro del PDF y podrás elegir cuáles guardar antes de sumarlas al Playbook.</div>
+              </div>
+            </div>
+
+            <div class="import-stage-actions">
+              <button id="btnImportBackToChoose" type="button" class="btn btn-ghost btn-sm">Volver</button>
+              <button id="btnImportAnalyze" type="button" class="btn btn-primary btn-sm">Analizar jugada</button>
+            </div>
+          </div>
+
+          <!-- Stage 3: Vista previa editable antes de guardar -->
+          <div id="importStageReview" class="import-stage is-hidden">
+            <div class="import-review-top">
+              <div id="importReviewSummary" class="import-review-summary"></div>
+              <button id="btnImportToggleCompare" type="button" class="btn btn-ghost btn-sm is-hidden">Ver original</button>
+            </div>
+
+            <div id="importReviewWarnings" class="import-warnings is-hidden" role="note"></div>
+
+            <div id="importPlaysList" class="import-plays-list"></div>
+
+            <div id="importReviewGrid" class="import-review-grid">
+              <div class="import-preview-pane">
+                <div class="import-preview-label">
+                  <span>Vista previa en la cancha</span>
+                  <button id="btnImportMirrorPlay" type="button" class="btn btn-ghost btn-xs" title="Invertir lado izquierdo/derecho">↔ Espejar</button>
+                </div>
+                <canvas id="importReviewCanvas" width="1000" height="620" class="import-review-canvas"></canvas>
+                <div id="importReviewStepsBar" class="import-steps-bar is-hidden"></div>
+              </div>
+              <div id="importOriginalPane" class="import-preview-pane import-original-pane is-hidden">
+                <div class="import-preview-label"><span>Imagen original enviada</span></div>
+                <img id="importOriginalImg" class="import-original-img" alt="Imagen original subida" />
+              </div>
+            </div>
+
+            <div class="import-edit-grid">
+              <label class="import-field import-field-wide">
+                <span>Nombre de la jugada</span>
+                <input id="importEditName" type="text" class="input" maxlength="80" placeholder="Nombre de la jugada" />
+              </label>
+              <label class="import-field">
+                <span>Deporte</span>
+                <select id="importEditSport" class="select">
+                  <option value="rugby">Rugby</option>
+                  <option value="football">Fútbol</option>
+                  <option value="futsal">Futsal</option>
+                  <option value="basketball">Básquet</option>
+                  <option value="volleyball">Vóley</option>
+                  <option value="hockey">Hockey</option>
+                  <option value="handball">Handball</option>
+                </select>
+              </label>
+              <label class="import-field">
+                <span>Modo</span>
+                <select id="importEditMode" class="select"></select>
+              </label>
+              <label class="import-field">
+                <span>Fase</span>
+                <select id="importEditPhase" class="select">
+                  <option value="attack">Ataque</option>
+                  <option value="defense">Defensa</option>
+                </select>
+              </label>
+              <label id="importEditDefenseZoneWrap" class="import-field is-hidden">
+                <span>Zona defensiva</span>
+                <select id="importEditDefenseZone" class="select">
+                  <option value="own">Arco propio</option>
+                  <option value="rival">Campo rival (sin arq.)</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="import-stage-actions">
+              <button id="btnImportTryAnother" type="button" class="btn btn-ghost btn-sm">Probar otra foto</button>
+              <button id="btnImportCommit" type="button" class="btn btn-emerald btn-sm">Guardar en el Playbook</button>
+            </div>
+          </div>
+
           <div id="importPlaysStatus" class="import-plays-status is-hidden" role="status" aria-live="polite"></div>
         </div>
       </div>
