@@ -891,6 +891,10 @@
                   <span>Mostrar fotos y nombres en la pizarra</span>
                   <input id="squadShowOnBoardToggle" type="checkbox" checked />
                 </label>
+                <label class="squad-rival-field" for="squadRivalInput">
+                  <span class="squad-rival-label">Rival del partido (para la placa)</span>
+                  <input id="squadRivalInput" type="text" maxlength="48" class="squad-rival-input" placeholder="Ej: Club Atlético Norte" autocomplete="off" />
+                </label>
                 <div class="squad-action-grid">
                   <button id="btnApplySquadDorsals" type="button" class="btn btn-secondary btn-sm" title="Sincronizar dorsales personalizados con las fichas actuales">
                     Aplicar dorsales a la pizarra
@@ -1111,17 +1115,17 @@
         </aside>
       </main>
 
-      <!-- Video Analysis & Biomechanics Workspace Tab (100% client-side) -->
-      <section id="videoAnalysisView" class="va-workspace is-hidden" aria-label="Análisis de video y ángulos articulares">
+      <!-- Video & Image Analysis / Biomechanics Workspace Tab (100% client-side) -->
+      <section id="videoAnalysisView" class="va-workspace is-hidden" aria-label="Análisis de video, imágenes y ángulos articulares">
         <div class="va-main-col">
           <div class="va-header">
             <div>
-              <h2 class="va-title">Análisis de video y ángulos</h2>
-              <p class="va-sub">Procesamiento local en tu navegador: el video no se sube al servidor ni consume tu almacenamiento.</p>
+              <h2 class="va-title">Análisis de video e imágenes</h2>
+              <p class="va-sub">Procesamiento local en tu navegador: tus archivos no se suben al servidor ni consumen almacenamiento.</p>
             </div>
             <div class="va-header-actions">
-              <input id="vaVideoInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" class="hidden-input" />
-              <button id="btnVaUpload" type="button" class="btn btn-primary btn-sm">Cargar video</button>
+              <input id="vaVideoInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/*,image/png,image/jpeg,image/webp,image/*" class="hidden-input" />
+              <button id="btnVaUpload" type="button" class="btn btn-primary btn-sm">Cargar video / imagen</button>
               <button id="btnVaExportPng" type="button" class="btn btn-emerald btn-sm" disabled>Descargar PNG anotado</button>
             </div>
           </div>
@@ -1166,11 +1170,12 @@
                   <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
                 </svg>
               </div>
-              <div class="va-drop-title">Arrastrá un clip de video o tocá para elegir</div>
-              <div class="va-drop-sub">Ideal en vista lateral o cámara lenta (entrada al scrum, patada, remate, córner corto). MP4, MOV o WebM.</div>
-              <button id="btnVaUploadInner" type="button" class="btn btn-primary btn-sm">Elegir video del dispositivo</button>
+              <div class="va-drop-title">Arrastrá un video o imagen, o tocá para elegir</div>
+              <div class="va-drop-sub">Ideal en vista lateral o cámara lenta. Soporta video (MP4, MOV, WebM) e imágenes (JPG, PNG, WebP).</div>
+              <button id="btnVaUploadInner" type="button" class="btn btn-primary btn-sm">Elegir video o imagen</button>
             </div>
             <video id="vaVideoEl" class="va-video is-hidden" playsinline muted preload="auto"></video>
+            <img id="vaImageEl" class="va-video is-hidden" alt="Imagen para análisis biomecánico" />
             <canvas id="vaOverlayCanvas" class="va-overlay-canvas is-hidden"></canvas>
             <div id="vaToolBanner" class="va-tool-banner is-hidden" aria-live="polite"></div>
           </div>
@@ -1210,14 +1215,15 @@
           <div class="va-side-card">
             <div class="va-side-head">
               <h3>Referencia de gesto</h3>
+              <span id="vaPresetSportBadge" class="play-item-meta">Rugby</span>
             </div>
             <div class="va-preset-row" id="vaPresetGroup">
               <button type="button" class="va-preset-btn is-active" data-va-preset="scrum">Scrum</button>
               <button type="button" class="va-preset-btn" data-va-preset="kick">Patada</button>
-              <button type="button" class="va-preset-btn" data-va-preset="sprint">Carrera</button>
+              <button type="button" class="va-preset-btn" data-va-preset="tackle">Tackle</button>
             </div>
             <p id="vaPresetTip" class="va-preset-tip">
-              Entrada al scrum: buscá espalda recta, rodillas ~100°–125° y cadera alineada con los hombros en el momento de impacto.
+              Entrada al scrum: buscá espalda recta (0°–15° vs piso), rodillas ~100°–125° y cadera alineada con los hombros en el impacto.
             </p>
           </div>
 
@@ -1737,15 +1743,15 @@
                   <span class="role-choice-title">Mercado Pago</span>
                   <span class="role-choice-sub">Débito automático ARS / cuotas locales</span>
                 </button>
-                <button type="button" class="role-choice-btn" data-bill-provider="stripe">
-                  <span class="role-choice-title">Tarjeta Internacional (Stripe)</span>
-                  <span class="role-choice-sub">Visa / Mastercard en USD</span>
+                <button type="button" class="role-choice-btn" data-bill-provider="paddle">
+                  <span class="role-choice-title">Tarjeta Internacional (Paddle)</span>
+                  <span class="role-choice-sub">Visa / Mastercard / PayPal en USD</span>
                 </button>
               </div>
             </div>
 
             <div id="billingBackendNotice" class="cloud-pending-banner">
-              El cobro mensual se procesa de forma segura mediante servidor y webhooks verificados cuando las claves de Mercado Pago o Stripe están configuradas en el entorno.
+              El cobro mensual se procesa de forma segura mediante servidor y webhooks verificados cuando las claves de Mercado Pago o Paddle están configuradas en el entorno.
             </div>
 
             <div style="display:flex;gap:8px;flex-wrap:wrap;">

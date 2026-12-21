@@ -1,17 +1,141 @@
-// Client-side Video Analysis & Biomechanics Module (100% local in browser)
-// Supports frame-by-frame playback, slow-motion, A-B trim loop, manual 3-point
-// goniometer angles, line/axis inclination, arrows, circles, on-demand MediaPipe
-// Pose Landmarker skeleton detection, session snapshots, and annotated PNG export.
+// Client-side Video & Image Analysis / Biomechanics Module (100% local in browser)
+// Supports videos (frame-by-frame playback, slow-motion, A-B trim loop) and static
+// images (PNG, JPG, WebP), manual 3-point goniometer angles, line/axis inclination,
+// arrows, circles, sport-adapted gesture presets, on-demand MediaPipe Pose Landmarker
+// skeleton detection, session snapshots, and annotated PNG export.
 
 const FRAME_STEP_SEC = 1 / 30;
 
-const GESTURE_PRESETS = {
-  scrum:
-    'Entrada al scrum: buscá espalda recta (inclinación cercana a 0°–15°), rodillas ~100°–125° y cadera alineada con los hombros en el impacto.',
-  kick:
-    'Patada / remate: revisá la inclinación del tronco al apoyar, la flexión de la rodilla de apoyo (~140°–165°) y la extensión de la pierna ejecutora al impacto.',
-  sprint:
-    'Carrera y apoyo: observá el ángulo de rodilla en máxima flexión, la extensión de cadera en el empuje y el ángulo de codo (~85°–100°).'
+const SPORT_GESTURE_PRESETS = {
+  rugby: [
+    {
+      id: 'scrum',
+      label: 'Scrum',
+      tip: 'Entrada al scrum: buscá espalda recta (0°–15° vs piso), rodillas ~100°–125° y cadera alineada con los hombros en el impacto.'
+    },
+    {
+      id: 'kick',
+      label: 'Patada',
+      tip: 'Patada a palos / juego: revisá la inclinación del tronco al apoyar, rodilla de apoyo (~140°–165°) y extensión de la pierna ejecutora.'
+    },
+    {
+      id: 'tackle',
+      label: 'Tackle',
+      tip: 'Postura de tackle: chequeá rodillas flexionadas (~105°–130°), espalda plana con cabeza afuera y cadera baja para empujar.'
+    }
+  ],
+  football: [
+    {
+      id: 'shot',
+      label: 'Remate',
+      tip: 'Remate / pase largo: observá inclinación lateral del tronco, distancia del pie de apoyo y flexión de rodilla de apoyo (~135°–160°).'
+    },
+    {
+      id: 'header',
+      label: 'Cabeceo',
+      tip: 'Salto y cabeceo: medí la flexión de rodillas en la carga previa (~110°–135°), arqueo del tronco y extensión completa al impactar.'
+    },
+    {
+      id: 'sprint',
+      label: 'Sprint',
+      tip: 'Aceleración y carrera: revisá el ángulo del tronco en salida (~35°–50° vs piso), extensión de cadera y codos cerca de 90°.'
+    }
+  ],
+  futsal: [
+    {
+      id: 'puntazo',
+      label: 'Remate rápido',
+      tip: 'Remate en espacio reducido: verificá centro de gravedad bajo, rodilla de apoyo firme y recorrido corto del tobillo al impacto.'
+    },
+    {
+      id: 'pivot',
+      label: 'Frenada / giro',
+      tip: 'Frenada y cambio de dirección: controlá rodilla sin colapso hacia adentro, flexión de cadera y base de pies ancha.'
+    },
+    {
+      id: 'pass',
+      label: 'Pase tenso',
+      tip: 'Control y pase con suela/interior: analizá inclinación del tronco sobre la pelota y alineación cadera–rodilla–tobillo.'
+    }
+  ],
+  basketball: [
+    {
+      id: 'jumpshot',
+      label: 'Tiro',
+      tip: 'Tiro en suspensión: buscá codo de tiro alineado (~85°–95° antes de soltar), muñeca cargada y rodillas en ~120°–140°.'
+    },
+    {
+      id: 'layup',
+      label: 'Bandeja',
+      tip: 'Impulso y bandeja: observá la flexión de la pierna de batida, elevación de rodilla libre y extensión del brazo en el punto alto.'
+    },
+    {
+      id: 'defense',
+      label: 'Defensa',
+      tip: 'Postura defensiva: chequeá cadera baja, rodillas ~100°–125° y tronco erguido (60°–75° vs piso) con peso equilibrado.'
+    }
+  ],
+  volleyball: [
+    {
+      id: 'spike',
+      label: 'Remate',
+      tip: 'Ataque / remate: revisá la carga de rodillas en batida (~105°–130°), apertura de hombro y codo del brazo ejecutor alto al contacto.'
+    },
+    {
+      id: 'receive',
+      label: 'Recepción',
+      tip: 'Mancheta / recepción: controlá rodillas flexionadas (~110°–135°), inclinación estable del tronco y plataforma de brazos plana.'
+    },
+    {
+      id: 'block',
+      label: 'Bloqueo',
+      tip: 'Salto de bloqueo: medí la flexión previa simétrica de ambas rodillas, tronco vertical y extensión total de brazos sobre la red.'
+    }
+  ],
+  hockey: [
+    {
+      id: 'dragflick',
+      label: 'Arrastrada',
+      tip: 'Córner corto / arrastrada: analizá profundidad de la zancada, rodilla delantera flexionada (~95°–120°) y eje bajo de hombros.'
+    },
+    {
+      id: 'hit',
+      label: 'Pegada',
+      tip: 'Pegada / barrida: revisá separación de pies, inclinación del tronco hacia la bocha y rotación de cadera en el golpe.'
+    },
+    {
+      id: 'stance',
+      label: 'Postura def.',
+      tip: 'Postura defensiva baja: verificá cadera descendida, espalda firme sin encorvarse y alineación rodilla–tobillo en el desplazamiento.'
+    }
+  ],
+  handball: [
+    {
+      id: 'jumpshot',
+      label: 'Salto y tiro',
+      tip: 'Lanzamiento en salto: controlá carga de batida, armado del codo (~90° o más abierto) y rotación del tronco respecto a la cadera.'
+    },
+    {
+      id: 'feint',
+      label: 'Finta',
+      tip: 'Finta y cambio de dirección: observá flexión de rodilla en el apoyo de freno, inclinación del cuerpo y estabilidad de tobillo.'
+    },
+    {
+      id: 'defense',
+      label: 'Defensa',
+      tip: 'Desplazamiento y contacto defensivo: buscá base ancha, centro de gravedad bajo y brazos activos cerca de la altura del hombro.'
+    }
+  ]
+};
+
+const SPORT_LABELS = {
+  rugby: 'Rugby',
+  football: 'Fútbol',
+  futsal: 'Futsal',
+  basketball: 'Básquet',
+  volleyball: 'Vóley',
+  hockey: 'Hockey',
+  handball: 'Handball'
 };
 
 const POSE_CONNECTIONS = [
@@ -48,9 +172,29 @@ function formatSec(sec) {
   return v.toFixed(2) + 's';
 }
 
+function isImageFile(file) {
+  const type = String(file.type || '').toLowerCase();
+  const name = String(file.name || '').toLowerCase();
+  if (type.startsWith('image/')) return true;
+  return /\.(png|jpe?g|webp|gif|bmp)$/i.test(name);
+}
+
+function isVideoFile(file) {
+  const type = String(file.type || '').toLowerCase();
+  const name = String(file.name || '').toLowerCase();
+  if (type.startsWith('video/')) return true;
+  return /\.(mp4|mov|webm|m4v|ogv)$/i.test(name);
+}
+
 export function initVideoAnalysis(options = {}) {
   const showToast = typeof options.showToast === 'function' ? options.showToast : () => {};
   const getClubName = typeof options.getClubName === 'function' ? options.getClubName : () => '';
+  const getActiveSport = typeof options.getActiveSport === 'function'
+    ? options.getActiveSport
+    : () => {
+        const sel = document.getElementById('sportSelect');
+        return (sel && sel.value) || 'rugby';
+      };
 
   const tabBoard = document.getElementById('tabWorkspaceBoard');
   const tabVideo = document.getElementById('tabWorkspaceVideo');
@@ -73,6 +217,7 @@ export function initVideoAnalysis(options = {}) {
   const stage = document.getElementById('vaStage');
   const dropPrompt = document.getElementById('vaDropPrompt');
   const videoEl = document.getElementById('vaVideoEl');
+  const imageEl = document.getElementById('vaImageEl');
   const overlayCanvas = document.getElementById('vaOverlayCanvas');
   const toolBanner = document.getElementById('vaToolBanner');
   const controlsWrap = document.getElementById('vaControls');
@@ -89,38 +234,90 @@ export function initVideoAnalysis(options = {}) {
   const statusBar = document.getElementById('vaStatusBar');
   const presetGroup = document.getElementById('vaPresetGroup');
   const presetTip = document.getElementById('vaPresetTip');
+  const presetSportBadge = document.getElementById('vaPresetSportBadge');
   const anglesCount = document.getElementById('vaAnglesCount');
   const anglesList = document.getElementById('vaAnglesList');
   const btnSaveSnapshot = document.getElementById('btnVaSaveSnapshot');
   const snapshotsList = document.getElementById('vaSnapshotsList');
+  const sportSelectEl = document.getElementById('sportSelect');
 
   const ctx = overlayCanvas.getContext('2d');
 
   const st = {
     activeView: 'board',
-    videoUrl: '',
-    videoFileName: '',
-    hasVideo: false,
-    videoW: 1280,
-    videoH: 720,
+    mediaUrl: '',
+    mediaFileName: '',
+    mediaType: 'video', // 'video' | 'image'
+    hasMedia: false,
+    mediaW: 1280,
+    mediaH: 720,
     duration: 0,
     playbackRate: 0.5,
     trimIn: null,
     trimOut: null,
     tool: 'angle', // angle | line | arrow | circle
     color: '#facc15',
-    // Stored annotations in normalized video coordinates (0..1)
     annotations: [],
     pendingAnglePts: [],
     dragStart: null,
     dragCurrent: null,
-    poseLandmarks: null, // array of 33 {x,y,z,visibility}
-    poseAngles: [], // computed from poseLandmarks
+    poseLandmarks: null,
+    poseAngles: [],
     poseBusy: false,
     poseLandmarker: null,
     snapshots: [],
-    angleCounter: 0
+    angleCounter: 0,
+    imageSnapCounter: 0,
+    activeSport: 'rugby',
+    activePresetId: ''
   };
+
+  function getActiveMediaEl() {
+    if (st.mediaType === 'image' && imageEl) return imageEl;
+    return videoEl;
+  }
+
+  function getMediaNaturalSize() {
+    if (st.mediaType === 'image' && imageEl) {
+      return {
+        w: imageEl.naturalWidth || 0,
+        h: imageEl.naturalHeight || 0
+      };
+    }
+    return {
+      w: (videoEl && videoEl.videoWidth) || 0,
+      h: (videoEl && videoEl.videoHeight) || 0
+    };
+  }
+
+  function renderGesturePresetsForSport(sportId) {
+    const normalized = SPORT_GESTURE_PRESETS[sportId] ? sportId : 'rugby';
+    st.activeSport = normalized;
+    const list = SPORT_GESTURE_PRESETS[normalized];
+    if (presetSportBadge) {
+      presetSportBadge.textContent = SPORT_LABELS[normalized] || 'Rugby';
+    }
+    if (!presetGroup) return;
+
+    const currentValid = list.some((p) => p.id === st.activePresetId);
+    const activeId = currentValid ? st.activePresetId : list[0].id;
+    st.activePresetId = activeId;
+
+    presetGroup.innerHTML = '';
+    list.forEach((preset) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'va-preset-btn' + (preset.id === activeId ? ' is-active' : '');
+      btn.dataset.vaPreset = preset.id;
+      btn.textContent = preset.label;
+      presetGroup.appendChild(btn);
+    });
+
+    const activePreset = list.find((p) => p.id === activeId) || list[0];
+    if (presetTip && activePreset) {
+      presetTip.textContent = activePreset.tip;
+    }
+  }
 
   function setStatus(msg, isError = false) {
     if (!statusBar) return;
@@ -136,7 +333,7 @@ export function initVideoAnalysis(options = {}) {
   }
 
   function updateToolBanner() {
-    if (!toolBanner || !st.hasVideo) {
+    if (!toolBanner || !st.hasMedia) {
       if (toolBanner) toolBanner.classList.add('is-hidden');
       return;
     }
@@ -170,10 +367,13 @@ export function initVideoAnalysis(options = {}) {
     tabVideo.setAttribute('aria-selected', target === 'video' ? 'true' : 'false');
     boardView.classList.toggle('is-hidden', target !== 'board');
     videoView.classList.toggle('is-hidden', target !== 'video');
-    if (target === 'video' && st.hasVideo) {
-      syncOverlaySize();
-      drawOverlay();
-    } else if (target === 'board' && !videoEl.paused) {
+    if (target === 'video') {
+      renderGesturePresetsForSport(getActiveSport());
+      if (st.hasMedia) {
+        syncOverlaySize();
+        drawOverlay();
+      }
+    } else if (target === 'board' && videoEl && !videoEl.paused) {
       videoEl.pause();
       updatePlayButton();
     }
@@ -182,28 +382,50 @@ export function initVideoAnalysis(options = {}) {
   tabBoard.addEventListener('click', () => switchWorkspaceView('board'));
   tabVideo.addEventListener('click', () => switchWorkspaceView('video'));
 
+  if (sportSelectEl) {
+    sportSelectEl.addEventListener('change', () => {
+      renderGesturePresetsForSport(sportSelectEl.value || getActiveSport());
+    });
+  }
+
   function setControlsEnabled(enabled) {
+    const isVideoMode = st.mediaType === 'video';
+    const videoControlsOn = enabled && isVideoMode;
     controlsWrap.classList.toggle('is-disabled', !enabled);
+    controlsWrap.classList.toggle('is-image-mode', enabled && !isVideoMode);
+
+    [btnExportPng, btnDetectPose, btnSaveSnapshot].forEach((el) => {
+      if (el) el.disabled = !enabled;
+    });
+
     [
-      btnExportPng,
-      btnDetectPose,
       btnPrevFrame,
       btnPlayPause,
       btnNextFrame,
       seekBar,
       btnSetTrimIn,
-      btnSetTrimOut,
-      btnSaveSnapshot
+      btnSetTrimOut
     ].forEach((el) => {
-      if (el) el.disabled = !enabled;
+      if (el) el.disabled = !videoControlsOn;
     });
+
+    if (speedGroup) {
+      speedGroup.querySelectorAll('button').forEach((btn) => {
+        btn.disabled = !videoControlsOn;
+      });
+    }
+
+    if (btnSaveSnapshot) {
+      btnSaveSnapshot.textContent = isVideoMode ? '+ Guardar frame' : '+ Guardar captura';
+    }
+
     updateActionButtons();
   }
 
   function updateActionButtons() {
     const hasAny = st.annotations.length > 0 || Boolean(st.poseLandmarks) || st.pendingAnglePts.length > 0;
-    if (btnUndo) btnUndo.disabled = !st.hasVideo || (st.annotations.length === 0 && st.pendingAnglePts.length === 0);
-    if (btnClear) btnClear.disabled = !st.hasVideo || !hasAny;
+    if (btnUndo) btnUndo.disabled = !st.hasMedia || (st.annotations.length === 0 && st.pendingAnglePts.length === 0);
+    if (btnClear) btnClear.disabled = !st.hasMedia || !hasAny;
   }
 
   function updatePlayButton() {
@@ -212,6 +434,13 @@ export function initVideoAnalysis(options = {}) {
   }
 
   function updateTimeUI() {
+    if (st.mediaType === 'image') {
+      if (timeLabel) timeLabel.textContent = 'Imagen estática';
+      if (seekBar) seekBar.value = '0';
+      if (trimHighlight) trimHighlight.classList.remove('is-active');
+      if (btnClearTrim) btnClearTrim.classList.add('is-hidden');
+      return;
+    }
     const dur = st.duration || 0;
     const cur = Math.min(dur, Math.max(0, videoEl.currentTime || 0));
     if (timeLabel) timeLabel.textContent = formatSec(cur) + ' / ' + formatSec(dur);
@@ -236,21 +465,24 @@ export function initVideoAnalysis(options = {}) {
   }
 
   function syncOverlaySize() {
-    if (!st.hasVideo || !videoEl || !overlayCanvas) return;
-    const vw = videoEl.videoWidth || 1280;
-    const vh = videoEl.videoHeight || 720;
-    st.videoW = vw;
-    st.videoH = vh;
-    const rect = videoEl.getBoundingClientRect();
+    if (!st.hasMedia || !overlayCanvas) return;
+    const mediaEl = getActiveMediaEl();
+    if (!mediaEl) return;
+    const { w: nw, h: nh } = getMediaNaturalSize();
+    const mw = nw || 1280;
+    const mh = nh || 720;
+    st.mediaW = mw;
+    st.mediaH = mh;
+    const rect = mediaEl.getBoundingClientRect();
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const displayW = Math.max(1, Math.round(rect.width || stage.clientWidth || vw));
-    const displayH = Math.max(1, Math.round(rect.height || (displayW * vh) / vw));
+    const displayW = Math.max(1, Math.round(rect.width || stage.clientWidth || mw));
+    const displayH = Math.max(1, Math.round(rect.height || (displayW * mh) / mw));
     overlayCanvas.width = Math.round(displayW * dpr);
     overlayCanvas.height = Math.round(displayH * dpr);
     overlayCanvas.style.width = displayW + 'px';
     overlayCanvas.style.height = displayH + 'px';
-    overlayCanvas.style.left = videoEl.offsetLeft + 'px';
-    overlayCanvas.style.top = videoEl.offsetTop + 'px';
+    overlayCanvas.style.left = mediaEl.offsetLeft + 'px';
+    overlayCanvas.style.top = mediaEl.offsetTop + 'px';
   }
 
   function getNormPointFromEvent(e) {
@@ -289,7 +521,6 @@ export function initVideoAnalysis(options = {}) {
   }
 
   function drawAnnotationsOnContext(targetCtx, width, height, scaleFactor = 1) {
-    // 1. Automatic Pose Skeleton (if detected)
     if (st.poseLandmarks && st.poseLandmarks.length >= 33) {
       const lm = st.poseLandmarks;
       targetCtx.save();
@@ -307,7 +538,7 @@ export function initVideoAnalysis(options = {}) {
         targetCtx.stroke();
       });
       lm.forEach((p, idx) => {
-        if (idx < 11) return; // focus on body joints
+        if (idx < 11) return;
         if ((p.visibility ?? 1) < 0.35) return;
         targetCtx.beginPath();
         targetCtx.arc(p.x * width, p.y * height, 4.5 * scaleFactor, 0, Math.PI * 2);
@@ -332,7 +563,6 @@ export function initVideoAnalysis(options = {}) {
       });
     }
 
-    // 2. Manual annotations
     const drawItem = (ann) => {
       const color = ann.color || '#facc15';
       targetCtx.save();
@@ -357,7 +587,6 @@ export function initVideoAnalysis(options = {}) {
         targetCtx.lineTo(cx, cy);
         targetCtx.stroke();
 
-        // Draw arc between BA and BC
         const ang1 = Math.atan2(ay - by, ax - bx);
         const ang2 = Math.atan2(cy - by, cx - bx);
         let diff = ang2 - ang1;
@@ -451,7 +680,6 @@ export function initVideoAnalysis(options = {}) {
 
     st.annotations.forEach(drawItem);
 
-    // 3. In-progress angle clicks
     if (st.pendingAnglePts.length > 0) {
       targetCtx.save();
       targetCtx.strokeStyle = st.color;
@@ -474,7 +702,6 @@ export function initVideoAnalysis(options = {}) {
       targetCtx.restore();
     }
 
-    // 4. Drag preview
     if (st.dragStart && st.dragCurrent && st.tool !== 'angle') {
       drawItem({
         type: st.tool,
@@ -488,7 +715,7 @@ export function initVideoAnalysis(options = {}) {
   function drawOverlay() {
     if (!overlayCanvas || !ctx) return;
     ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
-    if (!st.hasVideo) return;
+    if (!st.hasMedia) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     drawAnnotationsOnContext(ctx, overlayCanvas.width, overlayCanvas.height, dpr);
   }
@@ -506,9 +733,9 @@ export function initVideoAnalysis(options = {}) {
     st.annotations.forEach((ann, idx) => {
       if (ann.type === 'angle') {
         const deg = computeAngleDeg(
-          { x: ann.a.x * st.videoW, y: ann.a.y * st.videoH },
-          { x: ann.b.x * st.videoW, y: ann.b.y * st.videoH },
-          { x: ann.c.x * st.videoW, y: ann.c.y * st.videoH }
+          { x: ann.a.x * st.mediaW, y: ann.a.y * st.mediaH },
+          { x: ann.b.x * st.mediaW, y: ann.b.y * st.mediaH },
+          { x: ann.c.x * st.mediaW, y: ann.c.y * st.mediaH }
         );
         entries.push({
           source: 'manual',
@@ -519,8 +746,8 @@ export function initVideoAnalysis(options = {}) {
         });
       } else if (ann.type === 'line') {
         const inc = computeLineInclinationDeg(
-          { x: ann.a.x * st.videoW, y: ann.a.y * st.videoH },
-          { x: ann.b.x * st.videoW, y: ann.b.y * st.videoH }
+          { x: ann.a.x * st.mediaW, y: ann.a.y * st.mediaH },
+          { x: ann.b.x * st.mediaW, y: ann.b.y * st.mediaH }
         );
         entries.push({
           source: 'manual',
@@ -602,35 +829,36 @@ export function initVideoAnalysis(options = {}) {
   }
 
   function renderCompositeSnapshotDataUrl() {
-    if (!st.hasVideo || !videoEl.videoWidth || !videoEl.videoHeight) return null;
-    const vw = videoEl.videoWidth;
-    const vh = videoEl.videoHeight;
+    const mediaEl = getActiveMediaEl();
+    const { w: mw, h: mh } = getMediaNaturalSize();
+    if (!st.hasMedia || !mediaEl || !mw || !mh) return null;
     const entries = getAllAngleEntries();
-    const footerH = entries.length > 0 ? Math.round(Math.max(54, vh * 0.095)) : 40;
-    const scaleFactor = Math.max(1, vw / 820);
+    const footerH = entries.length > 0 ? Math.round(Math.max(54, mh * 0.095)) : 40;
+    const scaleFactor = Math.max(1, mw / 820);
 
     const out = document.createElement('canvas');
-    out.width = vw;
-    out.height = vh + footerH;
+    out.width = mw;
+    out.height = mh + footerH;
     const octx = out.getContext('2d');
 
-    octx.drawImage(videoEl, 0, 0, vw, vh);
-    drawAnnotationsOnContext(octx, vw, vh, scaleFactor);
+    octx.drawImage(mediaEl, 0, 0, mw, mh);
+    drawAnnotationsOnContext(octx, mw, mh, scaleFactor);
 
-    // Clean summary footer bar
     octx.fillStyle = '#0b1120';
-    octx.fillRect(0, vh, vw, footerH);
+    octx.fillRect(0, mh, mw, footerH);
     octx.fillStyle = 'rgba(96, 165, 250, 0.35)';
-    octx.fillRect(0, vh, vw, 2);
+    octx.fillRect(0, mh, mw, 2);
 
     const club = (getClubName() || 'Táctika').trim();
-    const leftText = `${club} · Frame ${formatSec(videoEl.currentTime)}`;
+    const sportLbl = SPORT_LABELS[st.activeSport] || '';
+    const momentText = st.mediaType === 'image' ? 'Imagen' : `Frame ${formatSec(videoEl.currentTime)}`;
+    const leftText = [club, sportLbl, momentText].filter(Boolean).join(' · ');
     const fontSize = Math.round(13 * scaleFactor);
     octx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
     octx.fillStyle = '#e2e8f0';
     octx.textBaseline = 'middle';
     octx.textAlign = 'left';
-    octx.fillText(leftText, 18 * scaleFactor, vh + footerH / 2);
+    octx.fillText(leftText, 18 * scaleFactor, mh + footerH / 2);
 
     if (entries.length > 0) {
       const summary = entries
@@ -640,7 +868,7 @@ export function initVideoAnalysis(options = {}) {
       octx.font = `600 ${Math.round(12 * scaleFactor)}px system-ui, -apple-system, sans-serif`;
       octx.fillStyle = '#5eead4';
       octx.textAlign = 'right';
-      octx.fillText(summary, vw - 18 * scaleFactor, vh + footerH / 2, vw * 0.68);
+      octx.fillText(summary, mw - 18 * scaleFactor, mh + footerH / 2, mw * 0.65);
     }
 
     return out.toDataURL('image/png');
@@ -661,7 +889,7 @@ export function initVideoAnalysis(options = {}) {
     if (st.snapshots.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'va-empty-note';
-      empty.textContent = 'Guardá momentos clave (ej. Crouch vs Set) para compararlos o descargarlos.';
+      empty.textContent = 'Guardá momentos clave (o fotos anotadas) para compararlos o descargarlos.';
       snapshotsList.appendChild(empty);
       return;
     }
@@ -709,34 +937,88 @@ export function initVideoAnalysis(options = {}) {
     });
   }
 
-  function loadVideoFile(file) {
-    if (!file) return;
-    if (!file.type.startsWith('video/') && !/\.(mp4|mov|webm|m4v|ogv)$/i.test(file.name || '')) {
-      setStatus('Formato no compatible. Subí un clip MP4, MOV o WebM.', true);
-      return;
-    }
-    setStatus('', false);
-    if (st.videoUrl) {
-      URL.revokeObjectURL(st.videoUrl);
-    }
-    st.videoUrl = URL.createObjectURL(file);
-    st.videoFileName = file.name || 'clip.mp4';
+  function resetAnnotationState() {
     st.annotations = [];
     st.pendingAnglePts = [];
+    st.dragStart = null;
+    st.dragCurrent = null;
     st.poseLandmarks = null;
     st.poseAngles = [];
     st.trimIn = null;
     st.trimOut = null;
-    videoEl.src = st.videoUrl;
+  }
+
+  function loadMediaFile(file) {
+    if (!file) return;
+    const isImg = isImageFile(file);
+    const isVid = !isImg && isVideoFile(file);
+    if (!isImg && !isVid) {
+      setStatus('Formato no compatible. Subí un video (MP4, MOV, WebM) o una imagen (JPG, PNG, WebP).', true);
+      return;
+    }
+
+    setStatus('', false);
+    if (!videoEl.paused) {
+      videoEl.pause();
+    }
+    if (st.mediaUrl) {
+      URL.revokeObjectURL(st.mediaUrl);
+    }
+    st.mediaUrl = URL.createObjectURL(file);
+    st.mediaFileName = file.name || (isImg ? 'imagen.png' : 'clip.mp4');
+    st.mediaType = isImg ? 'image' : 'video';
+    resetAnnotationState();
+
+    if (isImg) {
+      if (!imageEl) return;
+      videoEl.classList.add('is-hidden');
+      videoEl.removeAttribute('src');
+      videoEl.load();
+      st.duration = 0;
+      imageEl.src = st.mediaUrl;
+      return;
+    }
+
+    if (imageEl) {
+      imageEl.classList.add('is-hidden');
+      imageEl.removeAttribute('src');
+    }
+    videoEl.src = st.mediaUrl;
     videoEl.playbackRate = st.playbackRate;
     videoEl.load();
   }
 
+  if (imageEl) {
+    imageEl.addEventListener('load', () => {
+      if (st.mediaType !== 'image' || !st.mediaUrl) return;
+      st.hasMedia = true;
+      st.duration = 0;
+      dropPrompt.classList.add('is-hidden');
+      videoEl.classList.add('is-hidden');
+      imageEl.classList.remove('is-hidden');
+      overlayCanvas.classList.remove('is-hidden');
+      setControlsEnabled(true);
+      syncOverlaySize();
+      updateTimeUI();
+      updateToolBanner();
+      renderAnglesPanel();
+      drawOverlay();
+      setStatus(`Imagen cargada localmente: ${st.mediaFileName} (${imageEl.naturalWidth}×${imageEl.naturalHeight} px).`);
+    });
+
+    imageEl.addEventListener('error', () => {
+      if (st.mediaType !== 'image') return;
+      setStatus('No se pudo abrir esta imagen. Probá con JPG, PNG o WebP.', true);
+    });
+  }
+
   videoEl.addEventListener('loadedmetadata', () => {
-    st.hasVideo = true;
+    if (st.mediaType !== 'video') return;
+    st.hasMedia = true;
     st.duration = videoEl.duration || 0;
     videoEl.playbackRate = st.playbackRate;
     dropPrompt.classList.add('is-hidden');
+    if (imageEl) imageEl.classList.add('is-hidden');
     videoEl.classList.remove('is-hidden');
     overlayCanvas.classList.remove('is-hidden');
     setControlsEnabled(true);
@@ -746,15 +1028,16 @@ export function initVideoAnalysis(options = {}) {
     updateToolBanner();
     renderAnglesPanel();
     drawOverlay();
-    setStatus(`Video cargado localmente: ${st.videoFileName} (${formatSec(st.duration)}).`);
+    setStatus(`Video cargado localmente: ${st.mediaFileName} (${formatSec(st.duration)}).`);
   });
 
   videoEl.addEventListener('error', () => {
+    if (st.mediaType !== 'video' || !st.mediaUrl) return;
     setStatus('No se pudo reproducir este archivo de video. Probá exportarlo en MP4 (H.264).', true);
   });
 
   videoEl.addEventListener('timeupdate', () => {
-    if (!st.hasVideo) return;
+    if (!st.hasMedia || st.mediaType !== 'video') return;
     if (st.trimOut !== null && videoEl.currentTime >= st.trimOut) {
       videoEl.currentTime = st.trimIn ?? 0;
     }
@@ -762,7 +1045,6 @@ export function initVideoAnalysis(options = {}) {
   });
 
   videoEl.addEventListener('play', () => {
-    // Clear ephemeral pose overlay when resuming playback so skeleton doesn't freeze out of sync
     if (st.poseLandmarks) {
       st.poseLandmarks = null;
       st.poseAngles = [];
@@ -800,7 +1082,7 @@ export function initVideoAnalysis(options = {}) {
   if (videoInput) {
     videoInput.addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
-      if (file) loadVideoFile(file);
+      if (file) loadMediaFile(file);
     });
   }
 
@@ -820,13 +1102,12 @@ export function initVideoAnalysis(options = {}) {
   });
   stage.addEventListener('drop', (e) => {
     const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (file) loadVideoFile(file);
+    if (file) loadMediaFile(file);
   });
 
-  // Drawing / Goniometer pointer events
   overlayCanvas.addEventListener('pointerdown', (e) => {
-    if (!st.hasVideo) return;
-    if (!videoEl.paused) videoEl.pause();
+    if (!st.hasMedia) return;
+    if (st.mediaType === 'video' && !videoEl.paused) videoEl.pause();
     const pt = getNormPointFromEvent(e);
     if (st.tool === 'angle') {
       st.pendingAnglePts.push(pt);
@@ -862,8 +1143,8 @@ export function initVideoAnalysis(options = {}) {
   overlayCanvas.addEventListener('pointerup', () => {
     if (!st.dragStart || !st.dragCurrent || st.tool === 'angle') return;
     const dist = Math.hypot(
-      (st.dragCurrent.x - st.dragStart.x) * st.videoW,
-      (st.dragCurrent.y - st.dragStart.y) * st.videoH
+      (st.dragCurrent.x - st.dragStart.x) * st.mediaW,
+      (st.dragCurrent.y - st.dragStart.y) * st.mediaH
     );
     if (dist > 8) {
       st.annotations.push({
@@ -881,7 +1162,6 @@ export function initVideoAnalysis(options = {}) {
     drawOverlay();
   });
 
-  // Toolbar controls
   if (toolGroup) {
     toolGroup.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-va-tool]');
@@ -936,9 +1216,8 @@ export function initVideoAnalysis(options = {}) {
     });
   }
 
-  // Playback & Frame Stepping
   const stepFrame = (dir) => {
-    if (!st.hasVideo) return;
+    if (!st.hasMedia || st.mediaType !== 'video') return;
     if (!videoEl.paused) videoEl.pause();
     const next = Math.max(0, Math.min(st.duration, videoEl.currentTime + dir * FRAME_STEP_SEC));
     videoEl.currentTime = next;
@@ -950,7 +1229,7 @@ export function initVideoAnalysis(options = {}) {
 
   if (btnPlayPause) {
     btnPlayPause.addEventListener('click', () => {
-      if (!st.hasVideo) return;
+      if (!st.hasMedia || st.mediaType !== 'video') return;
       if (videoEl.paused) {
         if (st.trimOut !== null && videoEl.currentTime >= st.trimOut) {
           videoEl.currentTime = st.trimIn ?? 0;
@@ -964,7 +1243,7 @@ export function initVideoAnalysis(options = {}) {
 
   if (seekBar) {
     seekBar.addEventListener('input', () => {
-      if (!st.hasVideo || !st.duration) return;
+      if (!st.hasMedia || st.mediaType !== 'video' || !st.duration) return;
       if (!videoEl.paused) videoEl.pause();
       videoEl.currentTime = (Number(seekBar.value) / 100) * st.duration;
       updateTimeUI();
@@ -974,7 +1253,7 @@ export function initVideoAnalysis(options = {}) {
   if (speedGroup) {
     speedGroup.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-va-speed]');
-      if (!btn) return;
+      if (!btn || btn.disabled) return;
       const spd = Number(btn.dataset.vaSpeed) || 0.5;
       st.playbackRate = spd;
       videoEl.playbackRate = spd;
@@ -986,7 +1265,7 @@ export function initVideoAnalysis(options = {}) {
 
   if (btnSetTrimIn) {
     btnSetTrimIn.addEventListener('click', () => {
-      if (!st.hasVideo) return;
+      if (!st.hasMedia || st.mediaType !== 'video') return;
       st.trimIn = videoEl.currentTime;
       if (st.trimOut !== null && st.trimOut <= st.trimIn) st.trimOut = null;
       updateTimeUI();
@@ -995,7 +1274,7 @@ export function initVideoAnalysis(options = {}) {
   }
   if (btnSetTrimOut) {
     btnSetTrimOut.addEventListener('click', () => {
-      if (!st.hasVideo) return;
+      if (!st.hasMedia || st.mediaType !== 'video') return;
       st.trimOut = videoEl.currentTime;
       if (st.trimIn !== null && st.trimOut <= st.trimIn) st.trimIn = 0;
       updateTimeUI();
@@ -1010,22 +1289,24 @@ export function initVideoAnalysis(options = {}) {
     });
   }
 
-  // Gesture presets
   if (presetGroup) {
     presetGroup.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-va-preset]');
       if (!btn) return;
       const key = btn.dataset.vaPreset;
+      const list = SPORT_GESTURE_PRESETS[st.activeSport] || SPORT_GESTURE_PRESETS.rugby;
+      const found = list.find((p) => p.id === key);
+      if (!found) return;
+      st.activePresetId = found.id;
       presetGroup.querySelectorAll('[data-va-preset]').forEach((b) => {
         b.classList.toggle('is-active', b === btn);
       });
-      if (presetTip && GESTURE_PRESETS[key]) {
-        presetTip.textContent = GESTURE_PRESETS[key];
+      if (presetTip) {
+        presetTip.textContent = found.tip;
       }
     });
   }
 
-  // On-demand MediaPipe Pose Landmarker (runs 100% locally in browser)
   async function ensurePoseLandmarker() {
     if (st.poseLandmarker) return st.poseLandmarker;
     setStatus('Cargando detector de pose en tu navegador (primera vez)…');
@@ -1047,23 +1328,29 @@ export function initVideoAnalysis(options = {}) {
 
   if (btnDetectPose) {
     btnDetectPose.addEventListener('click', async () => {
-      if (!st.hasVideo || st.poseBusy) return;
-      if (!videoEl.paused) videoEl.pause();
+      const mediaEl = getActiveMediaEl();
+      const { w: mw, h: mh } = getMediaNaturalSize();
+      if (!st.hasMedia || !mediaEl || !mw || !mh || st.poseBusy) return;
+      if (st.mediaType === 'video' && !videoEl.paused) videoEl.pause();
       st.poseBusy = true;
       btnDetectPose.disabled = true;
       try {
         const landmarker = await ensurePoseLandmarker();
-        setStatus('Analizando postura del cuadro actual…');
+        setStatus(
+          st.mediaType === 'image'
+            ? 'Analizando postura en la imagen…'
+            : 'Analizando postura del cuadro actual…'
+        );
         const tmp = document.createElement('canvas');
-        tmp.width = videoEl.videoWidth || 640;
-        tmp.height = videoEl.videoHeight || 360;
-        tmp.getContext('2d').drawImage(videoEl, 0, 0, tmp.width, tmp.height);
+        tmp.width = mw;
+        tmp.height = mh;
+        tmp.getContext('2d').drawImage(mediaEl, 0, 0, tmp.width, tmp.height);
         const result = landmarker.detect(tmp);
         if (!result || !result.landmarks || !result.landmarks[0]) {
           st.poseLandmarks = null;
           st.poseAngles = [];
           setStatus(
-            'No se distinguió una persona clara en este frame (en scrums cerrados usá el modo manual «Ángulo (3 pts)»).',
+            'No se distinguió una persona clara (en jugadas cerradas usá el modo manual «Ángulo (3 pts)»).',
             true
           );
           drawOverlay();
@@ -1098,7 +1385,6 @@ export function initVideoAnalysis(options = {}) {
           });
         });
 
-        // Trunk inclination vs horizontal (shoulder-to-hip)
         if (visOk([11, 23])) {
           const deg = computeLineInclinationDeg(toPx(11), toPx(23));
           computed.push({
@@ -1111,7 +1397,7 @@ export function initVideoAnalysis(options = {}) {
         }
 
         st.poseAngles = computed;
-        setStatus(`Pose detectada: ${computed.length} ángulos calculados en este frame.`);
+        setStatus(`Pose detectada: ${computed.length} ángulos calculados.`);
         renderAnglesPanel();
         updateActionButtons();
         drawOverlay();
@@ -1122,18 +1408,19 @@ export function initVideoAnalysis(options = {}) {
         );
       } finally {
         st.poseBusy = false;
-        btnDetectPose.disabled = !st.hasVideo;
+        btnDetectPose.disabled = !st.hasMedia;
       }
     });
   }
 
-  // Export & Session Snapshots
   if (btnExportPng) {
     btnExportPng.addEventListener('click', () => {
       const url = renderCompositeSnapshotDataUrl();
       if (!url) return;
-      const stamp = formatSec(videoEl.currentTime).replace('.', '-');
-      downloadDataUrl(url, `tactika-video-${stamp}.png`);
+      const stamp = st.mediaType === 'image'
+        ? `imagen-${st.activeSport}`
+        : `video-${formatSec(videoEl.currentTime).replace('.', '-')}`;
+      downloadDataUrl(url, `tactika-${stamp}.png`);
       showToast('Captura PNG anotada descargada');
     });
   }
@@ -1142,30 +1429,46 @@ export function initVideoAnalysis(options = {}) {
     btnSaveSnapshot.addEventListener('click', () => {
       const url = renderCompositeSnapshotDataUrl();
       if (!url) return;
-      const stamp = formatSec(videoEl.currentTime);
-      st.snapshots.unshift({
-        dataUrl: url,
-        label: `Frame ${stamp}`,
-        stamp: stamp.replace('.', '-')
-      });
+      if (st.mediaType === 'image') {
+        st.imageSnapCounter += 1;
+        st.snapshots.unshift({
+          dataUrl: url,
+          label: `Imagen ${st.imageSnapCounter}`,
+          stamp: `img-${st.imageSnapCounter}`
+        });
+      } else {
+        const stamp = formatSec(videoEl.currentTime);
+        st.snapshots.unshift({
+          dataUrl: url,
+          label: `Frame ${stamp}`,
+          stamp: stamp.replace('.', '-')
+        });
+      }
       if (st.snapshots.length > 8) st.snapshots.pop();
       renderSnapshotsList();
-      showToast('Frame guardado en la sesión');
+      showToast(st.mediaType === 'image' ? 'Captura guardada en la sesión' : 'Frame guardado en la sesión');
     });
   }
 
-  // Keep overlay synced on resize & keyboard shortcuts inside video tab
   window.addEventListener('resize', () => {
-    if (st.activeView === 'video' && st.hasVideo) {
+    if (st.activeView === 'video' && st.hasMedia) {
       syncOverlaySize();
       drawOverlay();
     }
   });
 
   window.addEventListener('keydown', (e) => {
-    if (st.activeView !== 'video' || !st.hasVideo) return;
+    if (st.activeView !== 'video' || !st.hasMedia) return;
     const tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === 'Escape' && st.pendingAnglePts.length > 0) {
+      st.pendingAnglePts = [];
+      updateToolBanner();
+      updateActionButtons();
+      drawOverlay();
+      return;
+    }
+    if (st.mediaType !== 'video') return;
     if (e.code === 'ArrowLeft') {
       e.preventDefault();
       stepFrame(-1);
@@ -1178,5 +1481,10 @@ export function initVideoAnalysis(options = {}) {
     }
   });
 
-  return { switchWorkspaceView };
+  renderGesturePresetsForSport(getActiveSport());
+
+  return {
+    switchWorkspaceView,
+    onSportChange: (sportId) => renderGesturePresetsForSport(sportId)
+  };
 }

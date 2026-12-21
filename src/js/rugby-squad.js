@@ -1,6 +1,7 @@
 const STORAGE_SQUADS_KEY = 'tactika_rugby_squads_v1';
 const STORAGE_SPORT_SQUADS_KEY = 'tactika_sport_squads_v1';
 const STORAGE_SHOW_ON_BOARD_KEY = 'tactika_show_squad_board_v1';
+const STORAGE_RIVALS_KEY = 'tactika_squad_rivals_v1';
 
 export const RUGBY_DIVISIONS = [
   { id: 'primera', label: 'Primera', badge: 'PRIMERA DIVISIÓN' },
@@ -1176,6 +1177,7 @@ export function createRugbySquadManager(deps) {
   const btnApplyDorsals = document.getElementById('btnApplySquadDorsals');
   const btnLoadFormation = document.getElementById('btnLoadSquadFormation');
   const btnExportPoster = document.getElementById('btnExportSquadPoster');
+  const rivalInputEl = document.getElementById('squadRivalInput');
   const pitchTitleEl = document.getElementById('squadPitchTitle');
   const pitchCanvasEl = document.getElementById('squadPitchCanvas');
   const startersLabelEl = document.getElementById('squadStartersLabel');
@@ -1185,6 +1187,51 @@ export function createRugbySquadManager(deps) {
   const startersCountEl = document.getElementById('squadStartersCount');
   const subsCountEl = document.getElementById('squadSubsCount');
   const photoInputEl = document.getElementById('squadPhotoInput');
+
+  function loadRivalsMap() {
+    try {
+      const raw = localStorage.getItem(STORAGE_RIVALS_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveRivalsMap(map) {
+    try {
+      localStorage.setItem(STORAGE_RIVALS_KEY, JSON.stringify(map || {}));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  const rivalsByKey = loadRivalsMap();
+  function getCurrentRivalKey() {
+    return activeSport + '_' + activeDivision;
+  }
+  function getCurrentRivalName() {
+    return String(rivalsByKey[getCurrentRivalKey()] || '').trim();
+  }
+  function setCurrentRivalName(val) {
+    const clean = String(val || '').trim().slice(0, 48);
+    if (clean) {
+      rivalsByKey[getCurrentRivalKey()] = clean;
+    } else {
+      delete rivalsByKey[getCurrentRivalKey()];
+    }
+    saveRivalsMap(rivalsByKey);
+  }
+  function slugifyFilePart(str) {
+    return String(str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 32);
+  }
 
   function getDivData(sportIdOpt, divisionIdOpt) {
     const sp = sportIdOpt || activeSport;
@@ -1508,6 +1555,10 @@ export function createRugbySquadManager(deps) {
     const meta = getEffectiveMeta(activeSport, divData);
     const { starters, subs } = splitPlayers(divData, meta);
 
+    if (rivalInputEl && document.activeElement !== rivalInputEl) {
+      rivalInputEl.value = getCurrentRivalName();
+    }
+
     if (panelTitleEl) {
       panelTitleEl.textContent = cfg.panelTitle;
     }
@@ -1761,15 +1812,39 @@ export function createRugbySquadManager(deps) {
 
     const headlineSuffix =
       activeSport === 'football' ? ' (' + String(meta.variant || '11v11').toUpperCase() + ')' : '';
+    const rivalName = (rivalInputEl ? rivalInputEl.value : getCurrentRivalName()).trim();
+
     g.fillStyle = '#38BDF8';
     g.font = '700 17px "JetBrains Mono", monospace';
     g.textAlign = 'left';
     g.textBaseline = 'top';
-    g.fillText(cfg.posterHeadline + headlineSuffix + ' · ' + dateLabel, titleX, 42);
+    g.fillText(cfg.posterHeadline + headlineSuffix + ' · ' + dateLabel, titleX, rivalName ? 28 : 42);
 
     g.fillStyle = '#F8FAFC';
-    g.font = '700 52px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
-    g.fillText(fitCanvasText(g, clubName.toUpperCase(), 640), titleX, 72);
+    g.font = rivalName
+      ? '700 46px "Barlow Condensed", "Plus Jakarta Sans", sans-serif'
+      : '700 52px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+    g.fillText(fitCanvasText(g, clubName.toUpperCase(), 640), titleX, rivalName ? 56 : 72);
+
+    if (rivalName) {
+      const vsText = 'VS ' + rivalName.toUpperCase();
+      g.font = '700 22px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+      const vsLabel = fitCanvasText(g, vsText, 610);
+      const vsPillW = Math.ceil(g.measureText(vsLabel).width + 24);
+      const vsY = 114;
+      g.save();
+      roundRectPath(g, titleX, vsY, vsPillW, 34, 7);
+      g.fillStyle = 'rgba(56, 189, 248, 0.16)';
+      g.fill();
+      g.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+      g.lineWidth = 1.4;
+      g.stroke();
+      g.fillStyle = '#7DD3FC';
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      g.fillText(vsLabel, titleX + 12, vsY + 17);
+      g.restore();
+    }
 
     g.font = '700 23px "Barlow Condensed", sans-serif';
     const divTxt = divMeta.badge;
@@ -1978,8 +2053,15 @@ export function createRugbySquadManager(deps) {
       }
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
+      const rivalSlug = slugifyFilePart(rivalName);
       link.href = url;
-      link.download = 'plantel-' + activeSport + '-' + activeDivision + '-dia-de-partido.png';
+      link.download =
+        'plantel-' +
+        activeSport +
+        '-' +
+        activeDivision +
+        (rivalSlug ? '-vs-' + rivalSlug : '') +
+        '-dia-de-partido.png';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -2077,6 +2159,12 @@ export function createRugbySquadManager(deps) {
 
   if (btnLoadFormation) {
     btnLoadFormation.addEventListener('click', loadFormationToBoard);
+  }
+
+  if (rivalInputEl) {
+    rivalInputEl.addEventListener('input', () => {
+      setCurrentRivalName(rivalInputEl.value);
+    });
   }
 
   if (btnExportPoster) {

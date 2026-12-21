@@ -481,18 +481,30 @@ function timingSafeHexEqual(a: string, b: string): boolean {
   }
 }
 
-function verifyStripeSignature(rawBody: Buffer, sigHeader: string | undefined, secret: string): boolean {
+function getPaddleApiBase(): string {
+  const env = (process.env.PADDLE_ENV || 'sandbox').trim().toLowerCase();
+  return env === 'live' || env === 'production'
+    ? 'https://api.paddle.com'
+    : 'https://sandbox-api.paddle.com';
+}
+
+function verifyPaddleSignature(rawBody: Buffer, sigHeader: string | undefined, secret: string): boolean {
   if (!sigHeader || !secret) return false;
-  const parts = sigHeader.split(',');
+  const parts = sigHeader.split(';');
   let timestamp = '';
   const signatures: string[] = [];
   for (const part of parts) {
     const [k, v] = part.split('=');
-    if (k === 't' && v) timestamp = v.trim();
-    if (k === 'v1' && v) signatures.push(v.trim());
+    const key = (k || '').trim();
+    const val = (v || '').trim();
+    if (key === 'ts' && val) timestamp = val;
+    if (key === 'h1' && val) signatures.push(val);
   }
-  if (!timestamp || signatures.length === 0) return false;
-  const signedPayload = `${timestamp}.${rawBody.toString('utf8')}`;
+  if (!timestamp || !/^\d+$/.test(timestamp) || signatures.length === 0) return false;
+  const tsNum = Number(timestamp);
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(tsNum) || Math.abs(nowSec - tsNum) > 300) return false;
+  const signedPayload = `${timestamp}:${rawBody.toString('utf8')}`;
   const expected = crypto.createHmac('sha256', secret).update(signedPayload).digest('hex');
   return signatures.some((sig) => timingSafeHexEqual(expected, sig));
 }
@@ -566,62 +578,73 @@ async function createMercadoPagoCheckout(
   return { checkoutUrl: data.init_point };
 }
 
-async function createStripeCheckout(
+async function createPaddleCheckout(
   user: VerifiedFirebaseUser,
   planMeta: BillingPlanMeta,
   cadence: 'monthly' | 'annual'
 ): Promise<{ checkoutUrl: string } | { error: string; status: number }> {
-  const secretKey = (process.env.STRIPE_SECRET_KEY || '').trim();
-  if (!secretKey) {
+  const apiKey = (process.env.PADDLE_API_KEY || '').trim();
+  if (!apiKey) {
     return {
       status: 501,
-      error: 'Configurá STRIPE_SECRET_KEY en tu archivo .env para habilitar suscripciones internacionales con tarjeta.'
+      error: 'Configurá PADDLE_API_KEY en tu archivo .env para habilitar suscripciones internacionales con Paddle.'
     };
   }
 
-  const unitAmountCents =
-    (cadence === 'annual' ? planMeta.usdAnnualMonthly * 12 : planMeta.usdMonthly) * 100;
-  const interval = cadence === 'annual' ? 'year' : 'month';
+  const rawPriceId =
+    planMeta.id === 'club'
+      ? cadence === 'annual'
+        ? process.env.PADDLE_PRICE_CLUB_ANNUAL || process.env.PADDLE_PRICE_CLUB_MONTHLY
+        : process.env.PADDLE_PRICE_CLUB_MONTHLY
+      : cadence === 'annual'
+        ? process.env.PADDLE_PRICE_PRO_ANNUAL || process.env.PADDLE_PRICE_PRO_MONTHLY
+        : process.env.PADDLE_PRICE_PRO_MONTHLY;
+  const priceId = (rawPriceId || '').trim();
 
-  const params = new URLSearchParams();
-  params.set('mode', 'subscription');
-  params.set('success_url', `${PUBLIC_APP_URL}/?billing=stripe_success&session_id={CHECKOUT_SESSION_ID}`);
-  params.set('cancel_url', `${PUBLIC_APP_URL}/?billing=stripe_cancelled`);
-  params.set('client_reference_id', user.uid);
-  if (user.email) params.set('customer_email', user.email);
-  params.set('metadata[uid]', user.uid);
-  params.set('metadata[plan]', planMeta.id);
-
-  const configuredPriceId =
-    planMeta.id === 'club' ? process.env.STRIPE_PRICE_CLUB_MONTHLY : process.env.STRIPE_PRICE_PRO_MONTHLY;
-  if (configuredPriceId && cadence === 'monthly') {
-    params.set('line_items[0][price]', configuredPriceId.trim());
-    params.set('line_items[0][quantity]', '1');
-  } else {
-    params.set('line_items[0][price_data][currency]', 'usd');
-    params.set('line_items[0][price_data][unit_amount]', String(unitAmountCents));
-    params.set('line_items[0][price_data][recurring][interval]', interval);
-    params.set('line_items[0][price_data][product_data][name]', planMeta.name);
-    params.set('line_items[0][quantity]', '1');
+  if (!priceId) {
+    return {
+      status: 501,
+      error: 'Configurá el PADDLE_PRICE_* correspondiente en tu archivo .env para iniciar el checkout con Paddle.'
+    };
   }
 
-  const resp = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+  const payload: Record<string, unknown> = {
+    collection_mode: 'automatic',
+    items: [{ price_id: priceId, quantity: 1 }],
+    custom_data: {
+      uid: user.uid,
+      plan: planMeta.id,
+      cadence
+    },
+    checkout: {
+      url: `${PUBLIC_APP_URL}/?billing=paddle_return`
+    }
+  };
+  if (user.email) {
+    payload.customer_details = { email: user.email };
+  }
+
+  const resp = await fetch(`${getPaddleApiBase()}/transactions`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${secretKey}`,
-      'Content-Type': 'application/x-www-form-urlencoded'
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json'
     },
-    body: params.toString()
+    body: JSON.stringify(payload)
   });
 
-  const data = (await resp.json().catch(() => ({}))) as { url?: string; error?: { message?: string } };
-  if (!resp.ok || !data.url) {
+  const body = (await resp.json().catch(() => ({}))) as {
+    data?: { checkout?: { url?: string } };
+    error?: { detail?: string };
+  };
+  const checkoutUrl = body?.data?.checkout?.url || '';
+  if (!resp.ok || !checkoutUrl) {
     return {
       status: 502,
-      error: (data.error && data.error.message) || 'Stripe no devolvió una URL de checkout.'
+      error: (body.error && body.error.detail) || 'Paddle no devolvió una URL de checkout.'
     };
   }
-  return { checkoutUrl: data.url };
+  return { checkoutUrl };
 }
 
 async function startServer(): Promise<void> {
@@ -629,16 +652,16 @@ async function startServer(): Promise<void> {
   app.set('trust proxy', true);
 
   // Raw body parser only for webhooks that require HMAC signature validation
-  app.post('/api/billing/webhook/stripe', express.raw({ type: 'application/json' }), (req: Request, res: Response) => {
-    const secret = (process.env.STRIPE_WEBHOOK_SECRET || '').trim();
+  app.post('/api/billing/webhook/paddle', express.raw({ type: 'application/json' }), (req: Request, res: Response) => {
+    const secret = (process.env.PADDLE_WEBHOOK_SECRET || '').trim();
     if (!secret) {
-      res.status(501).json({ error: 'STRIPE_WEBHOOK_SECRET no configurado' });
+      res.status(501).json({ error: 'PADDLE_WEBHOOK_SECRET no configurado' });
       return;
     }
     const rawBuf = Buffer.isBuffer(req.body) ? req.body : Buffer.from(String(req.body || ''));
-    const sigHeader = typeof req.headers['stripe-signature'] === 'string' ? req.headers['stripe-signature'] : '';
-    if (!verifyStripeSignature(rawBuf, sigHeader, secret)) {
-      res.status(400).json({ error: 'Firma Stripe inválida' });
+    const sigHeader = typeof req.headers['paddle-signature'] === 'string' ? req.headers['paddle-signature'] : '';
+    if (!verifyPaddleSignature(rawBuf, sigHeader, secret)) {
+      res.status(400).json({ error: 'Firma Paddle inválida' });
       return;
     }
     res.json({ received: true });
@@ -666,7 +689,7 @@ async function startServer(): Promise<void> {
     res.json({
       ok: true,
       mercadopagoConfigured: Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN),
-      stripeConfigured: Boolean(process.env.STRIPE_SECRET_KEY)
+      paddleConfigured: Boolean(process.env.PADDLE_API_KEY)
     });
   });
 
@@ -676,7 +699,7 @@ async function startServer(): Promise<void> {
       plans: Object.values(BILLING_PLANS),
       providers: {
         mercadopago: Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN),
-        stripe: Boolean(process.env.STRIPE_SECRET_KEY)
+        paddle: Boolean(process.env.PADDLE_API_KEY)
       }
     });
   });
@@ -1474,13 +1497,13 @@ function isAdminEmail(email: string, emailVerified: boolean): boolean {
       res.status(400).json({ error: 'Plan solicitado inválido.' });
       return;
     }
-    const provider = body.provider === 'stripe' ? 'stripe' : 'mercadopago';
+    const provider = body.provider === 'paddle' ? 'paddle' : 'mercadopago';
     const cadence = body.cadence === 'annual' ? 'annual' : 'monthly';
     const planMeta = BILLING_PLANS[planKey];
 
     const result =
-      provider === 'stripe'
-        ? await createStripeCheckout(verifiedUser, planMeta, cadence)
+      provider === 'paddle'
+        ? await createPaddleCheckout(verifiedUser, planMeta, cadence)
         : await createMercadoPagoCheckout(verifiedUser, planMeta, cadence);
 
     if ('error' in result) {
@@ -1510,74 +1533,68 @@ function isAdminEmail(email: string, emailVerified: boolean): boolean {
 
     const body = (req.body || {}) as {
       provider?: unknown;
-      sessionId?: unknown;
+      transactionId?: unknown;
       preapprovalId?: unknown;
     };
-    const provider = body.provider === 'stripe' ? 'stripe' : body.provider === 'mercadopago' ? 'mercadopago' : '';
+    const provider = body.provider === 'paddle' ? 'paddle' : body.provider === 'mercadopago' ? 'mercadopago' : '';
     if (!provider) {
       res.status(400).json({ error: 'Pasarela de pago inválida.' });
       return;
     }
 
-    if (provider === 'stripe') {
-      const secretKey = (process.env.STRIPE_SECRET_KEY || '').trim();
-      const sessionId = String(body.sessionId || '').trim();
-      if (!secretKey || !/^cs_[a-zA-Z0-9_]{8,140}$/.test(sessionId)) {
+    if (provider === 'paddle') {
+      const apiKey = (process.env.PADDLE_API_KEY || '').trim();
+      const transactionId = String(body.transactionId || '').trim();
+      if (!apiKey || !/^txn_[a-zA-Z0-9]{10,60}$/.test(transactionId)) {
         res.json({
           ok: true,
-          provider: 'stripe',
+          provider: 'paddle',
           paid: false,
           pending: true,
-          message: 'Retorno de Stripe recibido. Si ya completaste el pago, la suscripción se activará al confirmarse el webhook.'
+          message: 'Retorno de Paddle recibido. Si ya completaste el pago, la suscripción se activará al confirmarse el webhook.'
         });
         return;
       }
 
       try {
-        const resp = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, {
-          headers: { Authorization: `Bearer ${secretKey}` }
+        const resp = await fetch(`${getPaddleApiBase()}/transactions/${encodeURIComponent(transactionId)}`, {
+          headers: { Authorization: `Bearer ${apiKey}` }
         });
-        const sessionData = (await resp.json().catch(() => ({}))) as {
-          client_reference_id?: string;
-          payment_status?: string;
-          status?: string;
-          metadata?: { uid?: string; plan?: string };
+        const payload = (await resp.json().catch(() => ({}))) as {
+          data?: { status?: string; custom_data?: { uid?: string; plan?: string } };
         };
-        if (!resp.ok) {
+        if (!resp.ok || !payload.data) {
           res.json({
             ok: false,
-            provider: 'stripe',
+            provider: 'paddle',
             paid: false,
             pending: true,
-            message: 'No pudimos consultar el estado de Stripe todavía. Verificá en unos segundos.'
+            message: 'No pudimos consultar el estado de Paddle todavía. Verificá en unos segundos.'
           });
           return;
         }
-        const ownerMatch =
-          sessionData.client_reference_id === verifiedUser.uid ||
-          (sessionData.metadata && sessionData.metadata.uid === verifiedUser.uid);
-        if (!ownerMatch) {
-          res.status(403).json({ error: 'La sesión de pago no pertenece a esta cuenta.' });
+        const tx = payload.data;
+        if (tx.custom_data?.uid !== verifiedUser.uid) {
+          res.status(403).json({ error: 'La transacción de pago no pertenece a esta cuenta.' });
           return;
         }
-        const paid = sessionData.payment_status === 'paid' || sessionData.status === 'complete';
+        const paid = tx.status === 'completed' || tx.status === 'paid' || tx.status === 'billed';
         res.json({
           ok: true,
-          provider: 'stripe',
+          provider: 'paddle',
           paid,
           pending: !paid,
-          plan: (sessionData.metadata && sessionData.metadata.plan) || 'pro',
-          sessionStatus: sessionData.status || '',
-          paymentStatus: sessionData.payment_status || ''
+          plan: tx.custom_data?.plan || 'pro',
+          transactionStatus: tx.status || ''
         });
         return;
       } catch {
         res.json({
           ok: false,
-          provider: 'stripe',
+          provider: 'paddle',
           paid: false,
           pending: true,
-          message: 'Error temporal consultando Stripe.'
+          message: 'Error temporal consultando Paddle.'
         });
         return;
       }

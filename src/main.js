@@ -8,6 +8,7 @@ const appApi = initApp();
 initPwaControls({ showToast: appApi && appApi.showToast });
 initVideoAnalysis({
   showToast: appApi && appApi.showToast,
-  getClubName: appApi && appApi.getClubName
+  getClubName: appApi && appApi.getClubName,
+  getActiveSport: appApi && appApi.getActiveSport
 });
 bootFirebaseBridge();

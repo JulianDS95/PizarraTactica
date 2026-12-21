@@ -9134,7 +9134,7 @@ if (btnStartSubscriptionCheckout) {
       }
       if (resp.ok && data && data.checkoutUrl) {
         if (billingBackendNotice) {
-          billingBackendNotice.textContent = 'Checkout listo. Redirigiendo a ' + (selectedBillProvider === 'stripe' ? 'Stripe' : 'Mercado Pago') + '...';
+          billingBackendNotice.textContent = 'Checkout listo. Redirigiendo a ' + (selectedBillProvider === 'paddle' ? 'Paddle' : 'Mercado Pago') + '...';
         }
         window.location.href = data.checkoutUrl;
         return;
@@ -10291,7 +10291,7 @@ async function handleBillingReturnParams() {
   billingReturnHandled = true;
 
   const cleanUrl = window.location.pathname + (window.location.hash || '');
-  const sessionId = params.get('session_id') || '';
+  const transactionId = params.get('transaction_id') || params.get('_ptxn') || '';
   const preapprovalId = params.get('preapproval_id') || params.get('id') || '';
   try {
     history.replaceState(null, '', cleanUrl);
@@ -10299,7 +10299,7 @@ async function handleBillingReturnParams() {
     // ignore
   }
 
-  if (billingFlag === 'stripe_cancelled') {
+  if (billingFlag === 'paddle_cancelled') {
     showAppView();
     showToast('Pago cancelado. Podés reintentar cuando quieras desde Planes.');
     openBillingModal();
@@ -10307,8 +10307,8 @@ async function handleBillingReturnParams() {
   }
 
   const provider =
-    billingFlag === 'stripe_success'
-      ? 'stripe'
+    billingFlag === 'paddle_return' || billingFlag === 'paddle_success'
+      ? 'paddle'
       : billingFlag === 'mercadopago_return'
         ? 'mercadopago'
         : '';
@@ -10336,7 +10336,7 @@ async function handleBillingReturnParams() {
       },
       body: JSON.stringify({
         provider: provider,
-        sessionId: sessionId,
+        transactionId: transactionId,
         preapprovalId: preapprovalId
       })
     });
@@ -11874,6 +11874,9 @@ markPlayClean();
     showToast,
     getClubName: function () {
       return state.clubName || '';
+    },
+    getActiveSport: function () {
+      return state.sport || 'rugby';
     }
   };
 }
