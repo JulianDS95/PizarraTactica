@@ -54,7 +54,7 @@ export const SPORTS_CATALOG = {
       { id: 'f_freekick', label: '11v11 · Tiro libre frontal', mode: 'half', teamSize: 11 },
       { id: 'f9_corner', label: '9v9 · Tiro de esquina / Área', mode: 'half', teamSize: 9 },
       { id: 'f7_corner', label: '7v7 · Tiro de esquina / Área', mode: 'half', teamSize: 7 },
-      { id: 'f5_corner', label: '5v5 · Balón parado / Córner', mode: 'half', teamSize: 5 }
+      { id: 'f5_corner', label: '5v5 · Pelota parada / Córner', mode: 'half', teamSize: 5 }
     ]
   },
   futsal: {
@@ -63,12 +63,12 @@ export const SPORTS_CATALOG = {
     shortLabel: 'Futsal 5v5',
     headline: 'Rotaciones 4-0, 3-1 pívot, arquero-jugador y 10m',
     accent: '#14B8A6',
-    ballName: 'Balón de futsal',
+    ballName: 'Pelota de futsal',
     tokenRadius: 20,
     categories: ['Primera / AFA', 'Reserva', 'Inferiores', 'Sub-20', 'Femenino', 'Amateur'],
     modes: [
       { id: 'full', label: 'Cancha completa (5v5)' },
-      { id: 'half', label: 'Media cancha · Balón parado' }
+      { id: 'half', label: 'Media cancha · Pelota parada' }
     ],
     defaultMode: 'full',
     formations: [
@@ -86,7 +86,7 @@ export const SPORTS_CATALOG = {
     shortLabel: 'Básquet 5v5',
     headline: 'Pick & Roll, Horns, 5-Out y defensa zonal',
     accent: '#F59E0B',
-    ballName: 'Balón naranja',
+    ballName: 'Pelota naranja',
     tokenRadius: 19,
     categories: ['Primera', 'Liga / Federal', 'U19', 'U17', 'U15', 'U13 / Formativas', 'Femenino'],
     modes: [
@@ -107,7 +107,7 @@ export const SPORTS_CATALOG = {
     shortLabel: 'Vóley 6v6',
     headline: 'Rotaciones Z1–Z6, recepción K1 y cobertura',
     accent: '#38BDF8',
-    ballName: 'Balón de vóley',
+    ballName: 'Pelota de vóley',
     tokenRadius: 20,
     categories: ['División de Honor / Primera', 'Sub-21', 'Sub-18', 'Sub-16', 'Sub-14', 'Maxivóley'],
     modes: [
@@ -1524,7 +1524,7 @@ export function buildSportStarterPlays(sportId) {
         mode: 'half',
         phase: 'defense',
         name: 'Zona 2-3 · Ajuste al lado fuerte',
-        notes: 'Ante balón en ala izquierda, #1 presiona balón, #3 sale al perímetro y #5 cierra pintura.',
+        notes: 'Ante pelota en ala izquierda, #1 presiona pelota, #3 sale al perímetro y #5 cierra pintura.',
         lineCount: 5,
         showRival: true,
         onlyCelulas: false,

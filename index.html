@@ -6,12 +6,12 @@
     <title>Táctika · Pizarra Táctica Multi-Deporte y Playbook para Clubes</title>
     <meta
       name="description"
-      content="Plataforma táctica multi-deporte para Rugby, Fútbol, Básquet, Vóley, Hockey y Handball. Diseñá jugadas paso a paso, presentalas en vivo con QR y exportá tu playbook en PDF y GIF."
+      content="Plataforma táctica multi-deporte para rugby, fútbol, básquet, vóley, hockey y handball. Diseñá jugadas paso a paso, presentalas en vivo con QR y exportá tu playbook en PDF y GIF."
     />
     <meta property="og:title" content="Táctika · Pizarra Táctica Multi-Deporte y Playbook para Clubes" />
     <meta
       property="og:description"
-      content="Plataforma táctica multi-deporte para Rugby, Fútbol, Básquet, Vóley, Hockey y Handball. Diseñá jugadas paso a paso, presentalas en vivo con QR y exportá tu playbook en PDF y GIF."
+      content="Plataforma táctica multi-deporte para rugby, fútbol, básquet, vóley, hockey y handball. Diseñá jugadas paso a paso, presentalas en vivo con QR y exportá tu playbook en PDF y GIF."
     />
     <meta property="og:type" content="website" />
     <meta name="theme-color" content="#0b0d11" />
@@ -50,9 +50,9 @@
         <section class="landing-hero">
           <div>
             <div class="landing-eyebrow">Plataforma táctica multi-deporte para cuerpos técnicos</div>
-            <h1 class="landing-headline">Diseñá jugadas en segundos. Presentalas en vivo al plantel.</h1>
+            <h1 class="landing-headline">Diseñá jugadas en segundos. Presentalas en vivo al plantel</h1>
             <p class="landing-subtitle">
-              Armá secuencias paso a paso para Rugby, Fútbol, Futsal, Básquet, Vóley, Hockey y Handball. Exportá tu playbook completo en PDF con escudo del club, generá GIFs listos para WhatsApp y compartí el modo vivo en el vestuario con un solo código o QR.
+              Armá secuencias paso a paso para rugby, fútbol, futsal, básquet, vóley, hockey y handball. Exportá tu playbook completo en PDF con escudo del club, generá GIFs listos para WhatsApp y compartí el modo vivo en el vestuario con un solo código o QR.
             </p>
             <div class="landing-cta-row">
               <button id="btnHeroStartTrial" type="button" class="btn btn-primary">Empezar prueba de 14 días</button>
@@ -100,7 +100,7 @@
             <div>
               <h2 class="landing-section-title">Un solo sistema táctico para todo el club</h2>
               <p class="landing-section-sub">
-                Cada deporte carga su cancha reglamentaria, balón específico, plantillas iniciales y secuencias listas para adaptar a tu categoría.
+                Cada deporte carga su cancha reglamentaria, pelota específica, plantillas iniciales y secuencias listas para adaptar a tu categoría.
               </p>
             </div>
           </div>
@@ -112,7 +112,7 @@
             <div>
               <h2 class="landing-section-title">Pensado para cancha, video y vestuario</h2>
               <p class="landing-section-sub">
-                Eliminá planillas sueltas y capturas borrosas: todo tu playbook queda ordenado, versionado y accesible desde cualquier celular.
+                Todo tu playbook queda ordenado, versionado y accesible desde cualquier celular.
               </p>
             </div>
           </div>
@@ -126,7 +126,7 @@
             </article>
             <article class="bento-card">
               <div class="bento-num">02 · Modo vivo con QR</div>
-              <h3 class="bento-title">Charla técnica sin cables</h3>
+              <h3 class="bento-title">Charla técnica</h3>
               <p class="bento-desc">
                 Presentá en pantalla completa con lápiz libre y flechas tácticas. Mostrá el código QR en la charla para que los jugadores sigan cada paso desde su teléfono en modo solo lectura.
               </p>
@@ -629,7 +629,7 @@
           <div id="multiSportToolbar" class="toolbar is-hidden">
             <div id="footballSizeGroup" class="toolbar-group is-hidden">
               <span class="group-label">Jugadores:</span>
-              <div class="segmented" role="group" aria-label="Cantidad de jugadores en Fútbol">
+              <div class="segmented" role="group" aria-label="Cantidad de jugadores en fútbol">
                 <button type="button" class="seg-btn num-btn active" data-fb-size="11">11v11</button>
                 <button type="button" class="seg-btn num-btn" data-fb-size="9">9v9</button>
                 <button type="button" class="seg-btn num-btn" data-fb-size="7">7v7</button>
@@ -877,8 +877,8 @@
               </div>
 
               <div id="squadVariantRow" class="squad-variant-row is-hidden">
-                <span class="field-label" style="margin-bottom:4px;">Modalidad de Fútbol</span>
-                <div id="squadVariantTabs" class="squad-variant-tabs" role="group" aria-label="Modalidad de Fútbol en plantel">
+                <span class="field-label" style="margin-bottom:4px;">Modalidad de fútbol</span>
+                <div id="squadVariantTabs" class="squad-variant-tabs" role="group" aria-label="Modalidad de fútbol en plantel">
                   <button type="button" class="squad-variant-btn active" data-squad-variant="11v11">11v11</button>
                   <button type="button" class="squad-variant-btn" data-squad-variant="9v9">9v9</button>
                   <button type="button" class="squad-variant-btn" data-squad-variant="7v7">7v7</button>
@@ -1125,6 +1125,7 @@
             </div>
             <div class="va-header-actions">
               <input id="vaVideoInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/*,image/png,image/jpeg,image/webp,image/*" class="hidden-input" />
+              <button id="btnVaCompareToggle" type="button" class="btn btn-secondary btn-sm" aria-pressed="false" title="Comparar lado a lado con otro video, imagen o captura">Comparar A/B</button>
               <button id="btnVaUpload" type="button" class="btn btn-primary btn-sm">Cargar video / imagen</button>
               <button id="btnVaExportPng" type="button" class="btn btn-emerald btn-sm" disabled>Descargar PNG anotado</button>
             </div>
@@ -1132,11 +1133,20 @@
 
           <div class="va-toolbar" role="toolbar" aria-label="Herramientas de medición y dibujo">
             <div class="va-tool-group" id="vaToolGroup">
+              <button type="button" class="va-tool-btn" data-va-tool="select" title="Seleccioná ángulos en la imagen o ajustá los puntos de tus ángulos manuales">
+                <span>↖ Seleccionar</span>
+              </button>
               <button type="button" class="va-tool-btn is-active" data-va-tool="angle" title="Hacé clic en 3 puntos: extremo → vértice → extremo">
                 <span>∠ Ángulo (3 pts)</span>
               </button>
               <button type="button" class="va-tool-btn" data-va-tool="line" title="Trazá un eje de columna, piso o empuje">
                 <span>╱ Línea / eje</span>
+              </button>
+              <button type="button" class="va-tool-btn" data-va-tool="hline" title="Colocá una línea horizontal de tope (ej. altura de cadera u hombros)">
+                <span>━ Tope horiz.</span>
+              </button>
+              <button type="button" class="va-tool-btn" data-va-tool="vline" title="Colocá una línea vertical de tope (ej. plomada de rodilla o pie)">
+                <span>┃ Tope vert.</span>
               </button>
               <button type="button" class="va-tool-btn" data-va-tool="arrow" title="Marcá dirección de fuerza o carrera">
                 <span>↗ Flecha</span>
@@ -1162,22 +1172,60 @@
             </div>
           </div>
 
-          <div id="vaStage" class="va-stage">
-            <div id="vaDropPrompt" class="va-drop-prompt" role="button" tabindex="0">
-              <div class="va-drop-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="23 7 16 12 23 17 23 7"></polygon>
-                  <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
-                </svg>
+          <div id="vaStagesGrid" class="va-stages-grid">
+            <div id="vaStage" class="va-stage">
+              <span id="vaStageTagA" class="va-pane-tag is-hidden">A · Actual</span>
+              <div id="vaDropPrompt" class="va-drop-prompt" role="button" tabindex="0">
+                <div class="va-drop-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                  </svg>
+                </div>
+                <div class="va-drop-title">Arrastrá un video o imagen, o tocá para elegir</div>
+                <div class="va-drop-sub">Ideal en vista lateral o cámara lenta. Soporta video (MP4, MOV, WebM) e imágenes (JPG, PNG, WebP).</div>
+                <button id="btnVaUploadInner" type="button" class="btn btn-primary btn-sm">Elegir video o imagen</button>
               </div>
-              <div class="va-drop-title">Arrastrá un video o imagen, o tocá para elegir</div>
-              <div class="va-drop-sub">Ideal en vista lateral o cámara lenta. Soporta video (MP4, MOV, WebM) e imágenes (JPG, PNG, WebP).</div>
-              <button id="btnVaUploadInner" type="button" class="btn btn-primary btn-sm">Elegir video o imagen</button>
+              <video id="vaVideoEl" class="va-video is-hidden" playsinline muted preload="auto"></video>
+              <img id="vaImageEl" class="va-video is-hidden" alt="Imagen para análisis biomecánico" />
+              <canvas id="vaOverlayCanvas" class="va-overlay-canvas is-hidden"></canvas>
+              <div id="vaToolBanner" class="va-tool-banner is-hidden" aria-live="polite"></div>
+              <div id="vaDetectOverlay" class="va-detect-overlay is-hidden" aria-live="polite">
+                <div class="va-spinner" aria-hidden="true"></div>
+                <span id="vaDetectOverlayText">Analizando pose en este cuadro…</span>
+              </div>
             </div>
-            <video id="vaVideoEl" class="va-video is-hidden" playsinline muted preload="auto"></video>
-            <img id="vaImageEl" class="va-video is-hidden" alt="Imagen para análisis biomecánico" />
-            <canvas id="vaOverlayCanvas" class="va-overlay-canvas is-hidden"></canvas>
-            <div id="vaToolBanner" class="va-tool-banner is-hidden" aria-live="polite"></div>
+
+            <div id="vaComparePane" class="va-compare-pane is-hidden" aria-label="Referencia B para comparación lado a lado">
+              <input id="vaRefInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/*,image/png,image/jpeg,image/webp,image/*" class="hidden-input" />
+              <div class="va-compare-head">
+                <span class="va-pane-tag is-inline">B · Referencia</span>
+                <div class="va-compare-head-actions">
+                  <button id="btnVaRefUpload" type="button" class="btn btn-secondary btn-xs">Cargar ref.</button>
+                  <button id="btnVaRefCloneA" type="button" class="btn btn-ghost btn-xs" disabled title="Fijar una copia del frame actual de A como referencia B">Clonar A</button>
+                  <label class="va-sync-chip" title="Reproducir o pausar ambos videos a la vez">
+                    <input id="vaCompareSync" type="checkbox" checked />
+                    <span>Sync</span>
+                  </label>
+                  <button id="btnVaRefClose" type="button" class="btn btn-ghost btn-xs" aria-label="Cerrar comparación">×</button>
+                </div>
+              </div>
+              <div id="vaRefStage" class="va-ref-stage">
+                <div id="vaRefEmpty" class="va-ref-empty">
+                  <p>Cargá un segundo video o imagen (antes vs. después), cloná el frame actual o elegí una escena guardada.</p>
+                  <button id="btnVaRefUploadInner" type="button" class="btn btn-secondary btn-sm">Elegir referencia</button>
+                </div>
+                <video id="vaRefVideoEl" class="va-video is-hidden" playsinline muted preload="auto"></video>
+                <img id="vaRefImageEl" class="va-video is-hidden" alt="Referencia B para comparar" />
+              </div>
+              <div id="vaRefControls" class="va-compare-controls is-hidden">
+                <button id="btnVaRefPrevFrame" type="button" class="btn btn-ghost btn-xs">−1</button>
+                <button id="btnVaRefPlayPause" type="button" class="btn btn-secondary btn-xs">▶</button>
+                <button id="btnVaRefNextFrame" type="button" class="btn btn-ghost btn-xs">+1</button>
+                <input id="vaRefSeekBar" type="range" min="0" max="100" step="0.01" value="0" class="va-seek-bar" aria-label="Posición de referencia B" />
+                <span id="vaRefTimeLabel" class="va-time-label">0.00s</span>
+              </div>
+            </div>
           </div>
 
           <div id="vaControls" class="va-controls is-disabled">
@@ -1198,6 +1246,7 @@
                   <button type="button" class="va-speed-btn is-active" data-va-speed="0.5">0.5×</button>
                   <button type="button" class="va-speed-btn" data-va-speed="0.75">0.75×</button>
                   <button type="button" class="va-speed-btn" data-va-speed="1">1×</button>
+                  <button type="button" class="va-speed-btn" data-va-speed="1.5">1.5×</button>
                 </div>
                 <div class="va-trim-btns">
                   <button id="btnVaSetTrimIn" type="button" class="btn btn-ghost btn-xs" disabled title="Marcar inicio del recorte">Inicio A</button>
@@ -1227,13 +1276,81 @@
             </p>
           </div>
 
+          <div class="va-side-card" id="vaPoseCard">
+            <div class="va-side-head">
+              <h3>Detección por IA</h3>
+              <span id="vaPoseStateBadge" class="va-state-badge">Lista</span>
+            </div>
+            <div id="vaOfflineNotice" class="va-offline-notice is-hidden" role="status">
+              Estás sin conexión: la detección por IA necesita internet la primera vez para descargar el modelo. Podés seguir usando el goniómetro manual, las líneas de tope, el cuadro a cuadro y tus escenas guardadas.
+            </div>
+            <div class="va-pose-settings">
+              <div class="va-setting-row">
+                <span class="va-setting-label">Confianza mínima</span>
+                <div class="va-mini-seg" id="vaPoseThresholdGroup" role="group" aria-label="Confianza mínima de detección">
+                  <button type="button" class="va-mini-seg-btn" data-va-thresh="0.3">Baja</button>
+                  <button type="button" class="va-mini-seg-btn is-active" data-va-thresh="0.45">Media</button>
+                  <button type="button" class="va-mini-seg-btn" data-va-thresh="0.65">Alta</button>
+                </div>
+              </div>
+              <div id="vaPoseControlsRow" class="va-pose-controls-row is-hidden">
+                <label class="va-toggle-chip">
+                  <input id="vaToggleSkeleton" type="checkbox" checked />
+                  <span>Esqueleto</span>
+                </label>
+                <div class="va-pose-row-actions">
+                  <button id="btnVaResetPose" type="button" class="btn btn-ghost btn-xs is-hidden" title="Volver todas las articulaciones a la posición original de la IA">Restablecer</button>
+                  <button id="btnVaRemovePose" type="button" class="btn btn-ghost btn-xs">Quitar pose</button>
+                </div>
+              </div>
+            </div>
+            <p id="vaPoseSummary" class="va-preset-tip">
+              Cargá un video o imagen y tocá «Detectar pose (IA)» para calcular y elegir qué ángulos mostrar.
+            </p>
+          </div>
+
           <div class="va-side-card">
             <div class="va-side-head">
               <h3>Ángulos medidos</h3>
               <span id="vaAnglesCount" class="play-item-meta">0</span>
             </div>
+            <div id="vaPoseFilterBar" class="va-filter-bar is-hidden">
+              <div class="va-filter-chips" id="vaPoseFilterGroup" role="group" aria-label="Filtrar ángulos por zona del cuerpo">
+                <button type="button" class="va-chip-btn is-active" data-va-filter="all">Todos</button>
+                <button type="button" class="va-chip-btn" data-va-filter="legs">Piernas</button>
+                <button type="button" class="va-chip-btn" data-va-filter="trunk">Tronco</button>
+                <button type="button" class="va-chip-btn" data-va-filter="arms">Brazos</button>
+              </div>
+              <div class="va-bulk-actions">
+                <button id="btnVaShowAllPose" type="button" class="va-link-btn">Mostrar todos</button>
+                <button id="btnVaHideAllPose" type="button" class="va-link-btn">Ocultar todos</button>
+              </div>
+            </div>
             <div id="vaAnglesList" class="va-angles-list">
               <div class="va-empty-note">Elegí «Ángulo (3 pts)» y tocá extremo → articulación → extremo, o usá «Detectar pose (IA)».</div>
+            </div>
+          </div>
+
+          <div class="va-side-card is-hidden" id="vaGuidesCard">
+            <div class="va-side-head">
+              <h3>Líneas de tope</h3>
+              <span id="vaGuidesCount" class="play-item-meta">0</span>
+            </div>
+            <div id="vaGuidesList" class="va-angles-list"></div>
+          </div>
+
+          <div class="va-side-card" id="vaScenesCard">
+            <div class="va-side-head">
+              <h3>Escenas guardadas</h3>
+              <span id="vaScenesCount" class="play-item-meta">0</span>
+            </div>
+            <div class="va-scene-form">
+              <input id="vaSceneTitleInput" type="text" class="input input-sm" maxlength="60" placeholder="Nombre (ej. Entrada scrum · Juan)" />
+              <textarea id="vaSceneNotesInput" class="va-scene-notes" rows="2" maxlength="240" placeholder="Nota técnica opcional…"></textarea>
+              <button id="btnVaSaveScene" type="button" class="btn btn-primary btn-xs" disabled>Guardar escena en este dispositivo</button>
+            </div>
+            <div id="vaScenesList" class="va-snapshots-list">
+              <div class="va-empty-note">Guardá ángulos editados, líneas de tope y notas para volver a abrirlos o compararlos después.</div>
             </div>
           </div>
 

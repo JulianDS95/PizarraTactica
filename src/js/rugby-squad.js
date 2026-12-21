@@ -2138,7 +2138,7 @@ export function createRugbySquadManager(deps) {
       const btn = e.target.closest('.squad-variant-btn');
       if (!btn || !btn.dataset.squadVariant) return;
       setFootballVariant(btn.dataset.squadVariant);
-      deps.showToast('Plantel ajustado a Fútbol ' + btn.dataset.squadVariant);
+      deps.showToast('Plantel ajustado a fútbol ' + btn.dataset.squadVariant);
     });
   }
 

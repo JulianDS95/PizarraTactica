@@ -9968,7 +9968,7 @@ function renderLandingSportsGrid() {
     btn.type = 'button';
     btn.className = 'btn btn-secondary btn-sm';
     btn.style.alignSelf = 'flex-start';
-    btn.textContent = 'Probar pizarra de ' + meta.name;
+    btn.textContent = 'Probar pizarra de ' + meta.name.toLowerCase();
     btn.addEventListener('click', function () {
       showAppView(spId);
     });
