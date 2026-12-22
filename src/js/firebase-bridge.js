@@ -2125,14 +2125,17 @@ export async function bootFirebaseBridge() {
         handleFirestoreError(err, OperationType.WRITE, `clubs/${clubId}/subUsers/${emailLower}`);
       }
     },
-    updateClubSubUser: async ({ clubId: clubIdRaw, email: emailRaw, role: roleRaw, assignedSport: sportRaw, uid: uidOpt }) => {
+    updateClubSubUser: async ({ clubId: clubIdRaw, email: emailRaw, displayName: displayNameOpt, role: roleRaw, assignedSport: sportRaw, active: activeOpt, uid: uidOpt }) => {
       if (!auth.currentUser || !auth.currentUser.emailVerified || !clubIdRaw || !emailRaw) return;
       const clubId = sanitizeId(clubIdRaw);
       const emailLower = String(emailRaw || '').trim().toLowerCase();
       const role = roleRaw === 'coach' ? 'coach' : 'player';
       const assignedSport = sanitizeSport(sportRaw);
+      const hasNameUpdate = typeof displayNameOpt === 'string';
+      const cleanName = hasNameUpdate ? displayNameOpt.trim().slice(0, 100) : '';
+      const hasActiveUpdate = typeof activeOpt === 'boolean';
 
-      if (role === 'coach' && !stateBridge.isAdmin) {
+      if (role === 'coach' && activeOpt !== false && !stateBridge.isAdmin) {
         const coachKeys = new Set();
         (stateBridge.members || []).forEach((m) => {
           if (
@@ -2166,20 +2169,20 @@ export async function bootFirebaseBridge() {
         getDoc(assignRef).catch(() => null)
       ]);
 
+      const patch = {
+        role: role,
+        assignedSport: assignedSport,
+        updatedAt: serverTimestamp()
+      };
+      if (hasNameUpdate && cleanName) patch.displayName = cleanName;
+      if (hasActiveUpdate) patch.active = activeOpt;
+
       const batch = writeBatch(db);
       if (subSnap && subSnap.exists()) {
-        batch.update(subRef, {
-          role: role,
-          assignedSport: assignedSport,
-          updatedAt: serverTimestamp()
-        });
+        batch.update(subRef, patch);
       }
       if (assignSnap && assignSnap.exists() && assignSnap.data().clubId === clubId) {
-        batch.update(assignRef, {
-          role: role,
-          assignedSport: assignedSport,
-          updatedAt: serverTimestamp()
-        });
+        batch.update(assignRef, patch);
       }
       const targetUid =
         uidOpt ||
@@ -2190,16 +2193,29 @@ export async function bootFirebaseBridge() {
         const memberRef = doc(db, 'clubs', clubId, 'members', targetUid);
         const mSnap = await getDoc(memberRef).catch(() => null);
         if (mSnap && mSnap.exists()) {
-          batch.update(memberRef, {
-            role: role,
-            assignedSport: assignedSport,
-            updatedAt: serverTimestamp()
-          });
+          if (hasActiveUpdate && activeOpt === false && targetUid !== auth.currentUser.uid) {
+            batch.delete(memberRef);
+          } else {
+            const mPatch = {
+              role: role,
+              assignedSport: assignedSport,
+              updatedAt: serverTimestamp()
+            };
+            if (hasNameUpdate && cleanName) mPatch.displayName = cleanName;
+            batch.update(memberRef, mPatch);
+          }
         }
       }
 
       try {
         await batch.commit();
+        if (hasActiveUpdate && activeOpt === false && targetUid && targetUid !== auth.currentUser.uid) {
+          try {
+            await deleteDoc(doc(db, 'clubs', clubId, 'presence', targetUid));
+          } catch (e2) {
+            // ignore best-effort presence cleanup
+          }
+        }
       } catch (err) {
         handleFirestoreError(err, OperationType.UPDATE, `clubs/${clubId}/subUsers/${emailLower}`);
       }

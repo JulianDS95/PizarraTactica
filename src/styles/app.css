@@ -7441,3 +7441,42 @@ body.has-live-overlay .floating-assistant-btn {
   }
 }
 
+.subuser-item-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.subuser-item-wrap.is-disabled > .subuser-row {
+  opacity: 0.6;
+}
+
+.subuser-edit-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.subuser-edit-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.subuser-edit-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 560px) {
+  .subuser-edit-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+

@@ -10928,6 +10928,7 @@ const btnAdmUsrSubmit = document.getElementById('btnAdmUsrSubmit');
 const adminUsersListSection = document.getElementById('adminUsersListSection');
 const adminUsersCount = document.getElementById('adminUsersCount');
 const adminUsersList = document.getElementById('adminUsersList');
+let editingSubUserEmail = null;
 
 function getOwnedClubsList() {
   const uid = cloudSession && cloudSession.user && cloudSession.user.uid;
@@ -10959,6 +10960,83 @@ function syncAdminUsersClubFieldState() {
       });
       adminUsersClubBadge.textContent = match ? match.name || 'Club' : 'Se creará club base al guardar';
     }
+  }
+}
+
+function buildAdminUserInviteText(info) {
+  const origin = window.location.origin || '';
+  const appUrl = origin ? origin + '/' : '';
+  const sportLabel = getSportMeta(info.assignedSport || 'rugby').name;
+  const roleLabel = info.role === 'coach' ? 'Entrenador' : 'Jugador';
+  const clubLabel = info.clubName ? ' en el club ' + info.clubName : '';
+  const lines = [
+    'Hola ' + (info.displayName || '') + ' 👋',
+    'Ya te habilité el acceso a Taktika (' + sportLabel + ' · ' + roleLabel + ')' + clubLabel + ', sin suscripción.',
+    '',
+    'Para ingresar:',
+    '1. Entrá a: ' + appUrl,
+    '2. Tocá "Iniciar sesión" → "Continuar con Google" con el correo ' + info.email +
+      (info.passwordCreated ? ' (o usá la contraseña que te pasé).' : '.')
+  ];
+  return lines.join('\n');
+}
+
+function showAdminUserInviteActions(message, kind, info) {
+  if (!adminUsersFeedback) return;
+  adminUsersFeedback.classList.remove('is-hidden', 'is-ok', 'is-warn', 'is-err');
+  if (kind === 'ok' || kind === 'warn' || kind === 'err') {
+    adminUsersFeedback.classList.add('is-' + kind);
+  }
+  adminUsersFeedback.innerHTML = '';
+  const txt = document.createElement('div');
+  txt.textContent = message;
+  adminUsersFeedback.appendChild(txt);
+
+  if (info && info.email) {
+    const inviteMsg = buildAdminUserInviteText(info);
+    const bar = document.createElement('div');
+    bar.style.display = 'flex';
+    bar.style.gap = '6px';
+    bar.style.flexWrap = 'wrap';
+    bar.style.marginTop = '8px';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'btn btn-secondary btn-sm';
+    copyBtn.textContent = 'Copiar invitación';
+    copyBtn.addEventListener('click', function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(inviteMsg).then(
+          function () { showToast('Invitación copiada al portapapeles'); },
+          function () { showToast('No se pudo copiar automáticamente'); }
+        );
+      } else {
+        showToast('Copiá el enlace desde la barra del navegador');
+      }
+    });
+
+    const waLink = document.createElement('a');
+    waLink.href = 'https://api.whatsapp.com/send?text=' + encodeURIComponent(inviteMsg);
+    waLink.target = '_blank';
+    waLink.rel = 'noopener noreferrer';
+    waLink.className = 'btn btn-emerald btn-sm';
+    waLink.textContent = 'Enviar por WhatsApp ↗';
+
+    const mailLink = document.createElement('a');
+    mailLink.href =
+      'mailto:' +
+      encodeURIComponent(info.email) +
+      '?subject=' +
+      encodeURIComponent('Tu acceso a Taktika' + (info.clubName ? ' · ' + info.clubName : '')) +
+      '&body=' +
+      encodeURIComponent(inviteMsg);
+    mailLink.className = 'btn btn-ghost btn-sm';
+    mailLink.textContent = 'Enviar por Mail';
+
+    bar.appendChild(copyBtn);
+    bar.appendChild(waLink);
+    bar.appendChild(mailLink);
+    adminUsersFeedback.appendChild(bar);
   }
 }
 
@@ -11063,6 +11141,12 @@ function renderAdminUsersModal() {
     } else {
       subUsers.forEach(function (su) {
         if (!su || !su.email) return;
+        const isDisabled = su.active === false;
+        const isEditing = editingSubUserEmail === su.email;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'subuser-item-wrap' + (isDisabled ? ' is-disabled' : '');
+
         const row = document.createElement('div');
         row.className = 'subuser-row';
 
@@ -11070,10 +11154,16 @@ function renderAdminUsersModal() {
         meta.className = 'subuser-meta';
         const nameSpan = document.createElement('span');
         nameSpan.className = 'subuser-name';
-        nameSpan.textContent = su.displayName || su.email;
+        nameSpan.textContent = (su.displayName || su.email) + (isDisabled ? ' (Deshabilitado)' : '');
         const mailSpan = document.createElement('span');
         mailSpan.className = 'subuser-email';
-        mailSpan.textContent = su.email + (su.uid ? ' · activo' : ' · pendiente primer ingreso');
+        mailSpan.textContent =
+          su.email +
+          (isDisabled
+            ? ' · acceso deshabilitado'
+            : su.uid
+              ? ' · activo'
+              : ' · pendiente primer ingreso');
         meta.appendChild(nameSpan);
         meta.appendChild(mailSpan);
 
@@ -11153,6 +11243,17 @@ function renderAdminUsersModal() {
         });
         ctrls.appendChild(roleBtn);
 
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = isEditing ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
+        editBtn.textContent = isEditing ? 'Cerrar' : 'Editar';
+        editBtn.title = 'Editar nombre, restablecer contraseña, deshabilitar o reenviar acceso';
+        editBtn.addEventListener('click', function () {
+          editingSubUserEmail = isEditing ? null : su.email;
+          renderAdminUsersModal();
+        });
+        ctrls.appendChild(editBtn);
+
         const isConfirmSub = pendingSubUserRemoveEmail === su.email;
         const remSubBtn = document.createElement('button');
         remSubBtn.type = 'button';
@@ -11165,6 +11266,7 @@ function renderAdminUsersModal() {
             return;
           }
           pendingSubUserRemoveEmail = null;
+          if (editingSubUserEmail === su.email) editingSubUserEmail = null;
           const cid = (ownedClub && ownedClub.id) || cloudSession.activeClubId;
           window.PizarraCloud
             .removeClubSubUser({
@@ -11186,7 +11288,167 @@ function renderAdminUsersModal() {
 
         row.appendChild(meta);
         row.appendChild(ctrls);
-        adminUsersList.appendChild(row);
+        wrap.appendChild(row);
+
+        if (isEditing) {
+          const panel = document.createElement('div');
+          panel.className = 'subuser-edit-panel';
+
+          const nameRow = document.createElement('div');
+          nameRow.className = 'subuser-edit-row';
+          const nameInp = document.createElement('input');
+          nameInp.type = 'text';
+          nameInp.className = 'input';
+          nameInp.maxLength = 60;
+          nameInp.placeholder = 'Nombre y apellido';
+          nameInp.value = su.displayName || '';
+
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button';
+          saveBtn.className = 'btn btn-primary btn-sm';
+          saveBtn.textContent = 'Guardar cambios';
+          saveBtn.addEventListener('click', function () {
+            const cleanName = nameInp.value.trim();
+            if (!cleanName) {
+              setAdminUsersFeedback('El nombre no puede quedar vacío.', 'err');
+              return;
+            }
+            const cid = (ownedClub && ownedClub.id) || cloudSession.activeClubId;
+            saveBtn.disabled = true;
+            window.PizarraCloud
+              .updateClubSubUser({
+                clubId: cid,
+                email: su.email,
+                displayName: cleanName,
+                role: su.role,
+                assignedSport: spSel.value,
+                active: !isDisabled,
+                uid: su.uid || ''
+              })
+              .then(
+                function () {
+                  setAdminUsersFeedback('Cambios guardados para ' + cleanName + '.', 'ok');
+                  showToast('Usuario actualizado');
+                  editingSubUserEmail = null;
+                  renderAdminUsersModal();
+                },
+                function (err) {
+                  saveBtn.disabled = false;
+                  setAdminUsersFeedback((err && err.message) || 'No se pudieron guardar los cambios.', 'err');
+                }
+              );
+          });
+          nameRow.appendChild(nameInp);
+          nameRow.appendChild(saveBtn);
+          panel.appendChild(nameRow);
+
+          const actionRow = document.createElement('div');
+          actionRow.className = 'subuser-edit-actions';
+
+          const resetBtn = document.createElement('button');
+          resetBtn.type = 'button';
+          resetBtn.className = 'btn btn-secondary btn-sm';
+          resetBtn.textContent = 'Restablecer contraseña';
+          resetBtn.title = 'Envía correo oficial para elegir una nueva contraseña (si entra con contraseña)';
+          resetBtn.addEventListener('click', async function () {
+            if (!window.PizarraCloud || !window.PizarraCloud.resetPassword) return;
+            resetBtn.disabled = true;
+            try {
+              await window.PizarraCloud.resetPassword(su.email);
+              setAdminUsersFeedback(
+                'Se envió un correo de restablecimiento de contraseña a ' +
+                  su.email +
+                  ' (revisar spam). Si entra con Google, no necesita contraseña.',
+                'ok'
+              );
+              showToast('Correo de restablecimiento enviado');
+            } catch (err) {
+              const code = err && err.code;
+              if (code === 'auth/user-not-found' || code === 'auth/invalid-email') {
+                setAdminUsersFeedback(
+                  'Ese correo todavía no tiene cuenta con contraseña en Firebase. Decile que ingrese con Google usando ' +
+                    su.email +
+                    '.',
+                  'warn'
+                );
+              } else if (code === 'auth/too-many-requests') {
+                setAdminUsersFeedback('Demasiados intentos seguidos. Esperá un rato antes de reenviar.', 'warn');
+              } else {
+                setAdminUsersFeedback(
+                  (err && err.message) || 'No se pudo enviar el restablecimiento de contraseña.',
+                  'err'
+                );
+              }
+            } finally {
+              resetBtn.disabled = false;
+            }
+          });
+          actionRow.appendChild(resetBtn);
+
+          const toggleBtn = document.createElement('button');
+          toggleBtn.type = 'button';
+          toggleBtn.className = isDisabled ? 'btn btn-emerald btn-sm' : 'btn btn-danger-ghost btn-sm';
+          toggleBtn.textContent = isDisabled ? 'Habilitar usuario' : 'Deshabilitar usuario';
+          toggleBtn.addEventListener('click', function () {
+            const cid = (ownedClub && ownedClub.id) || cloudSession.activeClubId;
+            const nextActive = isDisabled;
+            toggleBtn.disabled = true;
+            window.PizarraCloud
+              .updateClubSubUser({
+                clubId: cid,
+                email: su.email,
+                role: su.role,
+                assignedSport: spSel.value,
+                active: nextActive,
+                uid: su.uid || ''
+              })
+              .then(
+                function () {
+                  const msg = nextActive
+                    ? 'Usuario ' + (su.displayName || su.email) + ' habilitado nuevamente.'
+                    : 'Usuario ' + (su.displayName || su.email) + ' deshabilitado (se quitó su acceso al club).';
+                  setAdminUsersFeedback(msg, nextActive ? 'ok' : 'warn');
+                  showToast(nextActive ? 'Usuario habilitado' : 'Usuario deshabilitado');
+                },
+                function (err) {
+                  toggleBtn.disabled = false;
+                  setAdminUsersFeedback((err && err.message) || 'No se pudo cambiar el estado.', 'err');
+                }
+              );
+          });
+          actionRow.appendChild(toggleBtn);
+
+          const invBtn = document.createElement('button');
+          invBtn.type = 'button';
+          invBtn.className = 'btn btn-ghost btn-sm';
+          invBtn.textContent = 'Reenviar invitación';
+          invBtn.addEventListener('click', function () {
+            showAdminUserInviteActions(
+              'Pasale el acceso a ' + (su.displayName || su.email) + ' para que entre con Google usando ' + su.email + ':',
+              'ok',
+              {
+                displayName: su.displayName || '',
+                email: su.email,
+                assignedSport: spSel.value,
+                role: su.role,
+                clubName: (ownedClub && ownedClub.name) || ''
+              }
+            );
+          });
+          actionRow.appendChild(invBtn);
+
+          const hint = document.createElement('div');
+          hint.className = 'logo-uploader-sub';
+          hint.style.margin = '2px 0 0';
+          hint.textContent =
+            'Para cambiar la contraseña por seguridad se envía un link al correo del usuario. Si usa Google, entra directo con su cuenta Google.';
+
+          panel.appendChild(actionRow);
+          panel.appendChild(hint);
+          wrap.appendChild(panel);
+        }
+
+        adminUsersList.appendChild(wrap);
       });
     }
   }
@@ -11200,6 +11462,7 @@ function openAdminUsersModal() {
   if (btnTopbarMore) btnTopbarMore.setAttribute('aria-expanded', 'false');
   setAdminUsersFeedback('', '');
   pendingSubUserRemoveEmail = null;
+  editingSubUserEmail = null;
   if (admUsrSport && SPORTS_CATALOG[state.sport]) {
     admUsrSport.value = state.sport;
   }
@@ -11210,6 +11473,7 @@ function openAdminUsersModal() {
 function closeAdminUsersModal() {
   if (adminUsersModal) adminUsersModal.classList.remove('open');
   pendingSubUserRemoveEmail = null;
+  editingSubUserEmail = null;
 }
 
 if (btnTopbarCreateUsers) {
@@ -11362,20 +11626,29 @@ if (adminUsersCreateForm) {
       if (admUsrPass) admUsrPass.value = '';
       if (admUsrNewClubName) admUsrNewClubName.value = '';
       if (admUsrClub && targetClubId) admUsrClub.value = targetClubId;
+      const inviteInfo = {
+        displayName: displayName,
+        email: email,
+        assignedSport: assignedSport,
+        role: role,
+        clubName: targetClubName,
+        passwordCreated: Boolean(res && res.passwordCreated)
+      };
       if (res && res.warning) {
-        setAdminUsersFeedback(res.warning, 'warn');
+        showAdminUserInviteActions(res.warning, 'warn', inviteInfo);
       } else {
-        setAdminUsersFeedback(
+        showAdminUserInviteActions(
           (res && res.passwordCreated
             ? 'Usuario creado con contraseña sin suscripción · '
-            : 'Correo habilitado para ingresar con Google sin suscripción · ') +
+            : 'Listo: correo habilitado para entrar con Google sin suscripción · ') +
             getSportMeta(assignedSport).name +
             ' (' +
             (role === 'coach' ? 'Entrenador' : 'Jugador') +
             ')' +
             (targetClubName ? ' · Club: ' + targetClubName : '') +
-            '.',
-          'ok'
+            '. No se envía mail automático: pasale el acceso con estos botones.',
+          'ok',
+          inviteInfo
         );
       }
       renderAdminUsersModal();

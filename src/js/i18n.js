@@ -903,7 +903,16 @@ const ES_TO_EN = {
   'Métricas manuales de partido': 'Custom match metrics',
   'Otros datos / observaciones puntuales': 'Other custom stats / notes',
   '+ Agregar dato': '+ Add field',
-  '+ Agregar métrica': '+ Add metric'
+  '+ Agregar métrica': '+ Add metric',
+  'Copiar invitación': 'Copy invite',
+  'Enviar por WhatsApp ↗': 'Send via WhatsApp ↗',
+  'Invitar': 'Invite',
+  'Editar': 'Edit',
+  'Guardar cambios': 'Save changes',
+  'Restablecer contraseña': 'Reset password',
+  'Deshabilitar usuario': 'Disable user',
+  'Habilitar usuario': 'Enable user',
+  'Reenviar invitación': 'Resend invite'
 };
 
 // Pattern-based translations for dynamic text nodes (counts, steps, sport card buttons, etc.).
