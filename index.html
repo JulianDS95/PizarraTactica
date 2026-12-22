@@ -1545,6 +1545,7 @@
           <div id="squadRosterTabs" class="cloud-modal-tabs" role="tablist" aria-label="Gestión del plantel">
             <button type="button" class="cloud-modal-tab active" role="tab" aria-selected="true" data-roster-tab="roster">Plantel total</button>
             <button type="button" class="cloud-modal-tab" role="tab" aria-selected="false" data-roster-tab="attendance">Asistencia grupal</button>
+            <button type="button" class="cloud-modal-tab" role="tab" aria-selected="false" data-roster-tab="matches">Partidos y stats</button>
             <button type="button" class="cloud-modal-tab" role="tab" aria-selected="false" data-roster-tab="gym">Rutinas de gimnasio</button>
             <button type="button" class="cloud-modal-tab" role="tab" aria-selected="false" data-roster-tab="send">Envíos masivos</button>
           </div>
@@ -1698,6 +1699,20 @@
               <span id="bulkSendCountBadge" class="roster-count-badge">0 jugadores</span>
             </div>
             <div id="bulkSendQueueList" class="bulk-queue-list"></div>
+          </div>
+
+          <!-- PANE 5: TEAM MATCHES & BULK POST-MATCH STATS -->
+          <div id="rosterTabPaneMatches" class="roster-pane is-hidden">
+            <div class="roster-toolbar">
+              <select id="matchesDivFilter" class="input" aria-label="Filtrar partidos por división"></select>
+              <button id="btnMatchNew" type="button" class="btn btn-primary btn-sm">+ Nuevo partido</button>
+              <span id="matchesCountBadge" class="roster-count-badge">0 partidos</span>
+            </div>
+            <div id="matchesSchemaHost"></div>
+            <div id="matchesLayout" class="matches-layout">
+              <div id="matchesList" class="matches-list"></div>
+              <div id="matchEditorHost" class="match-editor-host"></div>
+            </div>
           </div>
         </div>
       </section>

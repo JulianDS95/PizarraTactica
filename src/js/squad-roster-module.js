@@ -3,6 +3,8 @@ import { getLang } from './i18n.js';
 const STORAGE_ROSTER_KEY = 'tactika_master_roster_v1';
 const STORAGE_CUSTOM_DIVISIONS_KEY = 'tactika_custom_divisions_v1';
 const STORAGE_GYM_ROUTINES_KEY = 'tactika_gym_routines_v1';
+const STORAGE_MATCHES_KEY = 'tactika_team_matches_v1';
+const STORAGE_STAT_SCHEMAS_KEY = 'tactika_stat_schemas_v1';
 
 export const SPORT_STATS_SCHEMA = {
   rugby: [
@@ -347,6 +349,18 @@ function buildEmptyPlayer(sport, divisionId, partial) {
             label: String(d.label).trim().slice(0, 36)
           }))
       : [],
+    hiddenStatKeys: Array.isArray(p.hiddenStatKeys)
+      ? [...new Set(p.hiddenStatKeys.filter((k) => typeof k === 'string' && k.trim()).map((k) => k.trim().slice(0, 32)))].slice(0, 20)
+      : [],
+    statLabelOverrides: (() => {
+      const src = p.statLabelOverrides && typeof p.statLabelOverrides === 'object' ? p.statLabelOverrides : {};
+      const out = {};
+      Object.keys(src).slice(0, 30).forEach((k) => {
+        const v = String(src[k] || '').trim().slice(0, 36);
+        if (k && v) out[k.slice(0, 32)] = v;
+      });
+      return out;
+    })(),
     customFields: (() => {
       const src = p.customFields && typeof p.customFields === 'object' ? p.customFields : {};
       const cleanList = (arr) =>
@@ -538,15 +552,25 @@ export function createSquadRosterModule(deps) {
   let rosterBySport = loadJson(STORAGE_ROSTER_KEY, {});
   let gymRoutines = loadJson(STORAGE_GYM_ROUTINES_KEY, []);
   if (!Array.isArray(gymRoutines)) gymRoutines = [];
+  let teamMatches = loadJson(STORAGE_MATCHES_KEY, []);
+  if (!Array.isArray(teamMatches)) teamMatches = [];
+  let statSchemasBySport = loadJson(STORAGE_STAT_SCHEMAS_KEY, {});
+  if (!statSchemasBySport || typeof statSchemasBySport !== 'object') statSchemasBySport = {};
 
-  let currentModalTab = 'roster'; // 'roster' | 'attendance' | 'gym'
+  let currentModalTab = 'roster'; // 'roster' | 'attendance' | 'matches' | 'gym' | 'send'
   let filterDivision = 'all';
   let searchQuery = '';
   let activePlayerId = null;
   let activeProfileTab = 'basic'; // 'basic' | 'attendance' | 'medical' | 'gym' | 'stats'
   let activeRoutineId = null;
+  let activeMatchId = null;
+  let matchesFilterDiv = 'all';
+  let editingMatchLogId = null;
+  let statsVenueFilter = 'all';
+  let statsSearchFilter = '';
   let pendingDeletePlayerId = null;
   let pendingDeleteRoutineId = null;
+  let pendingDeleteMatchId = null;
 
   // Cache DOM refs lazily
   const teamWorkspaceView = document.getElementById('teamWorkspaceView');
@@ -591,6 +615,15 @@ export function createSquadRosterModule(deps) {
   const bulkSendPreview = document.getElementById('bulkSendPreview');
   const bulkSendCountBadge = document.getElementById('bulkSendCountBadge');
   const bulkSendQueueList = document.getElementById('bulkSendQueueList');
+
+  // Matches pane refs
+  const rosterTabPaneMatches = document.getElementById('rosterTabPaneMatches');
+  const matchesDivFilter = document.getElementById('matchesDivFilter');
+  const btnMatchNew = document.getElementById('btnMatchNew');
+  const matchesCountBadge = document.getElementById('matchesCountBadge');
+  const matchesSchemaHost = document.getElementById('matchesSchemaHost');
+  const matchesList = document.getElementById('matchesList');
+  const matchEditorHost = document.getElementById('matchEditorHost');
 
   // Attendance pane refs
   const attDateInput = document.getElementById('attDateInput');
@@ -943,26 +976,174 @@ export function createSquadRosterModule(deps) {
     };
   }
 
-  // ---------- Stats Helpers ----------
-  function calcPlayerStatsSummary(player) {
+  // ---------- Sport-Wide Metrics Schema & Stats Helpers ----------
+  function persistMatches() {
+    saveJson(STORAGE_MATCHES_KEY, teamMatches);
+  }
+
+  function persistStatSchemas() {
+    saveJson(STORAGE_STAT_SCHEMAS_KEY, statSchemasBySport);
+  }
+
+  function getSportSchemaConfig(sp) {
+    const sportId = sp || getSport();
+    if (!statSchemasBySport[sportId] || typeof statSchemasBySport[sportId] !== 'object') {
+      statSchemasBySport[sportId] = {
+        hiddenDefaultKeys: [],
+        labelOverrides: {},
+        customDefs: [],
+        order: []
+      };
+    }
+    const cfg = statSchemasBySport[sportId];
+    if (!Array.isArray(cfg.hiddenDefaultKeys)) cfg.hiddenDefaultKeys = [];
+    if (!cfg.labelOverrides || typeof cfg.labelOverrides !== 'object') cfg.labelOverrides = {};
+    if (!Array.isArray(cfg.customDefs)) cfg.customDefs = [];
+    if (!Array.isArray(cfg.order)) cfg.order = [];
+    return cfg;
+  }
+
+  function getSportEffectiveSchema(sp, extraPlayer) {
+    const sportId = sp || getSport();
+    const baseSchema = SPORT_STATS_SCHEMA[sportId] || SPORT_STATS_SCHEMA.rugby;
+    const cfg = getSportSchemaConfig(sportId);
+    const hidden = new Set(cfg.hiddenDefaultKeys);
+    const byKey = new Map();
+
+    // Base defaults with sport-wide hidden/overrides
+    baseSchema.forEach((f) => {
+      if (hidden.has(f.key)) return;
+      if (extraPlayer && Array.isArray(extraPlayer.hiddenStatKeys) && extraPlayer.hiddenStatKeys.includes(f.key)) return;
+      const pOv = extraPlayer && extraPlayer.statLabelOverrides && extraPlayer.statLabelOverrides[f.key];
+      const label =
+        (cfg.labelOverrides[f.key] && String(cfg.labelOverrides[f.key]).trim()) ||
+        (pOv && String(pOv).trim()) ||
+        f.label;
+      byKey.set(f.key, {
+        key: f.key,
+        label,
+        kind: f.kind === 'ratio' || f.kind === 'avg' ? f.kind : 'sum',
+        isDefault: true
+      });
+    });
+
+    // Sport-wide custom definitions
+    cfg.customDefs.forEach((d) => {
+      if (!d || !d.key || !d.label || byKey.has(d.key)) return;
+      byKey.set(d.key, {
+        key: d.key,
+        label: String(d.label).trim().slice(0, 36),
+        kind: d.kind === 'ratio' || d.kind === 'avg' ? d.kind : 'sum',
+        isDefault: false
+      });
+    });
+
+    // Preserve any legacy player-only custom definitions not yet promoted
+    if (extraPlayer && Array.isArray(extraPlayer.customStatDefs)) {
+      extraPlayer.customStatDefs.forEach((d) => {
+        if (!d || !d.key || !d.label || byKey.has(d.key)) return;
+        byKey.set(d.key, {
+          key: d.key,
+          label: String(d.label).trim().slice(0, 36),
+          kind: d.kind === 'ratio' || d.kind === 'avg' ? d.kind : 'sum',
+          isDefault: false
+        });
+      });
+    }
+
+    const ordered = [];
+    cfg.order.forEach((k) => {
+      if (byKey.has(k)) {
+        ordered.push(byKey.get(k));
+        byKey.delete(k);
+      }
+    });
+    byKey.forEach((val) => ordered.push(val));
+    return ordered;
+  }
+
+  function normalizeStatKeyName(raw) {
+    return String(raw || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function formatStatEntryValue(f, raw) {
+    if (raw === undefined || raw === null || raw === '') return '';
+    if (f.kind === 'ratio') {
+      if (typeof raw === 'object' && raw !== null) {
+        const ok = Number(raw.ok) || 0;
+        const att = Number(raw.att) || 0;
+        if (ok <= 0 && att <= 0) return '';
+        const pct = att > 0 ? ' (' + Math.round((ok / att) * 100) + '%)' : '';
+        return ok + '/' + att + pct;
+      }
+      const n = Number(raw);
+      return Number.isFinite(n) && n > 0 ? String(n) : '';
+    }
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? String(n) : '';
+  }
+
+  function calcPlayerStatsSummary(player, opts) {
     const sp = player.sport || getSport();
-    const baseSchema = SPORT_STATS_SCHEMA[sp] || SPORT_STATS_SCHEMA.rugby;
-    const customDefs = Array.isArray(player.customStatDefs) ? player.customStatDefs : [];
-    const seenKeys = new Set(baseSchema.map((f) => f.key));
-    const schema = baseSchema.concat(
-      customDefs.filter((d) => d && d.key && d.label && !seenKeys.has(d.key) && seenKeys.add(d.key))
-    );
-    const logs = Array.isArray(player.matchLogs) ? player.matchLogs : [];
+    const schema = getSportEffectiveSchema(sp, player);
+    const allLogs = Array.isArray(player.matchLogs) ? player.matchLogs : [];
+    const venueFilter = (opts && opts.venueFilter) || 'all';
+    const q = ((opts && opts.query) || '').trim().toLowerCase();
+
+    const logs = allLogs.filter((lg) => {
+      if (!lg) return false;
+      if (venueFilter !== 'all' && (lg.venue || 'home') !== venueFilter) return false;
+      if (q) {
+        const hay = [lg.rival || '', lg.tournament || '', lg.note || ''].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
     const totals = {};
+    const ratioTotals = {};
+    const nonZeroCounts = {};
     schema.forEach((f) => {
       totals[f.key] = 0;
+      ratioTotals[f.key] = { ok: 0, att: 0 };
+      nonZeroCounts[f.key] = 0;
     });
     let ratingSum = 0;
     let ratingCount = 0;
+    let minutesSum = 0;
     logs.forEach((lg) => {
+      const stats = lg.stats || {};
+      minutesSum += Number(stats.minutes) || 0;
       schema.forEach((f) => {
-        const v = Number(lg.stats && lg.stats[f.key]);
-        if (Number.isFinite(v)) totals[f.key] += v;
+        const raw = stats[f.key];
+        if (f.kind === 'ratio') {
+          if (typeof raw === 'object' && raw !== null) {
+            const ok = Number(raw.ok) || 0;
+            const att = Number(raw.att) || 0;
+            ratioTotals[f.key].ok += ok;
+            ratioTotals[f.key].att += att;
+            totals[f.key] += ok;
+            if (att > 0 || ok > 0) nonZeroCounts[f.key] += 1;
+          } else {
+            const n = Number(raw);
+            if (Number.isFinite(n) && n > 0) {
+              ratioTotals[f.key].ok += n;
+              totals[f.key] += n;
+              nonZeroCounts[f.key] += 1;
+            }
+          }
+        } else {
+          const v = Number(raw);
+          if (Number.isFinite(v) && v !== 0) {
+            totals[f.key] += v;
+            nonZeroCounts[f.key] += 1;
+          }
+        }
       });
       const rt = Number(lg.rating);
       if (Number.isFinite(rt) && rt > 0) {
@@ -973,9 +1154,709 @@ export function createSquadRosterModule(deps) {
     return {
       schema,
       matches: logs.length,
+      filteredLogs: logs,
+      minutes: minutesSum,
       totals,
+      ratioTotals,
+      nonZeroCounts,
       avgRating: ratingCount > 0 ? (ratingSum / ratingCount).toFixed(1) : '—'
     };
+  }
+
+  function formatKpiDisplayForMetric(f, sum) {
+    if (f.kind === 'ratio') {
+      const r = sum.ratioTotals[f.key] || { ok: 0, att: 0 };
+      const pct = r.att > 0 ? Math.round((r.ok / r.att) * 100) + '%' : '—';
+      return { main: r.att > 0 ? pct : String(r.ok), sub: r.ok + ' / ' + r.att };
+    }
+    const tot = Number(sum.totals[f.key] || 0);
+    if (f.kind === 'avg') {
+      const denom = sum.nonZeroCounts[f.key] || 0;
+      const avg = denom > 0 ? (tot / denom).toFixed(1) : '0';
+      return { main: avg, sub: 'prom. (' + denom + ' pj)' };
+    }
+    const avg = sum.matches > 0 ? (tot / sum.matches).toFixed(1) : '0';
+    return { main: String(tot), sub: sum.matches > 0 ? 'prom. ' + avg + '/pj' : '' };
+  }
+
+  function buildRatingSparklineSvg(logs) {
+    const pts = logs
+      .filter((l) => Number(l.rating) > 0)
+      .slice(0, 10)
+      .reverse();
+    if (pts.length < 2) return null;
+    const W = 320;
+    const H = 76;
+    const padX = 16;
+    const padY = 12;
+    const innerW = W - padX * 2;
+    const innerH = H - padY * 2;
+    const coords = pts.map((l, i) => {
+      const x = padX + (innerW * i) / (pts.length - 1);
+      const r = Math.max(1, Math.min(10, Number(l.rating)));
+      const y = padY + innerH * (1 - (r - 1) / 9);
+      return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), r, label: formatDateShort(l.date) + ' · ' + r };
+    });
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.setAttribute('class', 'stats-spark-svg');
+    const grid = document.createElementNS(svgNS, 'line');
+    grid.setAttribute('x1', String(padX));
+    grid.setAttribute('x2', String(W - padX));
+    grid.setAttribute('y1', String(padY + innerH * 0.5));
+    grid.setAttribute('y2', String(padY + innerH * 0.5));
+    grid.setAttribute('stroke', 'rgba(148,163,184,0.22)');
+    grid.setAttribute('stroke-dasharray', '3 3');
+    svg.appendChild(grid);
+    const poly = document.createElementNS(svgNS, 'polyline');
+    poly.setAttribute('fill', 'none');
+    poly.setAttribute('stroke', '#38bdf8');
+    poly.setAttribute('stroke-width', '2.4');
+    poly.setAttribute('stroke-linejoin', 'round');
+    poly.setAttribute('stroke-linecap', 'round');
+    poly.setAttribute('points', coords.map((c) => c.x + ',' + c.y).join(' '));
+    svg.appendChild(poly);
+    coords.forEach((c) => {
+      const dot = document.createElementNS(svgNS, 'circle');
+      dot.setAttribute('cx', String(c.x));
+      dot.setAttribute('cy', String(c.y));
+      dot.setAttribute('r', '3.5');
+      dot.setAttribute('fill', '#e0f2fe');
+      dot.setAttribute('stroke', '#0284c7');
+      dot.setAttribute('stroke-width', '1.4');
+      const title = document.createElementNS(svgNS, 'title');
+      title.textContent = c.label;
+      dot.appendChild(title);
+      svg.appendChild(dot);
+    });
+    return svg;
+  }
+
+  function renderStatMetricsManager(container, sp, onRefresh) {
+    const sportId = sp || getSport();
+    const baseSchema = SPORT_STATS_SCHEMA[sportId] || SPORT_STATS_SCHEMA.rugby;
+    const cfg = getSportSchemaConfig(sportId);
+    const effective = getSportEffectiveSchema(sportId);
+    const sportName = deps && typeof deps.getSportName === 'function' ? deps.getSportName(sportId) : sportId;
+
+    const box = document.createElement('div');
+    box.className = 'cloud-card-box custom-fields-box';
+
+    const head = document.createElement('div');
+    head.className = 'section-heading';
+    head.style.margin = '0';
+    head.style.gap = '8px';
+    head.style.flexWrap = 'wrap';
+    const lbl = document.createElement('span');
+    lbl.className = 'field-label';
+    lbl.style.margin = '0';
+    lbl.textContent = 'Métricas del equipo · ' + sportName + ' (aplica a todo el plantel)';
+    head.appendChild(lbl);
+
+    const hasChanges =
+      cfg.hiddenDefaultKeys.length > 0 ||
+      Object.keys(cfg.labelOverrides).length > 0 ||
+      cfg.order.length > 0;
+    if (hasChanges) {
+      const restoreBtn = document.createElement('button');
+      restoreBtn.type = 'button';
+      restoreBtn.className = 'btn btn-ghost btn-sm';
+      restoreBtn.textContent = 'Restaurar predeterminadas';
+      restoreBtn.addEventListener('click', () => {
+        cfg.hiddenDefaultKeys = [];
+        cfg.labelOverrides = {};
+        cfg.order = [];
+        persistStatSchemas();
+        onRefresh();
+      });
+      head.appendChild(restoreBtn);
+    }
+    box.appendChild(head);
+
+    if (effective.length > 0) {
+      const list = document.createElement('div');
+      list.className = 'custom-fields-list';
+      effective.forEach((f, idx) => {
+        const row = document.createElement('div');
+        row.className = 'stats-metric-row';
+
+        const nameInp = makeTextInput(f.label, 'text', 'Nombre métrica', 36, () => {});
+        const commitRename = () => {
+          const next = nameInp.value.trim();
+          if (!next) {
+            nameInp.value = f.label;
+            return;
+          }
+          if (next === f.label) return;
+          const dup = effective.some(
+            (other) => other.key !== f.key && normalizeStatKeyName(other.label) === normalizeStatKeyName(next)
+          );
+          if (dup) {
+            notifyToast('Ya existe una métrica con ese nombre');
+            nameInp.value = f.label;
+            return;
+          }
+          if (f.isDefault) {
+            const orig = baseSchema.find((b) => b.key === f.key);
+            if (orig && next === orig.label) delete cfg.labelOverrides[f.key];
+            else cfg.labelOverrides[f.key] = next;
+          } else {
+            const def = cfg.customDefs.find((d) => d.key === f.key);
+            if (def) def.label = next;
+          }
+          persistStatSchemas();
+          onRefresh();
+        };
+        nameInp.addEventListener('blur', commitRename);
+        nameInp.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') { ev.preventDefault(); nameInp.blur(); }
+          else if (ev.key === 'Escape') { nameInp.value = f.label; nameInp.blur(); }
+        });
+
+        const kindTag = document.createElement('select');
+        kindTag.className = 'input';
+        kindTag.style.height = '32px';
+        kindTag.style.fontSize = '11.5px';
+        kindTag.disabled = f.isDefault;
+        [
+          { v: 'sum', t: 'Suma total' },
+          { v: 'ratio', t: 'Aciertos / Intentos (%)' },
+          { v: 'avg', t: 'Promedio por partido' }
+        ].forEach((o) => {
+          const opt = document.createElement('option');
+          opt.value = o.v;
+          opt.textContent = o.t;
+          kindTag.appendChild(opt);
+        });
+        kindTag.value = f.kind || 'sum';
+        if (!f.isDefault) {
+          kindTag.addEventListener('change', () => {
+            const def = cfg.customDefs.find((d) => d.key === f.key);
+            if (def) {
+              def.kind = kindTag.value;
+              persistStatSchemas();
+              onRefresh();
+            }
+          });
+        }
+
+        const orderWrap = document.createElement('div');
+        orderWrap.className = 'stats-order-btns';
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.className = 'stats-order-btn';
+        upBtn.textContent = '↑';
+        upBtn.title = 'Subir orden';
+        upBtn.disabled = idx === 0;
+        const dnBtn = document.createElement('button');
+        dnBtn.type = 'button';
+        dnBtn.className = 'stats-order-btn';
+        dnBtn.textContent = '↓';
+        dnBtn.title = 'Bajar orden';
+        dnBtn.disabled = idx === effective.length - 1;
+        const move = (delta) => {
+          const keys = effective.map((x) => x.key);
+          const target = idx + delta;
+          if (target < 0 || target >= keys.length) return;
+          const tmp = keys[idx];
+          keys[idx] = keys[target];
+          keys[target] = tmp;
+          cfg.order = keys;
+          persistStatSchemas();
+          onRefresh();
+        };
+        upBtn.addEventListener('click', () => move(-1));
+        dnBtn.addEventListener('click', () => move(1));
+        orderWrap.appendChild(upBtn);
+        orderWrap.appendChild(dnBtn);
+
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'icon-btn';
+        rmBtn.style.width = '28px';
+        rmBtn.style.height = '28px';
+        rmBtn.title = 'Quitar métrica ' + f.label;
+        rmBtn.textContent = '×';
+        rmBtn.addEventListener('click', () => {
+          if (f.isDefault) {
+            if (!cfg.hiddenDefaultKeys.includes(f.key)) cfg.hiddenDefaultKeys.push(f.key);
+          } else {
+            cfg.customDefs = cfg.customDefs.filter((d) => d.key !== f.key);
+          }
+          cfg.order = cfg.order.filter((k) => k !== f.key);
+          persistStatSchemas();
+          onRefresh();
+        });
+
+        row.appendChild(nameInp);
+        row.appendChild(kindTag);
+        row.appendChild(orderWrap);
+        row.appendChild(rmBtn);
+        list.appendChild(row);
+      });
+      box.appendChild(list);
+    }
+
+    const addRow = document.createElement('div');
+    addRow.className = 'stats-metric-add-row';
+    const newName = makeTextInput('', 'text', 'Ej: Line-outs ganados, Penales, Km recorridos...', 36, () => {});
+    const newKind = document.createElement('select');
+    newKind.className = 'input';
+    [
+      { v: 'sum', t: 'Suma total' },
+      { v: 'ratio', t: 'Aciertos / Intentos (%)' },
+      { v: 'avg', t: 'Promedio por partido' }
+    ].forEach((o) => {
+      const opt = document.createElement('option');
+      opt.value = o.v;
+      opt.textContent = o.t;
+      newKind.appendChild(opt);
+    });
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'btn btn-secondary btn-sm';
+    addBtn.textContent = '+ Agregar métrica';
+    const doAdd = () => {
+      const label = newName.value.trim();
+      if (!label) {
+        notifyToast('Escribí el nombre de la estadística');
+        newName.focus();
+        return;
+      }
+      if (effective.some((e) => normalizeStatKeyName(e.label) === normalizeStatKeyName(label))) {
+        notifyToast('Ya existe una métrica con ese nombre');
+        return;
+      }
+      if (cfg.customDefs.length >= 24) {
+        notifyToast('Máximo 24 métricas personalizadas');
+        return;
+      }
+      let key = 'c_' + slugify(label).slice(0, 24);
+      if (cfg.customDefs.some((d) => d.key === key) || baseSchema.some((b) => b.key === key)) {
+        key = key + '_' + Math.random().toString(36).slice(2, 5);
+      }
+      cfg.customDefs.push({ key, label, kind: newKind.value });
+      cfg.order = effective.map((e) => e.key).concat([key]);
+      persistStatSchemas();
+      onRefresh();
+    };
+    addBtn.addEventListener('click', doAdd);
+    newName.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); doAdd(); }
+    });
+    addRow.appendChild(newName);
+    addRow.appendChild(newKind);
+    addRow.appendChild(addBtn);
+    box.appendChild(addRow);
+
+    container.appendChild(box);
+  }
+
+  function replicateMatchToPlayers(matchObj) {
+    if (!matchObj || !matchObj.id) return;
+    const sp = matchObj.sport || getSport();
+    const players = getPlayers(sp);
+    const entries = matchObj.playerStats && typeof matchObj.playerStats === 'object' ? matchObj.playerStats : {};
+
+    players.forEach((p) => {
+      if (!Array.isArray(p.matchLogs)) p.matchLogs = [];
+      const entry = entries[p.id];
+      const existingIdx = p.matchLogs.findIndex((lg) => lg && lg.matchId === matchObj.id);
+      if (!entry || !entry.played) {
+        if (existingIdx >= 0) p.matchLogs.splice(existingIdx, 1);
+        return;
+      }
+      const syncedLog = {
+        id: existingIdx >= 0 ? p.matchLogs[existingIdx].id : uid('ml'),
+        matchId: matchObj.id,
+        date: matchObj.date || todayIso(),
+        rival: matchObj.rival || 'Partido',
+        venue: matchObj.venue || 'home',
+        tournament: matchObj.tournament || '',
+        scoreFor: matchObj.scoreFor,
+        scoreAgainst: matchObj.scoreAgainst,
+        rating: Number(entry.rating) || 0,
+        stats: JSON.parse(JSON.stringify(entry.stats || {})),
+        note: String(entry.note || '').trim()
+      };
+      if (existingIdx >= 0) p.matchLogs[existingIdx] = syncedLog;
+      else p.matchLogs.unshift(syncedLog);
+      p.matchLogs.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    });
+    persistRoster();
+  }
+
+  function removeMatchFromPlayers(matchId, sp) {
+    if (!matchId) return;
+    const players = getPlayers(sp || getSport());
+    let changed = false;
+    players.forEach((p) => {
+      if (!Array.isArray(p.matchLogs)) return;
+      const before = p.matchLogs.length;
+      p.matchLogs = p.matchLogs.filter((lg) => !lg || lg.matchId !== matchId);
+      if (p.matchLogs.length !== before) changed = true;
+    });
+    if (changed) persistRoster();
+  }
+
+  function renderMatchesTab() {
+    if (!rosterTabPaneMatches) return;
+    const sp = getSport();
+    populateDivisionSelect(matchesDivFilter, true, sp);
+    if (matchesDivFilter) matchesDivFilter.value = matchesFilterDiv;
+
+    if (matchesSchemaHost) {
+      matchesSchemaHost.innerHTML = '';
+      const fold = document.createElement('details');
+      fold.className = 'advanced-fold';
+      fold.style.marginBottom = '10px';
+      const sumEl = document.createElement('summary');
+      sumEl.textContent = 'Configurar métricas del equipo (editar, ordenar, agregar o quitar)';
+      const body = document.createElement('div');
+      body.style.marginTop = '8px';
+      renderStatMetricsManager(body, sp, () => renderMatchesTab());
+      fold.appendChild(sumEl);
+      fold.appendChild(body);
+      matchesSchemaHost.appendChild(fold);
+    }
+
+    const filtered = teamMatches
+      .filter((m) => m && m.sport === sp && (matchesFilterDiv === 'all' || m.divisionId === matchesFilterDiv))
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+    if (matchesCountBadge) {
+      matchesCountBadge.textContent = filtered.length + (filtered.length === 1 ? ' partido' : ' partidos');
+    }
+
+    if (activeMatchId && !filtered.some((m) => m.id === activeMatchId)) {
+      activeMatchId = filtered[0] ? filtered[0].id : null;
+    } else if (!activeMatchId && filtered.length > 0) {
+      activeMatchId = filtered[0].id;
+    }
+
+    if (matchesList) {
+      matchesList.innerHTML = '';
+      if (filtered.length === 0) {
+        const emp = document.createElement('div');
+        emp.className = 'roster-empty-state';
+        emp.textContent = 'No hay partidos cargados todavía. Tocá "+ Nuevo partido" para cargar estadísticas grupales y replicarlas en cada jugador.';
+        matchesList.appendChild(emp);
+      } else {
+        filtered.forEach((m) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'match-list-card' + (m.id === activeMatchId ? ' is-active' : '');
+          const head = document.createElement('div');
+          head.className = 'match-list-card-head';
+          const title = document.createElement('strong');
+          title.textContent = 'vs ' + (m.rival || 'Rival');
+          const sf = m.scoreFor !== '' && m.scoreFor !== undefined ? Number(m.scoreFor) : null;
+          const sa = m.scoreAgainst !== '' && m.scoreAgainst !== undefined ? Number(m.scoreAgainst) : null;
+          const pill = document.createElement('span');
+          if (sf !== null && sa !== null && Number.isFinite(sf) && Number.isFinite(sa)) {
+            pill.className =
+              'match-result-pill ' + (sf > sa ? 'is-win' : sf < sa ? 'is-loss' : 'is-draw');
+            pill.textContent = (sf > sa ? 'G ' : sf < sa ? 'P ' : 'E ') + sf + '-' + sa;
+          } else {
+            pill.className = 'match-result-pill is-draw';
+            pill.textContent = 'S/R';
+          }
+          head.appendChild(title);
+          head.appendChild(pill);
+          const sub = document.createElement('span');
+          sub.className = 'logo-uploader-sub';
+          sub.style.margin = '0';
+          const playedCount = Object.values(m.playerStats || {}).filter((x) => x && x.played).length;
+          const venueLbl = m.venue === 'away' ? 'Visitante' : m.venue === 'neutral' ? 'Neutral' : 'Local';
+          sub.textContent = [
+            formatDateShort(m.date),
+            getDivisionLabel(sp, m.divisionId),
+            venueLbl,
+            playedCount + ' jug.'
+          ].join(' · ');
+          card.appendChild(head);
+          card.appendChild(sub);
+          card.addEventListener('click', () => {
+            activeMatchId = m.id;
+            pendingDeleteMatchId = null;
+            renderMatchesTab();
+          });
+          matchesList.appendChild(card);
+        });
+      }
+    }
+
+    if (!matchEditorHost) return;
+    matchEditorHost.innerHTML = '';
+    const match = teamMatches.find((m) => m && m.id === activeMatchId && m.sport === sp);
+    if (!match) {
+      const hint = document.createElement('div');
+      hint.className = 'roster-empty-state';
+      hint.textContent = 'Elegí un partido de la lista o creá uno nuevo para cargar puntajes y estadísticas de todo el equipo en una sola tabla.';
+      matchEditorHost.appendChild(hint);
+      return;
+    }
+
+    if (!match.playerStats || typeof match.playerStats !== 'object') match.playerStats = {};
+    const schema = getSportEffectiveSchema(sp);
+
+    const card = document.createElement('div');
+    card.className = 'cloud-card-box';
+    card.style.display = 'flex';
+    card.style.flexDirection = 'column';
+    card.style.gap = '10px';
+
+    const metaGrid = document.createElement('div');
+    metaGrid.className = 'match-meta-grid';
+    const dtInp = makeTextInput(match.date || todayIso(), 'date', '', 12, (v) => { match.date = v; });
+    const rivalInp = makeTextInput(match.rival || '', 'text', 'Ej: Hindú', 48, (v) => { match.rival = v; });
+    const divSel = document.createElement('select');
+    divSel.className = 'input';
+    populateDivisionSelect(divSel, false, sp);
+    divSel.value = match.divisionId || (getDivisions(sp)[0] && getDivisions(sp)[0].id) || 'primera';
+    divSel.addEventListener('change', () => {
+      match.divisionId = divSel.value;
+      renderMatchesTab();
+    });
+    const venueSel = document.createElement('select');
+    venueSel.className = 'input';
+    [
+      { v: 'home', t: 'Local' },
+      { v: 'away', t: 'Visitante' },
+      { v: 'neutral', t: 'Neutral' }
+    ].forEach((o) => {
+      const opt = document.createElement('option');
+      opt.value = o.v;
+      opt.textContent = o.t;
+      venueSel.appendChild(opt);
+    });
+    venueSel.value = match.venue || 'home';
+    venueSel.addEventListener('change', () => { match.venue = venueSel.value; });
+
+    const scoreWrap = document.createElement('div');
+    scoreWrap.className = 'match-score-pair';
+    const sfInp = makeTextInput(match.scoreFor !== undefined ? String(match.scoreFor) : '', 'number', 'Propios', 4, (v) => { match.scoreFor = v; });
+    const dash = document.createElement('span');
+    dash.textContent = '–';
+    const saInp = makeTextInput(match.scoreAgainst !== undefined ? String(match.scoreAgainst) : '', 'number', 'Rival', 4, (v) => { match.scoreAgainst = v; });
+    scoreWrap.appendChild(sfInp);
+    scoreWrap.appendChild(dash);
+    scoreWrap.appendChild(saInp);
+
+    const tournInp = makeTextInput(match.tournament || '', 'text', 'Ej: Top 12 / Amistoso', 48, (v) => { match.tournament = v; });
+
+    metaGrid.appendChild(fieldRow('Fecha', dtInp));
+    metaGrid.appendChild(fieldRow('Rival', rivalInp));
+    metaGrid.appendChild(fieldRow('División / Grupo', divSel));
+    metaGrid.appendChild(fieldRow('Condición', venueSel));
+    metaGrid.appendChild(fieldRow('Resultado', scoreWrap));
+    metaGrid.appendChild(fieldRow('Torneo / Fecha', tournInp));
+    card.appendChild(metaGrid);
+
+    // Bulk players stats table
+    const divPlayers = getPlayers(sp)
+      .filter((p) => p.divisionId === match.divisionId)
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    const headBar = document.createElement('div');
+    headBar.className = 'section-heading';
+    headBar.style.margin = '2px 0 0';
+    headBar.style.flexWrap = 'wrap';
+    headBar.style.gap = '8px';
+    const tblLbl = document.createElement('span');
+    tblLbl.className = 'field-label';
+    tblLbl.style.margin = '0';
+    tblLbl.textContent = 'Carga grupal por jugador (' + divPlayers.length + ')';
+    const markAllBtn = document.createElement('button');
+    markAllBtn.type = 'button';
+    markAllBtn.className = 'btn btn-ghost btn-sm';
+    markAllBtn.textContent = 'Marcar todos "Jugó"';
+    markAllBtn.addEventListener('click', () => {
+      divPlayers.forEach((p) => {
+        if (!match.playerStats[p.id]) match.playerStats[p.id] = { played: true, rating: '', stats: {}, note: '' };
+        else match.playerStats[p.id].played = true;
+      });
+      renderMatchesTab();
+    });
+    headBar.appendChild(tblLbl);
+    headBar.appendChild(markAllBtn);
+    card.appendChild(headBar);
+
+    const scroll = document.createElement('div');
+    scroll.className = 'match-bulk-scroll';
+    const table = document.createElement('table');
+    table.className = 'match-bulk-table';
+    const thead = document.createElement('thead');
+    const hrow = document.createElement('tr');
+    ['Jugó', 'Jugador', 'Punt.'].forEach((h) => {
+      const th = document.createElement('th');
+      th.textContent = h;
+      hrow.appendChild(th);
+    });
+    schema.forEach((f) => {
+      const th = document.createElement('th');
+      th.textContent = f.label + (f.kind === 'ratio' ? ' (A/I)' : f.kind === 'avg' ? ' (p)' : '');
+      hrow.appendChild(th);
+    });
+    thead.appendChild(hrow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    if (divPlayers.length === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 3 + schema.length;
+      td.textContent = 'No hay jugadores en esta división todavía.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    } else {
+      divPlayers.forEach((p) => {
+        if (!match.playerStats[p.id]) {
+          match.playerStats[p.id] = { played: false, rating: '', stats: {}, note: '' };
+        }
+        const entry = match.playerStats[p.id];
+        if (!entry.stats || typeof entry.stats !== 'object') entry.stats = {};
+
+        const tr = document.createElement('tr');
+        if (!entry.played) tr.classList.add('is-not-played');
+
+        const tdChk = document.createElement('td');
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = Boolean(entry.played);
+        chk.addEventListener('change', () => {
+          entry.played = chk.checked;
+          tr.classList.toggle('is-not-played', !entry.played);
+        });
+        tdChk.appendChild(chk);
+        tr.appendChild(tdChk);
+
+        const tdName = document.createElement('td');
+        tdName.textContent = (p.dorsal ? '#' + p.dorsal + ' ' : '') + p.name;
+        tr.appendChild(tdName);
+
+        const tdRt = document.createElement('td');
+        const rtInp = document.createElement('input');
+        rtInp.type = 'number';
+        rtInp.min = '1';
+        rtInp.max = '10';
+        rtInp.step = '0.5';
+        rtInp.className = 'input match-bulk-num';
+        rtInp.value = entry.rating !== undefined && entry.rating !== '' && Number(entry.rating) > 0 ? String(entry.rating) : '';
+        rtInp.addEventListener('input', () => {
+          entry.rating = rtInp.value;
+          if (rtInp.value && !entry.played) {
+            entry.played = true;
+            chk.checked = true;
+            tr.classList.remove('is-not-played');
+          }
+        });
+        tdRt.appendChild(rtInp);
+        tr.appendChild(tdRt);
+
+        schema.forEach((f) => {
+          const td = document.createElement('td');
+          if (f.kind === 'ratio') {
+            const cur = entry.stats[f.key] && typeof entry.stats[f.key] === 'object' ? entry.stats[f.key] : { ok: '', att: '' };
+            const pair = document.createElement('div');
+            pair.className = 'match-bulk-ratio';
+            const okI = document.createElement('input');
+            okI.type = 'number';
+            okI.min = '0';
+            okI.placeholder = 'A';
+            okI.className = 'input match-bulk-num';
+            okI.value = cur.ok !== '' && cur.ok !== undefined && Number(cur.ok) > 0 ? String(cur.ok) : '';
+            const sl = document.createElement('span');
+            sl.textContent = '/';
+            const attI = document.createElement('input');
+            attI.type = 'number';
+            attI.min = '0';
+            attI.placeholder = 'I';
+            attI.className = 'input match-bulk-num';
+            attI.value = cur.att !== '' && cur.att !== undefined && Number(cur.att) > 0 ? String(cur.att) : '';
+            const syncRatio = () => {
+              const okv = parseFloat(okI.value) || 0;
+              const attv = parseFloat(attI.value) || 0;
+              if (okv > 0 || attv > 0) {
+                entry.stats[f.key] = { ok: okv, att: attv };
+                if (!entry.played) { entry.played = true; chk.checked = true; tr.classList.remove('is-not-played'); }
+              } else {
+                delete entry.stats[f.key];
+              }
+            };
+            okI.addEventListener('input', syncRatio);
+            attI.addEventListener('input', syncRatio);
+            pair.appendChild(okI);
+            pair.appendChild(sl);
+            pair.appendChild(attI);
+            td.appendChild(pair);
+          } else {
+            const numI = document.createElement('input');
+            numI.type = 'number';
+            numI.min = '0';
+            numI.step = f.kind === 'avg' ? '0.1' : '1';
+            numI.className = 'input match-bulk-num';
+            numI.value = entry.stats[f.key] !== undefined && Number(entry.stats[f.key]) > 0 ? String(entry.stats[f.key]) : '';
+            numI.addEventListener('input', () => {
+              const v = parseFloat(numI.value);
+              if (Number.isFinite(v) && v > 0) {
+                entry.stats[f.key] = v;
+                if (!entry.played) { entry.played = true; chk.checked = true; tr.classList.remove('is-not-played'); }
+              } else {
+                delete entry.stats[f.key];
+              }
+            });
+            td.appendChild(numI);
+          }
+          tr.appendChild(td);
+        });
+
+        tbody.appendChild(tr);
+      });
+    }
+    table.appendChild(tbody);
+    scroll.appendChild(table);
+    card.appendChild(scroll);
+
+    const actionsBar = document.createElement('div');
+    actionsBar.className = 'gym-share-bar';
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'btn btn-primary btn-sm';
+    saveBtn.textContent = 'Guardar partido y replicar a jugadores';
+    saveBtn.addEventListener('click', () => {
+      persistMatches();
+      replicateMatchToPlayers(match);
+      const count = Object.values(match.playerStats || {}).filter((x) => x && x.played).length;
+      notifyToast('Partido guardado y replicado en ' + count + ' jugadores');
+      renderMatchesTab();
+    });
+
+    const isConfirmDel = pendingDeleteMatchId === match.id;
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = isConfirmDel ? 'btn btn-danger-ghost btn-sm' : 'btn btn-ghost btn-sm';
+    delBtn.textContent = isConfirmDel ? '¿Confirmar eliminar?' : 'Eliminar partido';
+    delBtn.addEventListener('click', () => {
+      if (pendingDeleteMatchId !== match.id) {
+        pendingDeleteMatchId = match.id;
+        renderMatchesTab();
+        return;
+      }
+      pendingDeleteMatchId = null;
+      teamMatches = teamMatches.filter((x) => x.id !== match.id);
+      removeMatchFromPlayers(match.id, sp);
+      persistMatches();
+      activeMatchId = null;
+      notifyToast('Partido eliminado (también de los perfiles)');
+      renderMatchesTab();
+    });
+
+    actionsBar.appendChild(saveBtn);
+    actionsBar.appendChild(delBtn);
+    card.appendChild(actionsBar);
+    matchEditorHost.appendChild(card);
   }
 
   // ---------- Gym Routine PDF & Share ----------
@@ -1718,11 +2599,13 @@ export function createSquadRosterModule(deps) {
     }
     if (rosterTabPaneRoster) rosterTabPaneRoster.classList.toggle('is-hidden', currentModalTab !== 'roster');
     if (rosterTabPaneAttendance) rosterTabPaneAttendance.classList.toggle('is-hidden', currentModalTab !== 'attendance');
+    if (rosterTabPaneMatches) rosterTabPaneMatches.classList.toggle('is-hidden', currentModalTab !== 'matches');
     if (rosterTabPaneGym) rosterTabPaneGym.classList.toggle('is-hidden', currentModalTab !== 'gym');
     if (rosterTabPaneSend) rosterTabPaneSend.classList.toggle('is-hidden', currentModalTab !== 'send');
 
     if (currentModalTab === 'roster') renderRosterTable();
     else if (currentModalTab === 'attendance') renderBulkAttendance();
+    else if (currentModalTab === 'matches') renderMatchesTab();
     else if (currentModalTab === 'gym') renderGymTab();
     else if (currentModalTab === 'send') renderBulkSendTab();
   }
@@ -1939,11 +2822,25 @@ export function createSquadRosterModule(deps) {
       const prs = [...topByLift.entries()].map(([k, v]) => k + ': ' + v + 'kg');
       if (prs.length > 0) lines.push('Máximos gym: ' + prs.join(' · '));
     }
-    if (Array.isArray(p.customStatDefs) && p.customStatDefs.length > 0) {
-      const cStats = p.customStatDefs
-        .filter((d) => Number(st.totals[d.key]) > 0)
-        .map((d) => d.label + ': ' + st.totals[d.key]);
-      if (cStats.length > 0) lines.push('Otros registros: ' + cStats.join(' · '));
+    if (Array.isArray(st.schema) && st.schema.length > 0) {
+      const mStats = st.schema
+        .map((f) => {
+          if (f.kind === 'ratio') {
+            const r = st.ratioTotals[f.key] || { ok: 0, att: 0 };
+            if (r.ok <= 0 && r.att <= 0) return '';
+            const pct = r.att > 0 ? ' (' + Math.round((r.ok / r.att) * 100) + '%)' : '';
+            return f.label + ': ' + r.ok + '/' + r.att + pct;
+          }
+          const tot = Number(st.totals[f.key] || 0);
+          if (tot <= 0) return '';
+          if (f.kind === 'avg') {
+            const d = st.nonZeroCounts[f.key] || 0;
+            return f.label + ': ' + (d > 0 ? (tot / d).toFixed(1) : tot) + ' prom.';
+          }
+          return f.label + ': ' + tot;
+        })
+        .filter(Boolean);
+      if (mStats.length > 0) lines.push('Estadísticas: ' + mStats.join(' · '));
     }
     const statFields = p.customFields && Array.isArray(p.customFields.stats) ? p.customFields.stats : [];
     if (statFields.length > 0) {
@@ -2925,20 +3822,22 @@ export function createSquadRosterModule(deps) {
     if (!profilePaneStats) return;
     profilePaneStats.innerHTML = '';
     if (!Array.isArray(p.matchLogs)) p.matchLogs = [];
-    const sum = calcPlayerStatsSummary(p);
+    const sp = p.sport || getSport();
+    const sum = calcPlayerStatsSummary(p, {
+      venueFilter: statsVenueFilter,
+      query: statsSearchFilter
+    });
 
-    const baseSchema = SPORT_STATS_SCHEMA[p.sport || getSport()] || SPORT_STATS_SCHEMA.rugby;
-    const baseKeys = new Set(baseSchema.map((f) => f.key));
-    if (!Array.isArray(p.customStatDefs)) p.customStatDefs = [];
-
+    // KPI Cards with totals + per-match averages / effectiveness %
     const kpis = document.createElement('div');
     kpis.className = 'profile-pr-grid';
     const baseCards = [
-      { label: 'Partidos jugados', val: String(sum.matches) },
-      { label: 'Rendimiento prom.', val: sum.avgRating + (sum.avgRating !== '—' ? ' / 10' : '') }
+      { label: 'Partidos jugados', val: String(sum.matches), sub: sum.minutes > 0 ? sum.minutes + ' min' : '' },
+      { label: 'Rendimiento prom.', val: sum.avgRating + (sum.avgRating !== '—' ? ' / 10' : ''), sub: '' }
     ];
     sum.schema.slice(0, 12).forEach((f) => {
-      baseCards.push({ label: f.label, val: String(sum.totals[f.key] || 0) });
+      const disp = formatKpiDisplayForMetric(f, sum);
+      baseCards.push({ label: f.label, val: disp.main, sub: disp.sub });
     });
     baseCards.forEach((c) => {
       const box = document.createElement('div');
@@ -2951,86 +3850,78 @@ export function createSquadRosterModule(deps) {
       l.textContent = c.label;
       box.appendChild(v);
       box.appendChild(l);
+      if (c.sub) {
+        const s = document.createElement('div');
+        s.className = 'profile-kpi-sub';
+        s.textContent = c.sub;
+        box.appendChild(s);
+      }
       kpis.appendChild(box);
     });
     profilePaneStats.appendChild(kpis);
 
-    // Custom stat metrics manager
-    const customDefBox = document.createElement('div');
-    customDefBox.className = 'cloud-card-box custom-fields-box';
-    const cdHead = document.createElement('div');
-    cdHead.className = 'section-heading';
-    cdHead.style.margin = '0';
-    const cdLbl = document.createElement('span');
-    cdLbl.className = 'field-label';
-    cdLbl.style.margin = '0';
-    cdLbl.textContent = 'Métricas manuales de partido';
-    cdHead.appendChild(cdLbl);
-    customDefBox.appendChild(cdHead);
-
-    if (p.customStatDefs.length > 0) {
-      const chips = document.createElement('div');
-      chips.className = 'custom-stat-chips';
-      p.customStatDefs.forEach((def, idx) => {
-        const chip = document.createElement('span');
-        chip.className = 'custom-stat-chip';
-        chip.textContent = def.label + ' ';
-        const rm = document.createElement('button');
-        rm.type = 'button';
-        rm.className = 'custom-stat-chip-x';
-        rm.title = 'Quitar métrica ' + def.label;
-        rm.textContent = '×';
-        rm.addEventListener('click', () => {
-          p.customStatDefs.splice(idx, 1);
-          persistRoster();
-          renderProfileStatsPane(p);
-        });
-        chip.appendChild(rm);
-        chips.appendChild(chip);
-      });
-      customDefBox.appendChild(chips);
+    // Rating evolution sparkline chart
+    const sparkSvg = buildRatingSparklineSvg(sum.filteredLogs);
+    if (sparkSvg) {
+      const spCard = document.createElement('div');
+      spCard.className = 'stats-spark-card';
+      const spHead = document.createElement('span');
+      spHead.className = 'field-label';
+      spHead.style.margin = '0';
+      spHead.textContent = 'Evolución de valoración (últimos partidos)';
+      spCard.appendChild(spHead);
+      spCard.appendChild(sparkSvg);
+      profilePaneStats.appendChild(spCard);
     }
 
-    const cdAdd = document.createElement('div');
-    cdAdd.className = 'custom-stat-add-row';
-    const cdInp = makeTextInput('', 'text', 'Ej: Line-outs ganados, Km recorridos, Pases clave...', 36, () => {});
-    const cdBtn = document.createElement('button');
-    cdBtn.type = 'button';
-    cdBtn.className = 'btn btn-secondary btn-sm';
-    cdBtn.textContent = '+ Agregar métrica';
-    const doAddMetric = () => {
-      const label = cdInp.value.trim();
-      if (!label) {
-        notifyToast('Escribí el nombre de la estadística');
-        cdInp.focus();
-        return;
-      }
-      if (p.customStatDefs.length >= 20) {
-        notifyToast('Máximo 20 métricas manuales');
-        return;
-      }
-      const key = 'c_' + slugify(label).slice(0, 26);
-      if (baseKeys.has(key) || p.customStatDefs.some((d) => d.key === key)) {
-        notifyToast('Esa métrica ya existe');
-        return;
-      }
-      p.customStatDefs.push({ key, label });
-      persistRoster();
-      renderProfileStatsPane(p);
-    };
-    cdBtn.addEventListener('click', doAddMetric);
-    cdInp.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter') {
-        ev.preventDefault();
-        doAddMetric();
-      }
+    // Filters bar (venue + rival/tournament search)
+    const fBar = document.createElement('div');
+    fBar.className = 'stats-filter-bar';
+    [
+      { v: 'all', t: 'Todos' },
+      { v: 'home', t: 'Local' },
+      { v: 'away', t: 'Visitante' },
+      { v: 'neutral', t: 'Neutral' }
+    ].forEach((opt) => {
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = 'stats-filter-pill' + (statsVenueFilter === opt.v ? ' active' : '');
+      pill.textContent = opt.t;
+      pill.addEventListener('click', () => {
+        statsVenueFilter = opt.v;
+        renderProfileStatsPane(p);
+      });
+      fBar.appendChild(pill);
     });
-    cdAdd.appendChild(cdInp);
-    cdAdd.appendChild(cdBtn);
-    customDefBox.appendChild(cdAdd);
-    profilePaneStats.appendChild(customDefBox);
+    const qInp = document.createElement('input');
+    qInp.type = 'search';
+    qInp.className = 'input';
+    qInp.style.maxWidth = '200px';
+    qInp.style.height = '30px';
+    qInp.style.fontSize = '12px';
+    qInp.placeholder = 'Filtrar rival o torneo...';
+    qInp.value = statsSearchFilter;
+    qInp.addEventListener('input', () => {
+      statsSearchFilter = qInp.value;
+      renderProfileStatsPane(p);
+    });
+    fBar.appendChild(qInp);
+    profilePaneStats.appendChild(fBar);
 
-    // Add match log form
+    // Sport-wide metrics manager (collapsible so it stays tidy)
+    const mFold = document.createElement('details');
+    mFold.className = 'advanced-fold';
+    mFold.style.marginTop = '8px';
+    const mSum = document.createElement('summary');
+    mSum.textContent = 'Editar / ordenar / agregar métricas del equipo';
+    const mBody = document.createElement('div');
+    mBody.style.marginTop = '6px';
+    renderStatMetricsManager(mBody, sp, () => renderProfileStatsPane(p));
+    mFold.appendChild(mSum);
+    mFold.appendChild(mBody);
+    profilePaneStats.appendChild(mFold);
+
+    // Add individual match log form
     const formCard = document.createElement('div');
     formCard.className = 'cloud-card-box';
     formCard.style.marginTop = '8px';
@@ -3038,12 +3929,25 @@ export function createSquadRosterModule(deps) {
     topGrid.className = 'profile-inline-add';
     const dtInp = makeTextInput(todayIso(), 'date', '', 12, () => {});
     const rivalInp = makeTextInput('', 'text', 'Rival', 48, () => {});
-    const ratingInp = makeTextInput('', 'number', 'Puntaje 1-10', 4, () => {});
+    const venueSel = document.createElement('select');
+    venueSel.className = 'input';
+    [
+      { v: 'home', t: 'Local' },
+      { v: 'away', t: 'Visitante' },
+      { v: 'neutral', t: 'Neutral' }
+    ].forEach((o) => {
+      const opt = document.createElement('option');
+      opt.value = o.v;
+      opt.textContent = o.t;
+      venueSel.appendChild(opt);
+    });
+    const ratingInp = makeTextInput('', 'number', 'Punt. 1-10', 4, () => {});
     ratingInp.min = '1';
     ratingInp.max = '10';
     ratingInp.step = '0.5';
     topGrid.appendChild(dtInp);
     topGrid.appendChild(rivalInp);
+    topGrid.appendChild(venueSel);
     topGrid.appendChild(ratingInp);
     formCard.appendChild(topGrid);
 
@@ -3051,10 +3955,27 @@ export function createSquadRosterModule(deps) {
     const statGrid = document.createElement('div');
     statGrid.className = 'profile-stats-input-grid';
     sum.schema.forEach((f) => {
-      const el = makeTextInput('', 'number', '0', 6, () => {});
-      el.min = '0';
-      statInputs[f.key] = el;
-      statGrid.appendChild(fieldRow(f.label, el));
+      if (f.kind === 'ratio') {
+        const pair = document.createElement('div');
+        pair.className = 'ratio-input-pair';
+        const okI = makeTextInput('', 'number', 'A', 5, () => {});
+        okI.min = '0';
+        const sl = document.createElement('span');
+        sl.textContent = '/';
+        const attI = makeTextInput('', 'number', 'I', 5, () => {});
+        attI.min = '0';
+        pair.appendChild(okI);
+        pair.appendChild(sl);
+        pair.appendChild(attI);
+        statInputs[f.key] = { kind: 'ratio', okI, attI };
+        statGrid.appendChild(fieldRow(f.label + ' (A/I)', pair));
+      } else {
+        const el = makeTextInput('', 'number', '0', 6, () => {});
+        el.min = '0';
+        el.step = f.kind === 'avg' ? '0.1' : '1';
+        statInputs[f.key] = { kind: f.kind || 'sum', el };
+        statGrid.appendChild(fieldRow(f.label, el));
+      }
     });
     formCard.appendChild(statGrid);
 
@@ -3069,13 +3990,22 @@ export function createSquadRosterModule(deps) {
     saveMatchBtn.addEventListener('click', () => {
       const statsObj = {};
       sum.schema.forEach((f) => {
-        const val = parseFloat(statInputs[f.key].value);
-        if (Number.isFinite(val) && val > 0) statsObj[f.key] = val;
+        const ctrl = statInputs[f.key];
+        if (!ctrl) return;
+        if (ctrl.kind === 'ratio') {
+          const ok = parseFloat(ctrl.okI.value) || 0;
+          const att = parseFloat(ctrl.attI.value) || 0;
+          if (ok > 0 || att > 0) statsObj[f.key] = { ok, att };
+        } else {
+          const val = parseFloat(ctrl.el.value);
+          if (Number.isFinite(val) && val > 0) statsObj[f.key] = val;
+        }
       });
       p.matchLogs.unshift({
         id: uid('ml'),
         date: dtInp.value || todayIso(),
         rival: rivalInp.value.trim() || 'Partido',
+        venue: venueSel.value || 'home',
         rating: parseFloat(ratingInp.value) || 0,
         stats: statsObj,
         note: noteInp.value.trim()
@@ -3087,33 +4017,177 @@ export function createSquadRosterModule(deps) {
     formCard.appendChild(saveMatchBtn);
     profilePaneStats.appendChild(formCard);
 
+    // Match history with inline editing
     const list = document.createElement('div');
     list.className = 'profile-log-list';
-    if (p.matchLogs.length === 0) {
+    if (sum.filteredLogs.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'roster-empty-state';
-      empty.textContent = 'Sin partidos cargados todavía.';
+      empty.textContent = p.matchLogs.length === 0
+        ? 'Sin partidos cargados todavía.'
+        : 'Ningún partido coincide con el filtro actual.';
       list.appendChild(empty);
     } else {
-      p.matchLogs.forEach((ml, idx) => {
+      sum.filteredLogs.forEach((ml) => {
+        const origIdx = p.matchLogs.indexOf(ml);
+        const isEditing = editingMatchLogId === ml.id;
+
+        if (isEditing) {
+          const eBox = document.createElement('div');
+          eBox.className = 'match-log-edit-box';
+          const eTop = document.createElement('div');
+          eTop.className = 'profile-inline-add';
+          const eDt = makeTextInput(ml.date || todayIso(), 'date', '', 12, () => {});
+          const eRiv = makeTextInput(ml.rival || '', 'text', 'Rival', 48, () => {});
+          const eVen = document.createElement('select');
+          eVen.className = 'input';
+          [
+            { v: 'home', t: 'Local' },
+            { v: 'away', t: 'Visitante' },
+            { v: 'neutral', t: 'Neutral' }
+          ].forEach((o) => {
+            const opt = document.createElement('option');
+            opt.value = o.v;
+            opt.textContent = o.t;
+            eVen.appendChild(opt);
+          });
+          eVen.value = ml.venue || 'home';
+          const eRt = makeTextInput(ml.rating > 0 ? String(ml.rating) : '', 'number', 'Punt.', 4, () => {});
+          eRt.min = '1';
+          eRt.max = '10';
+          eRt.step = '0.5';
+          eTop.appendChild(eDt);
+          eTop.appendChild(eRiv);
+          eTop.appendChild(eVen);
+          eTop.appendChild(eRt);
+          eBox.appendChild(eTop);
+
+          const eCtrls = {};
+          const eGrid = document.createElement('div');
+          eGrid.className = 'profile-stats-input-grid';
+          sum.schema.forEach((f) => {
+            const raw = ml.stats && ml.stats[f.key];
+            if (f.kind === 'ratio') {
+              const pair = document.createElement('div');
+              pair.className = 'ratio-input-pair';
+              const okI = makeTextInput(raw && typeof raw === 'object' ? String(raw.ok || '') : '', 'number', 'A', 5, () => {});
+              const sl = document.createElement('span');
+              sl.textContent = '/';
+              const attI = makeTextInput(raw && typeof raw === 'object' ? String(raw.att || '') : '', 'number', 'I', 5, () => {});
+              pair.appendChild(okI);
+              pair.appendChild(sl);
+              pair.appendChild(attI);
+              eCtrls[f.key] = { kind: 'ratio', okI, attI };
+              eGrid.appendChild(fieldRow(f.label + ' (A/I)', pair));
+            } else {
+              const el = makeTextInput(raw !== undefined && Number(raw) > 0 ? String(raw) : '', 'number', '0', 6, () => {});
+              eCtrls[f.key] = { kind: f.kind || 'sum', el };
+              eGrid.appendChild(fieldRow(f.label, el));
+            }
+          });
+          eBox.appendChild(eGrid);
+          const eNote = makeTextInput(ml.note || '', 'text', 'Nota del partido', 200, () => {});
+          eBox.appendChild(eNote);
+
+          const eBtns = document.createElement('div');
+          eBtns.style.display = 'flex';
+          eBtns.style.gap = '6px';
+          const saveE = document.createElement('button');
+          saveE.type = 'button';
+          saveE.className = 'btn btn-primary btn-sm';
+          saveE.textContent = 'Guardar cambios';
+          saveE.addEventListener('click', () => {
+            ml.date = eDt.value || todayIso();
+            ml.rival = eRiv.value.trim() || 'Partido';
+            ml.venue = eVen.value || 'home';
+            ml.rating = parseFloat(eRt.value) || 0;
+            ml.note = eNote.value.trim();
+            const nextStats = Object.assign({}, ml.stats || {});
+            sum.schema.forEach((f) => {
+              const ctrl = eCtrls[f.key];
+              if (!ctrl) return;
+              if (ctrl.kind === 'ratio') {
+                const ok = parseFloat(ctrl.okI.value) || 0;
+                const att = parseFloat(ctrl.attI.value) || 0;
+                if (ok > 0 || att > 0) nextStats[f.key] = { ok, att };
+                else delete nextStats[f.key];
+              } else {
+                const val = parseFloat(ctrl.el.value);
+                if (Number.isFinite(val) && val > 0) nextStats[f.key] = val;
+                else delete nextStats[f.key];
+              }
+            });
+            ml.stats = nextStats;
+            // Keep linked team match updated if replicated
+            if (ml.matchId) {
+              const tm = teamMatches.find((m) => m && m.id === ml.matchId);
+              if (tm && tm.playerStats) {
+                tm.playerStats[p.id] = {
+                  played: true,
+                  rating: ml.rating,
+                  stats: JSON.parse(JSON.stringify(ml.stats)),
+                  note: ml.note
+                };
+                persistMatches();
+              }
+            }
+            p.matchLogs.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+            editingMatchLogId = null;
+            persistRoster();
+            renderProfileStatsPane(p);
+          });
+          const cancelE = document.createElement('button');
+          cancelE.type = 'button';
+          cancelE.className = 'btn btn-ghost btn-sm';
+          cancelE.textContent = 'Cancelar';
+          cancelE.addEventListener('click', () => {
+            editingMatchLogId = null;
+            renderProfileStatsPane(p);
+          });
+          eBtns.appendChild(saveE);
+          eBtns.appendChild(cancelE);
+          eBox.appendChild(eBtns);
+          list.appendChild(eBox);
+          return;
+        }
+
         const row = document.createElement('div');
         row.className = 'profile-log-row profile-match-log';
         const left = document.createElement('div');
         const head = document.createElement('strong');
+        const venueTxt = ml.venue === 'away' ? 'Visit.' : ml.venue === 'neutral' ? 'Neutr.' : 'Local';
         head.textContent =
           formatDateShort(ml.date) +
           ' vs ' +
           ml.rival +
-          (ml.rating > 0 ? ' · ★ ' + ml.rating + '/10' : '');
+          ' · ' +
+          venueTxt +
+          (ml.rating > 0 ? ' · ★ ' + ml.rating + '/10' : '') +
+          (ml.matchId ? ' · Equipo' : '');
         const detail = document.createElement('div');
         detail.className = 'logo-uploader-sub';
         const sParts = sum.schema
-          .filter((f) => ml.stats && Number(ml.stats[f.key]) > 0)
-          .map((f) => f.label + ': ' + ml.stats[f.key]);
+          .map((f) => {
+            const valStr = formatStatEntryValue(f, ml.stats && ml.stats[f.key]);
+            return valStr ? f.label + ': ' + valStr : '';
+          })
+          .filter(Boolean);
         detail.textContent = sParts.concat(ml.note ? [ml.note] : []).join(' · ') || 'Sin estadísticas numéricas';
         left.appendChild(head);
         left.appendChild(detail);
 
+        const acts = document.createElement('div');
+        acts.className = 'match-log-actions';
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'btn btn-ghost btn-sm';
+        editBtn.style.height = '24px';
+        editBtn.style.padding = '0 7px';
+        editBtn.textContent = 'Editar';
+        editBtn.addEventListener('click', () => {
+          editingMatchLogId = ml.id;
+          renderProfileStatsPane(p);
+        });
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'icon-btn';
@@ -3121,12 +4195,14 @@ export function createSquadRosterModule(deps) {
         del.style.height = '24px';
         del.textContent = '×';
         del.addEventListener('click', () => {
-          p.matchLogs.splice(idx, 1);
+          if (origIdx >= 0) p.matchLogs.splice(origIdx, 1);
           persistRoster();
           renderProfileStatsPane(p);
         });
+        acts.appendChild(editBtn);
+        acts.appendChild(del);
         row.appendChild(left);
-        row.appendChild(del);
+        row.appendChild(acts);
         list.appendChild(row);
       });
     }
@@ -3242,6 +4318,40 @@ export function createSquadRosterModule(deps) {
       } else {
         notifyToast('Creá grupos desde el panel de plantilla');
       }
+    });
+  }
+  if (matchesDivFilter) {
+    matchesDivFilter.addEventListener('change', () => {
+      matchesFilterDiv = matchesDivFilter.value || 'all';
+      renderMatchesTab();
+    });
+  }
+  if (btnMatchNew) {
+    btnMatchNew.addEventListener('click', () => {
+      const sp = getSport();
+      const targetDiv =
+        matchesFilterDiv !== 'all'
+          ? matchesFilterDiv
+          : (deps && typeof deps.getActiveDivision === 'function' && deps.getActiveDivision()) ||
+            (getDivisions(sp)[0] && getDivisions(sp)[0].id) ||
+            'primera';
+      const newMatch = {
+        id: uid('mt'),
+        sport: sp,
+        divisionId: targetDiv,
+        date: todayIso(),
+        rival: '',
+        venue: 'home',
+        scoreFor: '',
+        scoreAgainst: '',
+        tournament: '',
+        playerStats: {}
+      };
+      teamMatches.unshift(newMatch);
+      persistMatches();
+      activeMatchId = newMatch.id;
+      pendingDeleteMatchId = null;
+      renderMatchesTab();
     });
   }
   if (rosterModalTabs) {

@@ -912,7 +912,19 @@ const ES_TO_EN = {
   'Restablecer contraseña': 'Reset password',
   'Deshabilitar usuario': 'Disable user',
   'Habilitar usuario': 'Enable user',
-  'Reenviar invitación': 'Resend invite'
+  'Reenviar invitación': 'Resend invite',
+  'Métricas de partido': 'Match metrics',
+  'Restaurar predeterminadas': 'Restore defaults',
+  'Partidos y stats': 'Matches & stats',
+  '+ Nuevo partido': '+ New match',
+  'Guardar partido y replicar a jugadores': 'Save match & sync to players',
+  'Evolución de valoración': 'Rating trend',
+  'Local': 'Home',
+  'Visitante': 'Away',
+  'Neutral': 'Neutral',
+  'Aciertos / Intentos (%)': 'Made / Attempts (%)',
+  'Promedio por partido': 'Per-match average',
+  'Suma total': 'Total sum'
 };
 
 // Pattern-based translations for dynamic text nodes (counts, steps, sport card buttons, etc.).
