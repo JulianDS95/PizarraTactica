@@ -1,3 +1,6 @@
+import { getLang } from './i18n.js';
+import { loadCustomDivisionsMap, saveCustomDivisionsMap } from './squad-roster-module.js';
+
 const STORAGE_SQUADS_KEY = 'tactika_rugby_squads_v1';
 const STORAGE_SPORT_SQUADS_KEY = 'tactika_sport_squads_v1';
 const STORAGE_SHOW_ON_BOARD_KEY = 'tactika_show_squad_board_v1';
@@ -387,9 +390,41 @@ function getFootballVariantMeta(variantId) {
   return FOOTBALL_VARIANTS[variantId] || FOOTBALL_VARIANTS['11v11'];
 }
 
+let customDivisionsMap = loadCustomDivisionsMap();
+
+function slugifyDivisionId(label) {
+  return (
+    String(label || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 22) || 'grupo'
+  );
+}
+
+function getSportDivisions(sportId) {
+  const cfg = getSportConfig(sportId);
+  const custom = Array.isArray(customDivisionsMap[cfg.id]) ? customDivisionsMap[cfg.id] : [];
+  const merged = cfg.divisions.map((d) => ({ ...d, custom: false }));
+  custom.forEach((cd) => {
+    if (cd && cd.id && cd.label && !merged.some((m) => m.id === cd.id)) {
+      merged.push({
+        id: String(cd.id).slice(0, 24),
+        label: String(cd.label).slice(0, 28),
+        badge: String(cd.badge || cd.label).toUpperCase().slice(0, 28),
+        custom: true
+      });
+    }
+  });
+  return merged;
+}
+
 function buildDefaultSquad(sportId, divisionId) {
   const cfg = getSportConfig(sportId);
-  const divMeta = cfg.divisions.find((d) => d.id === divisionId) || cfg.divisions[0];
+  const divs = getSportDivisions(cfg.id);
+  const divMeta = divs.find((d) => d.id === divisionId) || divs[0];
   return {
     sport: cfg.id,
     division: divMeta.id,
@@ -400,7 +435,8 @@ function buildDefaultSquad(sportId, divisionId) {
       dorsal: s.dorsal,
       position: s.position,
       name: '',
-      photoData: ''
+      photoData: '',
+      rosterId: ''
     }))
   };
 }
@@ -422,12 +458,14 @@ function normalizeSquadData(sportId, divisionId, raw) {
       found.photoData.length <= 12000
         ? found.photoData
         : '';
+    const cleanRosterId = String(found.rosterId || '').trim().slice(0, 64);
     return {
       slot: defItem.slot,
       dorsal: cleanDorsal,
       position: cleanPos,
       name: cleanName,
-      photoData: cleanPhoto
+      photoData: cleanPhoto,
+      rosterId: cleanRosterId
     };
   });
 
@@ -444,20 +482,22 @@ function normalizeSquadData(sportId, divisionId, raw) {
 }
 
 function loadRugbySquadsFromStorage() {
-  const defaults = {
-    primera: buildDefaultSquad('rugby', 'primera'),
-    intermedia: buildDefaultSquad('rugby', 'intermedia'),
-    pre: buildDefaultSquad('rugby', 'pre')
-  };
+  const defaults = {};
+  getSportDivisions('rugby').forEach((d) => {
+    defaults[d.id] = buildDefaultSquad('rugby', d.id);
+  });
   try {
     const raw = localStorage.getItem(STORAGE_SQUADS_KEY);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw);
-    return {
-      primera: normalizeSquadData('rugby', 'primera', parsed && parsed.primera),
-      intermedia: normalizeSquadData('rugby', 'intermedia', parsed && parsed.intermedia),
-      pre: normalizeSquadData('rugby', 'pre', parsed && parsed.pre)
-    };
+    if (parsed && typeof parsed === 'object') {
+      Object.keys(parsed).forEach((divId) => {
+        if (parsed[divId] && typeof parsed[divId] === 'object') {
+          defaults[divId] = normalizeSquadData('rugby', divId, parsed[divId]);
+        }
+      });
+    }
+    return defaults;
   } catch {
     return defaults;
   }
@@ -467,8 +507,7 @@ function loadMultiSportSquadsFromStorage() {
   const map = {};
   Object.keys(SPORT_SQUAD_CONFIGS).forEach((spId) => {
     if (spId === 'rugby') return;
-    const cfg = SPORT_SQUAD_CONFIGS[spId];
-    cfg.divisions.forEach((d) => {
+    getSportDivisions(spId).forEach((d) => {
       const key = spId + '_' + d.id;
       map[key] = buildDefaultSquad(spId, d.id);
     });
@@ -478,11 +517,13 @@ function loadMultiSportSquadsFromStorage() {
     if (!raw) return map;
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === 'object') {
-      Object.keys(map).forEach((key) => {
+      Object.keys(parsed).forEach((key) => {
         if (parsed[key] && typeof parsed[key] === 'object') {
           const spId = key.split('_')[0];
           const divId = key.slice(spId.length + 1);
-          map[key] = normalizeSquadData(spId, divId, parsed[key]);
+          if (SPORT_SQUAD_CONFIGS[spId] && divId) {
+            map[key] = normalizeSquadData(spId, divId, parsed[key]);
+          }
         }
       });
     }
@@ -548,7 +589,7 @@ function compressAvatarImage(file) {
         const ih = img.height || size;
         const minSide = Math.min(iw, ih);
         const sx = Math.max(0, Math.round((iw - minSide) / 2));
-        const sy = Math.max(0, Math.round((ih - minSide) / 2));
+        const sy = Math.max(0, Math.round((ih - minSide) * 0.22));
         g.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
 
         const qualities = [0.8, 0.65, 0.5, 0.35, 0.25];
@@ -1187,6 +1228,14 @@ export function createRugbySquadManager(deps) {
   const startersCountEl = document.getElementById('squadStartersCount');
   const subsCountEl = document.getElementById('squadSubsCount');
   const photoInputEl = document.getElementById('squadPhotoInput');
+  const btnAddDivision = document.getElementById('btnAddSquadDivision');
+  const newDivisionRow = document.getElementById('squadNewDivisionRow');
+  const newDivisionInput = document.getElementById('squadNewDivisionInput');
+  const btnSaveNewDivision = document.getElementById('btnSaveNewDivision');
+  const btnCancelNewDivision = document.getElementById('btnCancelNewDivision');
+  const btnOpenRoster = document.getElementById('btnOpenMasterRoster');
+  const btnOpenGym = document.getElementById('btnOpenGymRoutines');
+  const btnQuickExportCsv = document.getElementById('btnSquadQuickExportCsv');
 
   function loadRivalsMap() {
     try {
@@ -1235,9 +1284,9 @@ export function createRugbySquadManager(deps) {
 
   function getDivData(sportIdOpt, divisionIdOpt) {
     const sp = sportIdOpt || activeSport;
-    const cfg = getSportConfig(sp);
+    const divs = getSportDivisions(sp);
     const divId = divisionIdOpt || activeDivision;
-    const validDiv = cfg.divisions.some((d) => d.id === divId) ? divId : cfg.divisions[0].id;
+    const validDiv = divs.some((d) => d.id === divId) ? divId : divs[0].id;
     if (sp === 'rugby') {
       if (!rugbySquads[validDiv]) {
         rugbySquads[validDiv] = buildDefaultSquad('rugby', validDiv);
@@ -1249,6 +1298,86 @@ export function createRugbySquadManager(deps) {
       sportSquads[key] = buildDefaultSquad(sp, validDiv);
     }
     return sportSquads[key];
+  }
+
+  function ensureDivision(sportId, rawLabel) {
+    const sp = SPORT_SQUAD_CONFIGS[sportId] ? sportId : activeSport;
+    const label = String(rawLabel || '').trim().slice(0, 28);
+    if (!label) return null;
+    const existing = getSportDivisions(sp).find(
+      (d) => d.label.toLowerCase() === label.toLowerCase() || d.id === slugifyDivisionId(label)
+    );
+    if (existing) return existing;
+    let id = slugifyDivisionId(label);
+    const allIds = new Set(getSportDivisions(sp).map((d) => d.id));
+    let n = 2;
+    while (allIds.has(id)) {
+      id = slugifyDivisionId(label).slice(0, 18) + '_' + n;
+      n += 1;
+    }
+    const entry = { id, label, badge: label.toUpperCase().slice(0, 28), custom: true };
+    if (!Array.isArray(customDivisionsMap[sp])) customDivisionsMap[sp] = [];
+    customDivisionsMap[sp].push(entry);
+    saveCustomDivisionsMap(customDivisionsMap);
+    if (sp === 'rugby') {
+      rugbySquads[id] = buildDefaultSquad('rugby', id);
+    } else {
+      sportSquads[sp + '_' + id] = buildDefaultSquad(sp, id);
+    }
+    persistLocalAll();
+    return entry;
+  }
+
+  function removeCustomDivision(sportId, divId) {
+    const sp = SPORT_SQUAD_CONFIGS[sportId] ? sportId : activeSport;
+    const list = Array.isArray(customDivisionsMap[sp]) ? customDivisionsMap[sp] : [];
+    const next = list.filter((d) => d && d.id !== divId);
+    if (next.length === list.length) return false;
+    customDivisionsMap[sp] = next;
+    saveCustomDivisionsMap(customDivisionsMap);
+    if (sp === 'rugby') {
+      delete rugbySquads[divId];
+    } else {
+      delete sportSquads[sp + '_' + divId];
+    }
+    if (activeSport === sp && activeDivision === divId) {
+      activeDivision = getSportDivisions(sp)[0].id;
+    }
+    persistLocalAll();
+    render();
+    if (deps && typeof deps.onSquadChanged === 'function') deps.onSquadChanged();
+    return true;
+  }
+
+  function syncPlayerFromRoster(rosterPlayer) {
+    if (!rosterPlayer || !rosterPlayer.id) return;
+    const applyToMap = (mapObj) => {
+      let touched = false;
+      Object.values(mapObj).forEach((sq) => {
+        if (!sq || !Array.isArray(sq.players)) return;
+        sq.players.forEach((slotP) => {
+          if (
+            slotP.rosterId === rosterPlayer.id ||
+            (rosterPlayer.name && slotP.name && slotP.name.trim().toLowerCase() === rosterPlayer.name.trim().toLowerCase())
+          ) {
+            slotP.rosterId = rosterPlayer.id;
+            if (rosterPlayer.name) slotP.name = rosterPlayer.name.slice(0, 40);
+            if (rosterPlayer.photoData !== undefined) slotP.photoData = rosterPlayer.photoData || '';
+            if (rosterPlayer.dorsal) slotP.dorsal = rosterPlayer.dorsal.slice(0, 4);
+            touched = true;
+          }
+        });
+        if (touched) warmPhotoCacheForSquad(sq);
+      });
+      return touched;
+    };
+    const rTouched = applyToMap(rugbySquads);
+    const sTouched = applyToMap(sportSquads);
+    if (rTouched || sTouched) {
+      persistLocalAll();
+      render();
+      if (deps && typeof deps.onSquadChanged === 'function') deps.onSquadChanged();
+    }
   }
 
   function getEffectiveMeta(sportIdOpt, divDataOpt) {
@@ -1372,12 +1501,15 @@ export function createRugbySquadManager(deps) {
   function scheduleCloudSync(sportIdOpt, divisionIdOpt) {
     const sp = sportIdOpt || activeSport;
     const cfg = getSportConfig(sp);
-    const divId = divisionIdOpt && cfg.divisions.some((d) => d.id === divisionIdOpt)
+    const divs = getSportDivisions(sp);
+    const divId = divisionIdOpt && divs.some((d) => d.id === divisionIdOpt)
       ? divisionIdOpt
       : activeDivision;
     persistLocalAll();
     if (!deps.isCloudVerified || !deps.isCloudVerified()) return;
     if (deps.canEditPlaybook && !deps.canEditPlaybook()) return;
+    // Only sync built-in divisions to Firestore (custom divisions stay local until rules include them)
+    if (sp === 'rugby' && !cfg.divisions.some((d) => d.id === divId)) return;
 
     const timerKey = sp + '_' + divId;
     if (syncTimers.has(timerKey)) {
@@ -1458,7 +1590,7 @@ export function createRugbySquadManager(deps) {
     });
 
     const meta = document.createElement('div');
-    meta.className = 'squad-player-meta';
+    meta.className = 'squad-player-meta squad-autocomplete-wrap';
 
     const posTag = document.createElement('span');
     posTag.className = 'squad-pos-tag';
@@ -1468,23 +1600,259 @@ export function createRugbySquadManager(deps) {
     nameInput.type = 'text';
     nameInput.className = 'input squad-name-input';
     nameInput.maxLength = 40;
-    nameInput.placeholder = 'Nombre del jugador...';
+    nameInput.placeholder = 'Escribí nombre (autocompleta plantel)...';
     nameInput.value = p.name || '';
     nameInput.disabled = !editable;
+    nameInput.autocomplete = 'off';
+
+    const acMenu = document.createElement('div');
+    acMenu.className = 'squad-ac-menu is-hidden';
+
+    const dupHint = document.createElement('span');
+    dupHint.className = 'squad-dup-hint is-hidden';
+
+    let lastValidName = p.name || '';
+    let lastValidRosterId = p.rosterId || '';
+    let lastValidPhotoData = p.photoData || '';
+
+    function normalizePlayerKey(raw) {
+      return String(raw || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+    }
+
+    function findDuplicateSlotInDivision(rosterId, rawName) {
+      const divData = getDivData(activeSport, activeDivision);
+      if (!divData || !Array.isArray(divData.players)) return null;
+      const targetId = String(rosterId || '').trim();
+      const targetKey = normalizePlayerKey(rawName);
+      if (!targetId && !targetKey) return null;
+      for (let i = 0; i < divData.players.length; i++) {
+        const other = divData.players[i];
+        if (!other || other.slot === p.slot) continue;
+        if (targetId && other.rosterId && other.rosterId === targetId) return other;
+        if (targetKey && normalizePlayerKey(other.name) === targetKey) return other;
+      }
+      return null;
+    }
+
+    function clearDupHint() {
+      row.classList.remove('is-duplicate');
+      dupHint.classList.add('is-hidden');
+      dupHint.textContent = '';
+    }
+
+    function showDupHint(other) {
+      const where = other
+        ? (other.dorsal ? '#' + other.dorsal + ' ' : '') + (other.position || 'otro puesto')
+        : 'otro puesto';
+      row.classList.add('is-duplicate');
+      dupHint.textContent = 'Ya está en este equipo (' + where + ').';
+      dupHint.classList.remove('is-hidden');
+    }
+
+    function applyRosterMatch(rp) {
+      if (!rp) return;
+      const dup = findDuplicateSlotInDivision(rp.id || '', rp.name || '');
+      if (dup) {
+        const where = (dup.dorsal ? '#' + dup.dorsal + ' ' : '') + (dup.position || 'otro puesto');
+        showDupHint(dup);
+        acMenu.classList.add('is-hidden');
+        if (deps && typeof deps.showToast === 'function') {
+          deps.showToast(
+            (rp.name || 'Ese jugador') +
+              ' ya está en este equipo (' +
+              where +
+              '). No puede repetirse en la misma plantilla.'
+          );
+        }
+        return;
+      }
+      clearDupHint();
+      p.rosterId = rp.id || '';
+      p.name = String(rp.name || '').slice(0, 40);
+      nameInput.value = p.name;
+      if (rp.photoData) {
+        p.photoData = rp.photoData;
+        warmPhotoCacheForSquad(getDivData(activeSport, activeDivision));
+      }
+      if (rp.dorsal && (!p.dorsal || p.dorsal === String(p.slot))) {
+        p.dorsal = String(rp.dorsal).slice(0, 4);
+      }
+      acMenu.classList.add('is-hidden');
+      render();
+      scheduleCloudSync(activeSport, activeDivision);
+      if (deps && typeof deps.onSquadChanged === 'function') {
+        deps.onSquadChanged();
+      }
+    }
+
+    function updateAutocompleteMenu(queryStr) {
+      if (!editable || !deps || typeof deps.searchRosterPlayers !== 'function') {
+        acMenu.classList.add('is-hidden');
+        return;
+      }
+      const matches = deps.searchRosterPlayers(queryStr, activeSport, activeDivision);
+      if (!matches || matches.length === 0) {
+        acMenu.classList.add('is-hidden');
+        return;
+      }
+      acMenu.innerHTML = '';
+      matches.forEach((rp) => {
+        const dup = findDuplicateSlotInDivision(rp.id || '', rp.name || '');
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'squad-ac-item' + (dup ? ' is-assigned' : '');
+        item.disabled = Boolean(dup);
+        if (rp.photoData) {
+          const im = document.createElement('img');
+          im.src = rp.photoData;
+          im.alt = '';
+          im.className = 'squad-ac-thumb';
+          item.appendChild(im);
+        } else {
+          const ph = document.createElement('span');
+          ph.className = 'squad-ac-thumb squad-ac-thumb-ph';
+          ph.textContent = rp.dorsal ? '#' + rp.dorsal : (rp.name || '?').slice(0, 2).toUpperCase();
+          item.appendChild(ph);
+        }
+        const tx = document.createElement('span');
+        tx.className = 'squad-ac-text';
+        const nm = document.createElement('strong');
+        nm.textContent = rp.name;
+        const sb = document.createElement('small');
+        if (dup) {
+          const where = (dup.dorsal ? '#' + dup.dorsal + ' ' : '') + (dup.position || 'otro puesto');
+          sb.textContent = 'Ya en este equipo (' + where + ')';
+        } else {
+          sb.textContent = [rp.dorsal ? '#' + rp.dorsal : '', rp.position || ''].filter(Boolean).join(' · ');
+        }
+        tx.appendChild(nm);
+        tx.appendChild(sb);
+        item.appendChild(tx);
+        if (!dup) {
+          item.addEventListener('mousedown', (ev) => {
+            ev.preventDefault();
+            applyRosterMatch(rp);
+          });
+        }
+        acMenu.appendChild(item);
+      });
+      acMenu.classList.remove('is-hidden');
+    }
+
+    nameInput.addEventListener('focus', () => {
+      lastValidName = p.name || '';
+      lastValidRosterId = p.rosterId || '';
+      lastValidPhotoData = p.photoData || '';
+      if (editable) updateAutocompleteMenu(nameInput.value);
+    });
     nameInput.addEventListener('input', () => {
-      p.name = nameInput.value.slice(0, 40);
+      const typed = nameInput.value.slice(0, 40);
+      p.name = typed;
+      p.rosterId = '';
+      const exact =
+        deps && typeof deps.findRosterPlayerByName === 'function'
+          ? deps.findRosterPlayerByName(typed, activeSport)
+          : null;
+      const dup = findDuplicateSlotInDivision(exact ? exact.id : '', typed);
+      if (dup) {
+        showDupHint(dup);
+        updateAutocompleteMenu(nameInput.value);
+        return;
+      }
+      clearDupHint();
+      // Instant exact-match auto-link (photo + dorsal) while typing full name
+      if (exact) {
+        p.rosterId = exact.id || '';
+        if (exact.photoData) {
+          p.photoData = exact.photoData;
+          warmPhotoCacheForSquad(getDivData(activeSport, activeDivision));
+          avatarBtn.innerHTML = '';
+          const img = document.createElement('img');
+          img.src = p.photoData;
+          img.alt = p.name;
+          avatarBtn.appendChild(img);
+        }
+      }
+      lastValidName = p.name;
+      lastValidRosterId = p.rosterId;
+      lastValidPhotoData = p.photoData || '';
+      updateAutocompleteMenu(nameInput.value);
       renderPitchPreview();
       scheduleCloudSync(activeSport, activeDivision);
       if (deps && typeof deps.onSquadChanged === 'function') {
         deps.onSquadChanged();
       }
     });
+    nameInput.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' && !acMenu.classList.contains('is-hidden')) {
+        const first = acMenu.querySelector('.squad-ac-item:not(:disabled)');
+        if (first) {
+          ev.preventDefault();
+          first.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        }
+      } else if (ev.key === 'Escape') {
+        acMenu.classList.add('is-hidden');
+      }
+    });
+    nameInput.addEventListener('blur', () => {
+      setTimeout(() => {
+        acMenu.classList.add('is-hidden');
+        const exact =
+          deps && typeof deps.findRosterPlayerByName === 'function'
+            ? deps.findRosterPlayerByName(p.name, activeSport)
+            : null;
+        const dup = findDuplicateSlotInDivision(exact ? exact.id : p.rosterId, p.name);
+        if (dup) {
+          const dupLabel = p.name;
+          const where = (dup.dorsal ? '#' + dup.dorsal + ' ' : '') + (dup.position || 'otro puesto');
+          p.name = lastValidName;
+          p.rosterId = lastValidRosterId;
+          p.photoData = lastValidPhotoData;
+          nameInput.value = p.name;
+          clearDupHint();
+          renderPitchPreview();
+          scheduleCloudSync(activeSport, activeDivision);
+          if (deps && typeof deps.onSquadChanged === 'function') {
+            deps.onSquadChanged();
+          }
+          if (deps && typeof deps.showToast === 'function') {
+            deps.showToast(
+              (dupLabel || 'Ese jugador') +
+                ' ya está en este equipo (' +
+                where +
+                '). No puede repetirse en la misma plantilla.'
+            );
+          }
+        }
+      }, 140);
+    });
 
     meta.appendChild(posTag);
     meta.appendChild(nameInput);
+    meta.appendChild(dupHint);
+    meta.appendChild(acMenu);
 
     const actions = document.createElement('div');
     actions.className = 'squad-row-actions';
+
+    if (deps && typeof deps.onOpenPlayerProfile === 'function') {
+      const profBtn = document.createElement('button');
+      profBtn.type = 'button';
+      profBtn.className = 'btn btn-ghost btn-sm';
+      profBtn.style.height = '28px';
+      profBtn.style.padding = '0 7px';
+      profBtn.textContent = 'Perfil';
+      profBtn.title = 'Abrir ficha completa del jugador (4x4, asistencia, médico, gym, stats)';
+      profBtn.addEventListener('click', () => {
+        deps.onOpenPlayerProfile(p, activeSport, activeDivision);
+      });
+      actions.appendChild(profBtn);
+    }
 
     if (editable) {
       const uploadBtn = document.createElement('button');
@@ -1493,7 +1861,7 @@ export function createRugbySquadManager(deps) {
       uploadBtn.style.height = '28px';
       uploadBtn.style.padding = '0 8px';
       uploadBtn.textContent = p.photoData ? 'Foto' : '+ Foto';
-      uploadBtn.title = 'Subir foto del jugador';
+      uploadBtn.title = 'Subir foto 4×4 del jugador';
       uploadBtn.addEventListener('click', () => {
         if (!photoInputEl) return;
         activeUploadSlot = p.slot;
@@ -1529,10 +1897,13 @@ export function createRugbySquadManager(deps) {
     container.appendChild(row);
   }
 
-  function renderDivisionTabs(cfg) {
+  let pendingDeleteDivId = null;
+  function renderDivisionTabs() {
     if (!subtabsWrap) return;
     subtabsWrap.innerHTML = '';
-    cfg.divisions.forEach((d) => {
+    getSportDivisions(activeSport).forEach((d) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'squad-subtab-wrap';
       const btn = document.createElement('button');
       btn.type = 'button';
       const isAct = d.id === activeDivision;
@@ -1541,15 +1912,37 @@ export function createRugbySquadManager(deps) {
       btn.setAttribute('aria-selected', String(isAct));
       btn.dataset.division = d.id;
       btn.textContent = d.label;
-      subtabsWrap.appendChild(btn);
+      wrap.appendChild(btn);
+
+      if (d.custom) {
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'squad-subtab-del';
+        del.title = pendingDeleteDivId === d.id ? 'Confirmar eliminación' : 'Quitar grupo personalizado';
+        del.textContent = pendingDeleteDivId === d.id ? '?' : '×';
+        del.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (pendingDeleteDivId !== d.id) {
+            pendingDeleteDivId = d.id;
+            renderDivisionTabs();
+            return;
+          }
+          pendingDeleteDivId = null;
+          removeCustomDivision(activeSport, d.id);
+          deps.showToast('Grupo eliminado');
+        });
+        wrap.appendChild(del);
+      }
+      subtabsWrap.appendChild(wrap);
     });
   }
 
   function render() {
     const editable = deps.canEditPlaybook ? deps.canEditPlaybook() : true;
     const cfg = getSportConfig(activeSport);
-    if (!cfg.divisions.some((d) => d.id === activeDivision)) {
-      activeDivision = cfg.divisions[0].id;
+    const divs = getSportDivisions(activeSport);
+    if (!divs.some((d) => d.id === activeDivision)) {
+      activeDivision = divs[0].id;
     }
     const divData = getDivData(activeSport, activeDivision);
     const meta = getEffectiveMeta(activeSport, divData);
@@ -1755,7 +2148,7 @@ export function createRugbySquadManager(deps) {
   async function exportMatchdayPosterPng() {
     const cfg = getSportConfig(activeSport);
     const divData = getDivData(activeSport, activeDivision);
-    const divMeta = cfg.divisions.find((d) => d.id === activeDivision) || cfg.divisions[0];
+    const divMeta = getSportDivisions(activeSport).find((d) => d.id === activeDivision) || getSportDivisions(activeSport)[0];
     const meta = getEffectiveMeta(activeSport, divData);
     const { starters, subs } = splitPlayers(divData, meta);
     const orderedAll = starters.concat(subs);
@@ -1769,7 +2162,8 @@ export function createRugbySquadManager(deps) {
       year: 'numeric'
     });
 
-    deps.showToast('Generando placa Día de Partido...');
+    const isEn = getLang() === 'en';
+    deps.showToast(isEn ? 'Generating Matchday card...' : 'Generando placa Día de Partido...');
 
     const logoImg = await loadImageAsync(clubInfo.clubLogo);
     const avatarImages = await Promise.all(
@@ -1814,11 +2208,14 @@ export function createRugbySquadManager(deps) {
       activeSport === 'football' ? ' (' + String(meta.variant || '11v11').toUpperCase() + ')' : '';
     const rivalName = (rivalInputEl ? rivalInputEl.value : getCurrentRivalName()).trim();
 
+    const posterHeadline = isEn
+      ? String(cfg.posterHeadline || '').replace('DÍA DE PARTIDO', 'MATCHDAY').replace('FÚTBOL', 'FOOTBALL').replace('BÁSQUET', 'BASKETBALL').replace('VÓLEY', 'VOLLEYBALL').replace('LÍBERO', 'LIBERO')
+      : cfg.posterHeadline;
     g.fillStyle = '#38BDF8';
     g.font = '700 17px "JetBrains Mono", monospace';
     g.textAlign = 'left';
     g.textBaseline = 'top';
-    g.fillText(cfg.posterHeadline + headlineSuffix + ' · ' + dateLabel, titleX, rivalName ? 28 : 42);
+    g.fillText(posterHeadline + headlineSuffix + ' · ' + dateLabel, titleX, rivalName ? 28 : 42);
 
     g.fillStyle = '#F8FAFC';
     g.font = rivalName
@@ -1974,7 +2371,7 @@ export function createRugbySquadManager(deps) {
     g.font = '700 16px "JetBrains Mono", monospace';
     g.textAlign = 'left';
     g.textBaseline = 'top';
-    g.fillText('SUPLENTES / BANCO (' + subsShown.length + ')', 48, subsTopY);
+    g.fillText((isEn ? 'SUBS / BENCH (' : 'SUPLENTES / BANCO (') + subsShown.length + ')', 48, subsTopY);
 
     const subCols = 4;
     const subGapX = 16;
@@ -2034,7 +2431,7 @@ export function createRugbySquadManager(deps) {
       g.textBaseline = 'top';
       g.fillText(fitCanvasText(g, '#' + p.dorsal + ' · ' + p.position, subW - 86), tx, sy + 24);
 
-      const displayName = (p.name || '').trim() || 'Por asignar';
+      const displayName = (p.name || '').trim() || (isEn ? 'TBD' : 'Por asignar');
       g.fillStyle = p.name && p.name.trim() ? '#F8FAFC' : '#64748B';
       g.font = '700 19px "Plus Jakarta Sans", sans-serif';
       g.fillText(fitCanvasText(g, displayName, subW - 86), tx, sy + 50);
@@ -2044,11 +2441,14 @@ export function createRugbySquadManager(deps) {
     g.font = '600 15px "Plus Jakarta Sans", sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText('Táctika · ' + cfg.footerLabel + ' · ' + divMeta.label, W / 2, H - 36);
+    const footerTxt = isEn
+      ? String(cfg.footerLabel || '').replace('Plantel Superior', 'First Team').replace('Plantel', 'Squad').replace('Fútbol', 'Football').replace('Básquet', 'Basketball').replace('Vóley', 'Volleyball').replace('Césped', 'Field')
+      : cfg.footerLabel;
+    g.fillText('Táctika · ' + footerTxt + ' · ' + divMeta.label, W / 2, H - 36);
 
     c.toBlob((blob) => {
       if (!blob) {
-        deps.showToast('No se pudo generar la placa PNG');
+        deps.showToast(isEn ? 'Could not generate PNG card' : 'No se pudo generar la placa PNG');
         return;
       }
       const url = URL.createObjectURL(blob);
@@ -2056,17 +2456,17 @@ export function createRugbySquadManager(deps) {
       const rivalSlug = slugifyFilePart(rivalName);
       link.href = url;
       link.download =
-        'plantel-' +
+        (isEn ? 'squad-' : 'plantel-') +
         activeSport +
         '-' +
         activeDivision +
         (rivalSlug ? '-vs-' + rivalSlug : '') +
-        '-dia-de-partido.png';
+        (isEn ? '-matchday.png' : '-dia-de-partido.png');
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       setTimeout(() => URL.revokeObjectURL(url), 3000);
-      deps.showToast('Placa Día de Partido descargada');
+      deps.showToast(isEn ? 'Matchday card downloaded' : 'Placa Día de Partido descargada');
     }, 'image/png');
   }
 
@@ -2197,6 +2597,63 @@ export function createRugbySquadManager(deps) {
     });
   }
 
+  if (btnAddDivision && newDivisionRow) {
+    btnAddDivision.addEventListener('click', () => {
+      newDivisionRow.classList.toggle('is-hidden');
+      if (!newDivisionRow.classList.contains('is-hidden') && newDivisionInput) {
+        newDivisionInput.value = '';
+        newDivisionInput.focus();
+      }
+    });
+  }
+  if (btnCancelNewDivision && newDivisionRow) {
+    btnCancelNewDivision.addEventListener('click', () => {
+      newDivisionRow.classList.add('is-hidden');
+    });
+  }
+  if (btnSaveNewDivision && newDivisionInput) {
+    const commitDiv = () => {
+      const label = newDivisionInput.value.trim();
+      if (!label) {
+        deps.showToast('Ingresá un nombre para el grupo o división');
+        return;
+      }
+      const created = ensureDivision(activeSport, label);
+      if (created) {
+        activeDivision = created.id;
+        if (newDivisionRow) newDivisionRow.classList.add('is-hidden');
+        newDivisionInput.value = '';
+        render();
+        if (deps && typeof deps.onSquadChanged === 'function') deps.onSquadChanged();
+        deps.showToast('Grupo "' + created.label + '" listo');
+      }
+    };
+    btnSaveNewDivision.addEventListener('click', commitDiv);
+    newDivisionInput.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        commitDiv();
+      } else if (ev.key === 'Escape' && newDivisionRow) {
+        newDivisionRow.classList.add('is-hidden');
+      }
+    });
+  }
+  if (btnOpenRoster) {
+    btnOpenRoster.addEventListener('click', () => {
+      if (deps && typeof deps.onOpenMasterRoster === 'function') deps.onOpenMasterRoster('roster');
+    });
+  }
+  if (btnOpenGym) {
+    btnOpenGym.addEventListener('click', () => {
+      if (deps && typeof deps.onOpenMasterRoster === 'function') deps.onOpenMasterRoster('gym');
+    });
+  }
+  if (btnQuickExportCsv) {
+    btnQuickExportCsv.addEventListener('click', () => {
+      if (deps && typeof deps.onQuickExportCsv === 'function') deps.onQuickExportCsv();
+    });
+  }
+
   return {
     render,
     renderPitchPreview,
@@ -2204,6 +2661,9 @@ export function createRugbySquadManager(deps) {
     setActiveSport,
     setFootballVariant,
     getTokenSquadInfo,
+    getSportDivisions,
+    ensureDivision,
+    syncPlayerFromRoster,
     isShowOnBoard: () => Boolean(showOnBoard),
     getActiveDivision: () => activeDivision
   };

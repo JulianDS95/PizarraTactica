@@ -1,3 +1,5 @@
+import { getLang } from './i18n.js';
+
 export function createAssistantHelper(deps) {
   const { getContext, showToast } = deps;
 
@@ -20,30 +22,46 @@ export function createAssistantHelper(deps) {
     };
   }
 
-  const QUICK_PROMPTS = [
-    '¿Cómo armo una jugada paso a paso?',
-    '¿Cómo cargo titulares y descargo la formación?',
-    'Sugerime una variante táctica para mi deporte actual',
-    '¿Cómo presento en vivo o descargo en audio y PDF?'
-  ];
+  const QUICK_PROMPTS_BY_LANG = {
+    es: [
+      '¿Cómo armo una jugada paso a paso?',
+      '¿Cómo cargo titulares y descargo la formación?',
+      'Sugerime una variante táctica para mi deporte actual',
+      '¿Cómo presento en vivo o descargo en audio y PDF?'
+    ],
+    en: [
+      'How do I build a play step by step?',
+      'How do I set starters and export the lineup card?',
+      'Suggest a tactical variation for my current sport',
+      'How do I present live or export audio and PDF?'
+    ]
+  };
 
   const history = [];
   let isStreaming = false;
   let activeAbortController = null;
 
+  function isEn() {
+    return getLang() === 'en';
+  }
+
   function updateContextLine() {
     if (!contextLabel || typeof getContext !== 'function') return;
     const ctx = getContext() || {};
+    const en = isEn();
     if (ctx.view === 'landing') {
-      contextLabel.textContent = 'Portada · Consultas sobre planes, deportes y uso general';
+      contextLabel.textContent = en
+        ? 'Home · Questions about plans, sports, and general usage'
+        : 'Portada · Consultas sobre planes, deportes y uso general';
       return;
     }
     const parts = [];
     if (ctx.sportLabel) parts.push(ctx.sportLabel);
     if (ctx.modeLabel) parts.push(ctx.modeLabel);
-    if (ctx.phaseLabel) parts.push(ctx.phaseLabel);
+    if (ctx.phaseLabel) parts.push(en ? (ctx.phase === 'defense' ? 'Defense' : 'Attack') : ctx.phaseLabel);
     if (ctx.playName) parts.push(ctx.playName);
-    contextLabel.textContent = parts.length > 0 ? parts.join(' · ') : 'Pizarra interactiva';
+    contextLabel.textContent =
+      parts.length > 0 ? parts.join(' · ') : en ? 'Interactive board' : 'Pizarra interactiva';
   }
 
   function appendInlineSegments(parent, text) {
@@ -71,7 +89,7 @@ export function createAssistantHelper(deps) {
     if (!raw.trim()) {
       const thinking = document.createElement('span');
       thinking.className = 'assistant-typing';
-      thinking.textContent = 'Escribiendo respuesta...';
+      thinking.textContent = isEn() ? 'Writing answer...' : 'Escribiendo respuesta...';
       container.appendChild(thinking);
       return;
     }
@@ -151,7 +169,8 @@ export function createAssistantHelper(deps) {
     quickPromptsEl.classList.toggle('is-hidden', !show);
     if (!show) return;
 
-    QUICK_PROMPTS.forEach(function (promptText) {
+    const prompts = isEn() ? QUICK_PROMPTS_BY_LANG.en : QUICK_PROMPTS_BY_LANG.es;
+    prompts.forEach(function (promptText) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'assistant-quick-btn';
@@ -171,7 +190,7 @@ export function createAssistantHelper(deps) {
 
     const title = document.createElement('div');
     title.className = 'assistant-welcome-title';
-    title.textContent = '¿En qué te puedo ayudar?';
+    title.textContent = isEn() ? 'How can I help you?' : '¿En qué te puedo ayudar?';
 
     intro.appendChild(title);
     messagesEl.appendChild(intro);
@@ -286,6 +305,7 @@ export function createAssistantHelper(deps) {
         body: JSON.stringify({
           messages: history.slice(0, -1),
           context: {
+            lang: getLang(),
             view: ctx.view || 'workspace',
             sport: ctx.sportLabel || ctx.sport || '',
             mode: ctx.modeLabel || ctx.mode || '',
@@ -300,8 +320,11 @@ export function createAssistantHelper(deps) {
 
       if (!resp.ok) {
         clearIdleTimer();
-        let errMsg =
-          resp.status === 404
+        let errMsg = isEn()
+          ? resp.status === 404
+            ? 'The AI assistant requires the active Táctika server and is unavailable in a static copy.'
+            : 'Could not connect to the assistant right now.'
+          : resp.status === 404
             ? 'El asistente de IA requiere el servidor activo de Táctika y no está disponible en una copia estática.'
             : 'No se pudo conectar con el asistente en este momento.';
         try {
@@ -457,6 +480,14 @@ export function createAssistantHelper(deps) {
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && drawer.classList.contains('open')) {
       close();
+    }
+  });
+
+  window.addEventListener('tactika:lang-change', function () {
+    updateContextLine();
+    if (history.length === 0) {
+      renderEmptyIntro();
+      renderQuickPrompts();
     }
   });
 

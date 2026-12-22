@@ -700,6 +700,70 @@
         }
       },
       "required": ["sport", "division", "ownerId", "clubId", "title", "showOnBoard", "starterCount", "players", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "PlayerForm": {
+      "title": "PlayerForm",
+      "description": "Secret token-scoped self-service player profile and injury/discomfort intake form.",
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sport": {
+          "type": "string",
+          "enum": ["rugby", "football", "futsal", "basketball", "volleyball", "hockey", "handball"]
+        },
+        "clubName": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "divisionLabel": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "playerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "nickname": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "birthDate": { "type": "string", "minLength": 0, "maxLength": 16 },
+        "dorsal": { "type": "string", "minLength": 0, "maxLength": 8 },
+        "position": { "type": "string", "minLength": 0, "maxLength": 48 },
+        "heightCm": { "type": "string", "minLength": 0, "maxLength": 10 },
+        "weightKg": { "type": "string", "minLength": 0, "maxLength": 10 },
+        "dominantSide": { "type": "string", "minLength": 0, "maxLength": 24 },
+        "phone": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "email": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "emergencyContact": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "photoData": { "type": "string", "minLength": 0, "maxLength": 60000 },
+        "physicalStatus": {
+          "type": "string",
+          "enum": ["fit", "modified", "injured", "unavailable"]
+        },
+        "discomforts": {
+          "type": "array",
+          "description": "Up to 20 active or recent injuries / physical discomforts."
+        },
+        "gymMaxes": {
+          "type": "array",
+          "description": "Up to 20 gym 1RM personal records."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "submitted"]
+        },
+        "allowUpdates": { "type": "boolean" },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["token", "ownerUid", "playerId", "sport", "clubName", "divisionLabel", "playerName", "physicalStatus", "discomforts", "gymMaxes", "status", "allowUpdates", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -770,6 +834,10 @@
     "/appAdmins/{adminEmail}": {
       "schema": { "$ref": "#/entities/AppAdmin" },
       "description": "Administrator email registry with full unrestricted platform access."
+    },
+    "/playerForms/{formToken}": {
+      "schema": { "$ref": "#/entities/PlayerForm" },
+      "description": "Secret token-scoped player self-service intake form for basic info, 4x4 photo, gym PRs, and physical discomforts/injuries."
     }
   }
 }

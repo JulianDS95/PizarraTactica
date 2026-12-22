@@ -151,13 +151,14 @@ function runFfmpegArgs(args: string[]): Promise<void> {
   });
 }
 
-async function synthesizeSpeechWav(script: string, voice: string): Promise<Buffer | null> {
+async function synthesizeSpeechWav(script: string, voice: string, lang: 'es' | 'en' = 'es'): Promise<Buffer | null> {
   if (!audioAi || !(process.env.GEMINI_API_KEY || '').trim()) {
     return null;
   }
   const cappedScript = script.trim().slice(0, 2800);
   if (!cappedScript) return null;
   const selectedVoice = ALLOWED_TTS_VOICES.has(voice) ? voice : 'Charon';
+  const isEn = lang === 'en';
   const interaction = await audioAi.interactions.create({
     model: 'gemini-3.8-flash-lite-tts',
     input: [
@@ -167,7 +168,9 @@ async function synthesizeSpeechWav(script: string, voice: string): Promise<Buffe
         annotations: [
           {
             type: 'speech_metadata',
-            style: 'Clear, articulate Spanish sports coach explaining tactical play steps at steady pace'
+            style: isEn
+              ? 'Clear, articulate English sports coach explaining tactical play steps at steady pace'
+              : 'Clear, articulate Spanish sports coach explaining tactical play steps at steady pace'
           }
         ]
       }
@@ -176,7 +179,7 @@ async function synthesizeSpeechWav(script: string, voice: string): Promise<Buffe
     generation_config: {
       speech_config: [
         {
-          language: 'es-419',
+          language: isEn ? 'en-US' : 'es-419',
           voice: selectedVoice
         }
       ]
@@ -282,10 +285,15 @@ export function createMediaRouter(): Router {
       return;
     }
 
-    const body = (req.body || {}) as { script?: unknown; title?: unknown; voice?: unknown };
+    const body = (req.body || {}) as { script?: unknown; title?: unknown; voice?: unknown; lang?: unknown };
+    const isEn = String(body.lang || '').toLowerCase() === 'en';
     const script = typeof body.script === 'string' ? body.script.trim() : '';
     if (!script) {
-      res.status(400).json({ error: 'La jugada no tiene contenido suficiente para narrar.' });
+      res.status(400).json({
+        error: isEn
+          ? 'This play does not have enough content to narrate.'
+          : 'La jugada no tiene contenido suficiente para narrar.'
+      });
       return;
     }
     const cappedScript = script.slice(0, 2800);
@@ -303,7 +311,9 @@ export function createMediaRouter(): Router {
             annotations: [
               {
                 type: 'speech_metadata',
-                style: 'Clear, articulate Spanish sports coach explaining tactical play steps at steady pace'
+                style: isEn
+                  ? 'Clear, articulate English sports coach explaining tactical play steps at steady pace'
+                  : 'Clear, articulate Spanish sports coach explaining tactical play steps at steady pace'
               }
             ]
           }
@@ -312,7 +322,7 @@ export function createMediaRouter(): Router {
         generation_config: {
           speech_config: [
             {
-              language: 'es-419',
+              language: isEn ? 'en-US' : 'es-419',
               voice: selectedVoice
             }
           ]
@@ -358,9 +368,11 @@ export function createMediaRouter(): Router {
       title?: unknown;
       script?: unknown;
       voice?: unknown;
+      lang?: unknown;
       includeAudio?: unknown;
       frames?: unknown;
     };
+    const isEn = String(body.lang || '').toLowerCase() === 'en';
 
     const rawFrames = Array.isArray(body.frames) ? body.frames : [];
     const frames: IncomingVideoFrame[] = [];
@@ -380,7 +392,11 @@ export function createMediaRouter(): Router {
     }
 
     if (frames.length < 2) {
-      res.status(400).json({ error: 'Se necesitan al menos 2 cuadros válidos para armar el video.' });
+      res.status(400).json({
+        error: isEn
+          ? 'At least 2 valid frames are required to build the video.'
+          : 'Se necesitan al menos 2 cuadros válidos para armar el video.'
+      });
       return;
     }
 
@@ -393,7 +409,7 @@ export function createMediaRouter(): Router {
       let wavBuffer: Buffer | null = null;
       if (includeAudio && script && audioAi && (process.env.GEMINI_API_KEY || '').trim()) {
         try {
-          wavBuffer = await synthesizeSpeechWav(script, requestedVoice);
+          wavBuffer = await synthesizeSpeechWav(script, requestedVoice, isEn ? 'en' : 'es');
         } catch (ttsErr: unknown) {
           const msg = ttsErr instanceof Error ? ttsErr.message : String(ttsErr || '');
           console.warn('TTS omitted from video due to error:', msg);

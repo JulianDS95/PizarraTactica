@@ -13,6 +13,7 @@ import {
 import { renderQrToCanvas } from '../../js/qr-encoder.js';
 import { createExporters } from './exporters.js';
 import { createRugbySquadManager } from './rugby-squad.js';
+import { createSquadRosterModule } from './squad-roster-module.js';
 import { createAssistantHelper } from './assistant.js';
 import {
   createDefaultClubTemplate,
@@ -22,6 +23,22 @@ import {
   clearClubTemplateStorage,
   renderPlaySheetWithTemplate
 } from './club-template.js';
+import { getLang } from './i18n.js';
+
+const SPORT_UNIT_LABELS = {
+  rugby: { es: 'Células', en: 'Pods' },
+  football: { es: 'Bloques', en: 'Units' },
+  futsal: { es: 'Bloques', en: 'Units' },
+  basketball: { es: 'Sistemas', en: 'Sets' },
+  volleyball: { es: 'Rotaciones', en: 'Rotations' },
+  hockey: { es: 'Líneas', en: 'Lines' },
+  handball: { es: 'Combinaciones', en: 'Patterns' }
+};
+
+function getSportUnitLabel(sportId) {
+  const entry = SPORT_UNIT_LABELS[sportId] || SPORT_UNIT_LABELS.rugby;
+  return getLang() === 'en' ? entry.en : entry.es;
+}
 
 export function initApp() {
 'use strict';
@@ -65,7 +82,7 @@ const SNAP_THRESHOLD = 10;
 
 const STORAGE_KEY = 'rugby_lineout_playbook_v3';
 const STORAGE_INIT_KEY = 'rugby_lineout_playbook_v3_init';
-const SPORT_SEED_KEY_PREFIX = 'tactika_sport_seed_v1_';
+const SPORT_SEED_KEY_PREFIX = 'tactika_sport_seed_v2_';
 const SPORT_STORAGE_KEY = 'tactika_active_sport_v1';
 const CLUB_STORAGE_KEY = 'rugby_lineout_club_v1';
 const CLUB_LOGO_STORAGE_KEY = 'rugby_lineout_club_logo_v1';
@@ -98,6 +115,7 @@ const btnHeroStartTrial = document.getElementById('btnHeroStartTrial');
 const btnHeroOpenDemo = document.getElementById('btnHeroOpenDemo');
 const btnLandingJoinCode = document.getElementById('btnLandingJoinCode');
 const btnLandingAssistant = document.getElementById('btnLandingAssistant');
+const btnTopbarCreateUsers = document.getElementById('btnTopbarCreateUsers');
 const btnTopbarJoinCode = document.getElementById('btnTopbarJoinCode');
 const btnOpenAssistant = document.getElementById('btnOpenAssistant');
 const btnFloatingAssistant = document.getElementById('btnFloatingAssistant');
@@ -2118,12 +2136,21 @@ function ensureSportSeeded(sportId) {
     if (localStorage.getItem(flagKey)) return;
     const existing = loadPlaybookFromStorage();
     const existingIds = new Set(existing.map(function (p) { return p.id; }));
+    const existingPrefixes = new Set(
+      existing
+        .map(function (p) {
+          return String(p.id || '').replace(/_[a-z0-9]{6}$/i, '');
+        })
+        .filter(Boolean)
+    );
     const starters = buildSportStarterPlays(sp) || [];
     let added = false;
     starters.forEach(function (st) {
       st.sport = sp;
-      if (!existingIds.has(st.id)) {
+      const prefix = String(st.id || '').replace(/_[a-z0-9]{6}$/i, '');
+      if (!existingIds.has(st.id) && !existingPrefixes.has(prefix)) {
         existing.push(st);
+        existingPrefixes.add(prefix);
         added = true;
       }
     });
@@ -3239,10 +3266,85 @@ const rugbySquadManager = createRugbySquadManager({
     return count;
   },
   showToast,
+  searchRosterPlayers: function (q, sportId, divId) {
+    return typeof squadRosterModule !== 'undefined' && squadRosterModule
+      ? squadRosterModule.searchPlayers(q, sportId, divId)
+      : [];
+  },
+  findRosterPlayerByName: function (name, sportId) {
+    return typeof squadRosterModule !== 'undefined' && squadRosterModule
+      ? squadRosterModule.findPlayerByName(name, sportId)
+      : null;
+  },
+  onOpenPlayerProfile: function (slotPlayer, sportId, divId) {
+    if (typeof squadRosterModule === 'undefined' || !squadRosterModule) return;
+    if (slotPlayer && slotPlayer.rosterId) {
+      const existing = squadRosterModule.getPlayerById(slotPlayer.rosterId, sportId);
+      if (existing) {
+        squadRosterModule.openPlayerProfile(existing.id);
+        return;
+      }
+    }
+    squadRosterModule.openOrCreatePlayerByName(
+      slotPlayer && slotPlayer.name ? slotPlayer.name : '',
+      divId,
+      slotPlayer && slotPlayer.dorsal ? slotPlayer.dorsal : '',
+      slotPlayer && slotPlayer.position ? slotPlayer.position : '',
+      slotPlayer && slotPlayer.photoData ? slotPlayer.photoData : ''
+    );
+  },
+  onOpenMasterRoster: function (tab) {
+    if (typeof squadRosterModule !== 'undefined' && squadRosterModule) {
+      squadRosterModule.openRosterModal(tab || 'roster');
+    }
+  },
+  onQuickExportCsv: function () {
+    if (typeof squadRosterModule !== 'undefined' && squadRosterModule) {
+      squadRosterModule.exportRosterCsv();
+    }
+  },
   onPhotoLoaded: function () {
     renderCanvas();
   },
   onSquadChanged: function () {
+    renderCanvas();
+    if (typeof squadRosterModule !== 'undefined' && squadRosterModule) {
+      squadRosterModule.refreshIfOpen();
+    }
+  }
+});
+
+const squadRosterModule = createSquadRosterModule({
+  getActiveSport: function () {
+    return state.sport || 'rugby';
+  },
+  getActiveDivision: function () {
+    return rugbySquadManager ? rugbySquadManager.getActiveDivision() : 'primera';
+  },
+  getDivisions: function (sportId) {
+    return rugbySquadManager && typeof rugbySquadManager.getSportDivisions === 'function'
+      ? rugbySquadManager.getSportDivisions(sportId)
+      : [];
+  },
+  ensureDivision: function (sportId, label) {
+    return rugbySquadManager && typeof rugbySquadManager.ensureDivision === 'function'
+      ? rugbySquadManager.ensureDivision(sportId, label)
+      : null;
+  },
+  getSportName: function (sportId) {
+    return getSportMeta(sportId).name;
+  },
+  getClubBrand: function () {
+    return { clubName: state.clubName || '', clubLogo: state.clubLogo || '' };
+  },
+  showToast,
+  onRosterPlayerUpdated: function (player) {
+    if (rugbySquadManager && typeof rugbySquadManager.syncPlayerFromRoster === 'function') {
+      rugbySquadManager.syncPlayerFromRoster(player);
+    }
+  },
+  onRosterChanged: function () {
+    if (rugbySquadManager) rugbySquadManager.render();
     renderCanvas();
   }
 });
@@ -3744,7 +3846,7 @@ function renderModeAndToolbar() {
   }
   if (appBrandTitle) {
     const clubTitle = (state.clubName || '').trim();
-    appBrandTitle.textContent = clubTitle ? 'Táctika · ' + (clubTitle.length > 18 ? clubTitle.slice(0, 16) + '…' : clubTitle) : 'Táctika';
+    appBrandTitle.textContent = clubTitle ? '· ' + (clubTitle.length > 18 ? clubTitle.slice(0, 16) + '…' : clubTitle) : '';
   }
 
   if (boardModeTabs) {
@@ -3769,6 +3871,7 @@ function renderModeAndToolbar() {
     multiSportToolbar.classList.toggle('is-hidden', isRugby);
   }
   tabCelulasBtn.classList.toggle('is-hidden', !isTeam);
+  tabCelulasBtn.textContent = getSportUnitLabel(sp);
   if (tabSquadBtn) {
     tabSquadBtn.classList.remove('is-hidden');
   }
@@ -9178,6 +9281,25 @@ if (btnShareClubSession) {
   btnShareClubSession.addEventListener('click', handleShareClubSessionClick);
 }
 
+const btnTopbarOpenAssistant = document.getElementById('btnTopbarOpenAssistant');
+if (btnTopbarOpenAssistant) {
+  btnTopbarOpenAssistant.addEventListener('click', function () {
+    if (typeof topbarMoreMenu !== 'undefined' && topbarMoreMenu) {
+      topbarMoreMenu.classList.add('is-hidden');
+    }
+    if (typeof btnTopbarMore !== 'undefined' && btnTopbarMore) {
+      btnTopbarMore.setAttribute('aria-expanded', 'false');
+    }
+    assistantHelper.open();
+  });
+}
+
+window.addEventListener('tactika:lang-change', function () {
+  if (tabCelulasBtn) {
+    tabCelulasBtn.textContent = getSportUnitLabel(state.sport);
+  }
+});
+
 if (cloudModalTabs) {
   cloudModalTabs.addEventListener('click', function (e) {
     const tabBtn = e.target.closest('.cloud-modal-tab');
@@ -9209,6 +9331,90 @@ if (adminLinkForm) {
       showToast('Admin vinculado: ' + linked);
     } catch (err) {
       showToast((err && err.message) || 'No se pudo vincular el correo');
+    }
+  });
+}
+
+const adminQuickUserForm = document.getElementById('adminQuickUserForm');
+if (adminQuickUserForm) {
+  adminQuickUserForm.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (isCreatingSubUser || !window.PizarraCloud || !window.PizarraCloud.createClubSubUser) return;
+    const nameEl = document.getElementById('adminQuickNameInput');
+    const emailEl = document.getElementById('adminQuickEmailInput');
+    const sportEl = document.getElementById('adminQuickSportSelect');
+    const roleEl = document.getElementById('adminQuickRoleSelect');
+    const passEl = document.getElementById('adminQuickPasswordInput');
+    const btnEl = document.getElementById('btnAdminQuickCreateUser');
+
+    const displayName = ((nameEl && nameEl.value) || '').trim();
+    const email = ((emailEl && emailEl.value) || '').trim();
+    const assignedSport = (sportEl && sportEl.value) || 'rugby';
+    const role = (roleEl && roleEl.value) === 'coach' ? 'coach' : 'player';
+    const password = (passEl && passEl.value) || '';
+    if (!displayName || !email) {
+      showToast('Completá nombre y correo del usuario');
+      return;
+    }
+
+    isCreatingSubUser = true;
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = 'Creando...';
+    }
+    try {
+      let targetClubId = cloudSession.activeClubId || '';
+      if (!targetClubId || !cloudSession.activeClub || cloudSession.activeClub.ownerId !== (cloudSession.user && cloudSession.user.uid)) {
+        // Reuse an owned club if present, otherwise auto-create one for the admin
+        const ownedClub = (cloudSession.joinedClubs || []).find(function (c) {
+          return c && c.ownerId === (cloudSession.user && cloudSession.user.uid);
+        });
+        if (ownedClub && ownedClub.id) {
+          targetClubId = ownedClub.id;
+          if (typeof window.PizarraCloud.setWorkspace === 'function') {
+            await window.PizarraCloud.setWorkspace(targetClubId);
+          }
+        } else if (typeof window.PizarraCloud.createClub === 'function') {
+          const created = await window.PizarraCloud.createClub(
+            (state.clubName || 'Táctika Admin').slice(0, 80),
+            state.clubLogo || '',
+            assignedSport,
+            'Primera'
+          );
+          targetClubId = created && created.clubId ? created.clubId : '';
+        }
+      }
+      if (!targetClubId) {
+        throw new Error('No se pudo preparar un club base para asignar el usuario');
+      }
+      const res = await window.PizarraCloud.createClubSubUser({
+        clubId: targetClubId,
+        displayName: displayName,
+        email: email,
+        password: password,
+        role: role,
+        assignedSport: assignedSport
+      });
+      if (nameEl) nameEl.value = '';
+      if (emailEl) emailEl.value = '';
+      if (passEl) passEl.value = '';
+      if (res && res.warning) {
+        showToast(res.warning);
+      } else {
+        showToast(
+          (res && res.passwordCreated ? 'Usuario creado sin suscripción · ' : 'Usuario asignado sin suscripción · ') +
+            getSportMeta(assignedSport).name
+        );
+      }
+      if (typeof renderAdminUsersModal === 'function') renderAdminUsersModal();
+    } catch (err) {
+      showToast((err && err.message) || 'No se pudo crear el usuario');
+    } finally {
+      isCreatingSubUser = false;
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = 'Crear usuario';
+      }
     }
   });
 }
@@ -9248,10 +9454,15 @@ if (subUserCreateForm) {
       if (subUserNameInput) subUserNameInput.value = '';
       if (subUserEmailInput) subUserEmailInput.value = '';
       if (subUserPasswordInput) subUserPasswordInput.value = '';
-      showToast(
-        (res && res.passwordCreated ? 'Sub-usuario creado y asignado a ' : 'Sub-usuario asignado a ') +
-          getSportMeta(assignedSport).name
-      );
+      if (res && res.warning) {
+        showToast(res.warning);
+      } else {
+        showToast(
+          (res && res.passwordCreated ? 'Sub-usuario creado y asignado a ' : 'Sub-usuario asignado a ') +
+            getSportMeta(assignedSport).name
+        );
+      }
+      if (typeof renderAdminUsersModal === 'function') renderAdminUsersModal();
     } catch (err) {
       showToast((err && err.message) || 'No se pudo crear el sub-usuario');
     } finally {
@@ -10528,6 +10739,9 @@ window.__PizarraCloudHook = {
     if (cloudModal.classList.contains('open')) {
       renderCloudModal();
     }
+    if (typeof renderAdminUsersModal === 'function' && adminUsersModal && adminUsersModal.classList.contains('open')) {
+      renderAdminUsersModal();
+    }
     if (billingModal && billingModal.classList.contains('open')) {
       updateBillingUI();
     }
@@ -10575,6 +10789,10 @@ window.addEventListener('keydown', function (e) {
     }
     if (quickLiveModal && quickLiveModal.classList.contains('open')) {
       closeQuickLiveModal();
+      return;
+    }
+    if (adminUsersModal && adminUsersModal.classList.contains('open')) {
+      closeAdminUsersModal();
       return;
     }
     if (cloudModal.classList.contains('open')) {
@@ -10684,6 +10902,492 @@ if (btnLandingJoinCode) {
 if (btnTopbarJoinCode) {
   btnTopbarJoinCode.addEventListener('click', function () {
     openQuickLiveModal('join');
+  });
+}
+
+// ---------- Dedicated Create & Configure Users Modal ----------
+const adminUsersModal = document.getElementById('adminUsersModal');
+const btnCloseAdminUsersModal = document.getElementById('btnCloseAdminUsersModal');
+const adminUsersFeedback = document.getElementById('adminUsersFeedback');
+const adminUsersAuthNotice = document.getElementById('adminUsersAuthNotice');
+const adminUsersAuthNoticeText = document.getElementById('adminUsersAuthNoticeText');
+const btnAdminUsersLogin = document.getElementById('btnAdminUsersLogin');
+const btnAdminUsersVerifyRefresh = document.getElementById('btnAdminUsersVerifyRefresh');
+const btnAdminUsersUpgrade = document.getElementById('btnAdminUsersUpgrade');
+const adminUsersCreateForm = document.getElementById('adminUsersCreateForm');
+const adminUsersClubBadge = document.getElementById('adminUsersClubBadge');
+const admUsrName = document.getElementById('admUsrName');
+const admUsrEmail = document.getElementById('admUsrEmail');
+const admUsrSport = document.getElementById('admUsrSport');
+const admUsrRole = document.getElementById('admUsrRole');
+const admUsrClub = document.getElementById('admUsrClub');
+const admUsrNewClubWrap = document.getElementById('admUsrNewClubWrap');
+const admUsrNewClubName = document.getElementById('admUsrNewClubName');
+const admUsrPass = document.getElementById('admUsrPass');
+const btnAdmUsrSubmit = document.getElementById('btnAdmUsrSubmit');
+const adminUsersListSection = document.getElementById('adminUsersListSection');
+const adminUsersCount = document.getElementById('adminUsersCount');
+const adminUsersList = document.getElementById('adminUsersList');
+
+function getOwnedClubsList() {
+  const uid = cloudSession && cloudSession.user && cloudSession.user.uid;
+  if (!uid) return [];
+  const seen = new Set();
+  const list = [];
+  const add = function (c) {
+    if (!c || !c.id || c.ownerId !== uid || seen.has(c.id)) return;
+    seen.add(c.id);
+    list.push(c);
+  };
+  add(cloudSession.activeClub);
+  (cloudSession.joinedClubs || []).forEach(add);
+  return list;
+}
+
+function syncAdminUsersClubFieldState() {
+  if (!admUsrClub) return;
+  const val = admUsrClub.value;
+  const isNew = val === '__new__';
+  if (admUsrNewClubWrap) admUsrNewClubWrap.classList.toggle('is-hidden', !isNew);
+  if (adminUsersClubBadge) {
+    if (isNew) {
+      const nm = ((admUsrNewClubName && admUsrNewClubName.value) || '').trim();
+      adminUsersClubBadge.textContent = nm || 'Nuevo club';
+    } else {
+      const match = getOwnedClubsList().find(function (c) {
+        return c.id === val;
+      });
+      adminUsersClubBadge.textContent = match ? match.name || 'Club' : 'Se creará club base al guardar';
+    }
+  }
+}
+
+function setAdminUsersFeedback(message, kind) {
+  if (!adminUsersFeedback) return;
+  if (!message) {
+    adminUsersFeedback.classList.add('is-hidden');
+    adminUsersFeedback.classList.remove('is-ok', 'is-warn', 'is-err');
+    adminUsersFeedback.textContent = '';
+    return;
+  }
+  adminUsersFeedback.classList.remove('is-hidden', 'is-ok', 'is-warn', 'is-err');
+  if (kind === 'ok' || kind === 'warn' || kind === 'err') {
+    adminUsersFeedback.classList.add('is-' + kind);
+  }
+  adminUsersFeedback.textContent = message;
+}
+
+function getAdminUsersAccessState() {
+  const user = cloudSession && cloudSession.user;
+  if (!user) return { ok: false, reason: 'signed_out' };
+  if (!user.emailVerified) return { ok: false, reason: 'unverified' };
+  const canAll = canSwitchAllSports() || isUserAdminActive() || Boolean(cloudSession.isBootstrapAdmin);
+  if (!canAll) return { ok: false, reason: 'no_plan' };
+  return { ok: true, reason: 'ok' };
+}
+
+function renderAdminUsersModal() {
+  if (!adminUsersModal) return;
+  const access = getAdminUsersAccessState();
+  if (adminUsersAuthNotice) adminUsersAuthNotice.classList.toggle('is-hidden', access.ok);
+  if (adminUsersCreateForm) adminUsersCreateForm.classList.toggle('is-hidden', !access.ok);
+  if (adminUsersListSection) adminUsersListSection.classList.toggle('is-hidden', !access.ok);
+
+  if (!access.ok) {
+    if (btnAdminUsersLogin) btnAdminUsersLogin.classList.toggle('is-hidden', access.reason !== 'signed_out');
+    if (btnAdminUsersVerifyRefresh) btnAdminUsersVerifyRefresh.classList.toggle('is-hidden', access.reason !== 'unverified');
+    if (btnAdminUsersUpgrade) btnAdminUsersUpgrade.classList.toggle('is-hidden', access.reason !== 'no_plan');
+    if (adminUsersAuthNoticeText) {
+      if (access.reason === 'signed_out') {
+        adminUsersAuthNoticeText.textContent =
+          'Iniciá sesión con tu cuenta de administrador o Plan Club para crear y configurar usuarios sin suscripción.';
+      } else if (access.reason === 'unverified') {
+        adminUsersAuthNoticeText.textContent =
+          'Tu correo todavía no figura verificado en Firebase. Confirmá el enlace que recibiste por mail y tocá "Ya verifiqué mi correo".';
+      } else {
+        adminUsersAuthNoticeText.textContent =
+          'Para crear y configurar cuentas de otros usuarios necesitás tu cuenta Admin o el Plan Club activo.';
+      }
+    }
+    return;
+  }
+
+  const ownedClubs = getOwnedClubsList();
+  const activeClub = cloudSession.activeClub;
+  const uid = cloudSession.user && cloudSession.user.uid;
+  const ownedClub =
+    (activeClub && activeClub.ownerId === uid ? activeClub : null) ||
+    ownedClubs[0] ||
+    null;
+
+  if (admUsrClub) {
+    const prevVal = admUsrClub.value;
+    admUsrClub.innerHTML = '';
+    ownedClubs.forEach(function (c) {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = c.name || 'Club sin nombre';
+      admUsrClub.appendChild(opt);
+    });
+    const newOpt = document.createElement('option');
+    newOpt.value = '__new__';
+    newOpt.textContent = ownedClubs.length > 0 ? '+ Crear y vincular a un club nuevo' : 'Crear club base al guardar';
+    admUsrClub.appendChild(newOpt);
+    if (prevVal && [...admUsrClub.options].some(function (o) { return o.value === prevVal; })) {
+      admUsrClub.value = prevVal;
+    } else if (ownedClub && ownedClub.id) {
+      admUsrClub.value = ownedClub.id;
+    } else {
+      admUsrClub.value = '__new__';
+    }
+    syncAdminUsersClubFieldState();
+  } else if (adminUsersClubBadge) {
+    adminUsersClubBadge.textContent = ownedClub
+      ? ownedClub.name || 'Club activo'
+      : 'Se creará club base al guardar';
+  }
+
+  if (adminUsersList) {
+    adminUsersList.innerHTML = '';
+    const subUsers = Array.isArray(cloudSession.clubSubUsers) ? cloudSession.clubSubUsers : [];
+    if (adminUsersCount) {
+      adminUsersCount.textContent = subUsers.length + (subUsers.length === 1 ? ' usuario' : ' usuarios');
+    }
+    if (subUsers.length === 0) {
+      const emptyEl = document.createElement('div');
+      emptyEl.className = 'logo-uploader-sub';
+      emptyEl.textContent = ownedClub
+        ? 'Todavía no creaste usuarios en este club. Completá el formulario de arriba para dar de alta el primero.'
+        : 'Creá el primer usuario arriba y se prepara automáticamente tu club base.';
+      adminUsersList.appendChild(emptyEl);
+    } else {
+      subUsers.forEach(function (su) {
+        if (!su || !su.email) return;
+        const row = document.createElement('div');
+        row.className = 'subuser-row';
+
+        const meta = document.createElement('div');
+        meta.className = 'subuser-meta';
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'subuser-name';
+        nameSpan.textContent = su.displayName || su.email;
+        const mailSpan = document.createElement('span');
+        mailSpan.className = 'subuser-email';
+        mailSpan.textContent = su.email + (su.uid ? ' · activo' : ' · pendiente primer ingreso');
+        meta.appendChild(nameSpan);
+        meta.appendChild(mailSpan);
+
+        const ctrls = document.createElement('div');
+        ctrls.className = 'subuser-controls';
+
+        const spSel = document.createElement('select');
+        spSel.className = 'subuser-sport-select';
+        spSel.setAttribute('aria-label', 'Deporte asignado a ' + (su.displayName || su.email));
+        SPORTS_ORDER.forEach(function (spId) {
+          const opt = document.createElement('option');
+          opt.value = spId;
+          opt.textContent = getSportMeta(spId).name;
+          spSel.appendChild(opt);
+        });
+        spSel.value = SPORTS_CATALOG[su.assignedSport] ? su.assignedSport : 'rugby';
+        spSel.addEventListener('change', function () {
+          if (!window.PizarraCloud || !window.PizarraCloud.updateClubSubUser) return;
+          const cid = (ownedClub && ownedClub.id) || cloudSession.activeClubId;
+          window.PizarraCloud
+            .updateClubSubUser({
+              clubId: cid,
+              email: su.email,
+              role: su.role,
+              assignedSport: spSel.value,
+              uid: su.uid || ''
+            })
+            .then(
+              function () {
+                const msg =
+                  'Deporte actualizado para ' + (su.displayName || su.email) + ': ' + getSportMeta(spSel.value).name;
+                setAdminUsersFeedback(msg, 'ok');
+                showToast(msg);
+              },
+              function (err) {
+                const msg = (err && err.message) || 'No se pudo actualizar el deporte';
+                setAdminUsersFeedback(msg, 'err');
+                showToast(msg);
+              }
+            );
+        });
+        ctrls.appendChild(spSel);
+
+        const roleBtn = document.createElement('button');
+        roleBtn.type = 'button';
+        roleBtn.className = 'btn btn-secondary btn-sm';
+        roleBtn.textContent = su.role === 'coach' ? 'Entrenador' : 'Jugador';
+        roleBtn.title = 'Alternar permiso entre Entrenador y Jugador';
+        roleBtn.addEventListener('click', function () {
+          if (!window.PizarraCloud || !window.PizarraCloud.updateClubSubUser) return;
+          const nextRole = su.role === 'coach' ? 'player' : 'coach';
+          if (nextRole === 'coach' && !isUserAdminActive() && getCoachCountInActiveClub() >= MAX_CLUB_COACHES) {
+            setAdminUsersFeedback('Tope de ' + MAX_CLUB_COACHES + ' entrenadores alcanzado.', 'warn');
+            return;
+          }
+          const cid = (ownedClub && ownedClub.id) || cloudSession.activeClubId;
+          window.PizarraCloud
+            .updateClubSubUser({
+              clubId: cid,
+              email: su.email,
+              role: nextRole,
+              assignedSport: spSel.value,
+              uid: su.uid || ''
+            })
+            .then(
+              function () {
+                const msg = 'Rol actualizado a ' + (nextRole === 'coach' ? 'Entrenador' : 'Jugador');
+                setAdminUsersFeedback(msg, 'ok');
+                showToast(msg);
+              },
+              function (err) {
+                const msg = (err && err.message) || 'No se pudo cambiar el rol';
+                setAdminUsersFeedback(msg, 'err');
+                showToast(msg);
+              }
+            );
+        });
+        ctrls.appendChild(roleBtn);
+
+        const isConfirmSub = pendingSubUserRemoveEmail === su.email;
+        const remSubBtn = document.createElement('button');
+        remSubBtn.type = 'button';
+        remSubBtn.className = isConfirmSub ? 'btn btn-danger-ghost btn-sm' : 'btn btn-ghost btn-sm';
+        remSubBtn.textContent = isConfirmSub ? '¿Quitar?' : '×';
+        remSubBtn.addEventListener('click', function () {
+          if (pendingSubUserRemoveEmail !== su.email) {
+            pendingSubUserRemoveEmail = su.email;
+            renderAdminUsersModal();
+            return;
+          }
+          pendingSubUserRemoveEmail = null;
+          const cid = (ownedClub && ownedClub.id) || cloudSession.activeClubId;
+          window.PizarraCloud
+            .removeClubSubUser({
+              clubId: cid,
+              email: su.email,
+              uid: su.uid || ''
+            })
+            .then(
+              function () {
+                setAdminUsersFeedback('Usuario quitado del club.', 'ok');
+                showToast('Usuario quitado del club');
+              },
+              function (err) {
+                setAdminUsersFeedback((err && err.message) || 'No se pudo quitar el usuario', 'err');
+              }
+            );
+        });
+        ctrls.appendChild(remSubBtn);
+
+        row.appendChild(meta);
+        row.appendChild(ctrls);
+        adminUsersList.appendChild(row);
+      });
+    }
+  }
+}
+
+function openAdminUsersModal() {
+  if (!adminUsersModal) return;
+  if (typeof topbarMoreMenu !== 'undefined' && topbarMoreMenu) {
+    topbarMoreMenu.classList.add('is-hidden');
+  }
+  if (btnTopbarMore) btnTopbarMore.setAttribute('aria-expanded', 'false');
+  setAdminUsersFeedback('', '');
+  pendingSubUserRemoveEmail = null;
+  if (admUsrSport && SPORTS_CATALOG[state.sport]) {
+    admUsrSport.value = state.sport;
+  }
+  renderAdminUsersModal();
+  adminUsersModal.classList.add('open');
+}
+
+function closeAdminUsersModal() {
+  if (adminUsersModal) adminUsersModal.classList.remove('open');
+  pendingSubUserRemoveEmail = null;
+}
+
+if (btnTopbarCreateUsers) {
+  btnTopbarCreateUsers.addEventListener('click', openAdminUsersModal);
+}
+if (btnCloseAdminUsersModal) {
+  btnCloseAdminUsersModal.addEventListener('click', closeAdminUsersModal);
+}
+if (adminUsersModal) {
+  adminUsersModal.addEventListener('click', function (e) {
+    if (e.target === adminUsersModal) closeAdminUsersModal();
+  });
+}
+if (btnAdminUsersLogin) {
+  btnAdminUsersLogin.addEventListener('click', function () {
+    closeAdminUsersModal();
+    openCloudModal('login');
+  });
+}
+if (btnAdminUsersUpgrade) {
+  btnAdminUsersUpgrade.addEventListener('click', function () {
+    closeAdminUsersModal();
+    openBillingModal('club');
+  });
+}
+if (btnAdminUsersVerifyRefresh) {
+  btnAdminUsersVerifyRefresh.addEventListener('click', async function () {
+    if (!window.PizarraCloud || !window.PizarraCloud.reloadAuthUser) return;
+    try {
+      const verified = await window.PizarraCloud.reloadAuthUser();
+      if (verified) {
+        setAdminUsersFeedback('Correo verificado. Ya podés crear y configurar usuarios.', 'ok');
+        renderAdminUsersModal();
+        updateCloudUI();
+      } else {
+        setAdminUsersFeedback('Todavía no figura verificado. Confirmá el enlace en tu correo.', 'warn');
+      }
+    } catch (err) {
+      setAdminUsersFeedback('No se pudo actualizar el estado de verificación.', 'err');
+    }
+  });
+}
+if (admUsrClub) {
+  admUsrClub.addEventListener('change', function () {
+    syncAdminUsersClubFieldState();
+    const val = admUsrClub.value;
+    if (val && val !== '__new__' && val !== cloudSession.activeClubId && window.PizarraCloud && typeof window.PizarraCloud.setWorkspace === 'function') {
+      window.PizarraCloud.setWorkspace(val).then(
+        function () { renderAdminUsersModal(); },
+        function () { /* keep modal usable */ }
+      );
+    }
+  });
+}
+if (admUsrNewClubName) {
+  admUsrNewClubName.addEventListener('input', syncAdminUsersClubFieldState);
+}
+if (adminUsersCreateForm) {
+  adminUsersCreateForm.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (isCreatingSubUser) return;
+    if (!window.PizarraCloud || !window.PizarraCloud.createClubSubUser) {
+      setAdminUsersFeedback('Firebase todavía no está disponible. Probá en unos segundos.', 'err');
+      return;
+    }
+    const displayName = ((admUsrName && admUsrName.value) || '').trim();
+    const email = ((admUsrEmail && admUsrEmail.value) || '').trim();
+    const assignedSport = (admUsrSport && admUsrSport.value) || 'rugby';
+    const role = (admUsrRole && admUsrRole.value) === 'coach' ? 'coach' : 'player';
+    const password = (admUsrPass && admUsrPass.value) || '';
+    if (!displayName || !email) {
+      setAdminUsersFeedback('Completá nombre y correo del usuario.', 'err');
+      return;
+    }
+    if (password && password.length < 6) {
+      setAdminUsersFeedback('La contraseña debe tener al menos 6 caracteres (o dejala vacía para Google).', 'err');
+      return;
+    }
+
+    isCreatingSubUser = true;
+    if (btnAdmUsrSubmit) {
+      btnAdmUsrSubmit.disabled = true;
+      btnAdmUsrSubmit.textContent = 'Guardando...';
+    }
+    setAdminUsersFeedback('', '');
+    try {
+      const selectedClubVal = admUsrClub ? admUsrClub.value : '';
+      let targetClubId = '';
+      let targetClubName = '';
+      const ownedClubs = getOwnedClubsList();
+
+      if (selectedClubVal === '__new__') {
+        const newClubName = ((admUsrNewClubName && admUsrNewClubName.value) || '').trim() || (state.clubName || 'Club Taktika');
+        if (typeof window.PizarraCloud.createClub !== 'function') {
+          throw new Error('No se pudo crear el nuevo club.');
+        }
+        const created = await window.PizarraCloud.createClub(
+          newClubName.slice(0, 80),
+          '',
+          assignedSport,
+          'Primera'
+        );
+        targetClubId = created && created.clubId ? created.clubId : '';
+        targetClubName = newClubName.slice(0, 80);
+      } else if (selectedClubVal) {
+        const found = ownedClubs.find(function (c) { return c.id === selectedClubVal; });
+        targetClubId = selectedClubVal;
+        targetClubName = found ? (found.name || 'Club') : '';
+        if (targetClubId !== cloudSession.activeClubId && typeof window.PizarraCloud.setWorkspace === 'function') {
+          await window.PizarraCloud.setWorkspace(targetClubId);
+        }
+      } else {
+        targetClubId = cloudSession.activeClubId || '';
+        const uid = cloudSession.user && cloudSession.user.uid;
+        if (!targetClubId || !cloudSession.activeClub || cloudSession.activeClub.ownerId !== uid) {
+          const ownedClub = ownedClubs[0];
+          if (ownedClub && ownedClub.id) {
+            targetClubId = ownedClub.id;
+            targetClubName = ownedClub.name || 'Club';
+            if (typeof window.PizarraCloud.setWorkspace === 'function') {
+              await window.PizarraCloud.setWorkspace(targetClubId);
+            }
+          } else if (typeof window.PizarraCloud.createClub === 'function') {
+            targetClubName = (state.clubName || 'Taktika Admin').slice(0, 80);
+            const created = await window.PizarraCloud.createClub(
+              targetClubName,
+              state.clubLogo || '',
+              assignedSport,
+              'Primera'
+            );
+            targetClubId = created && created.clubId ? created.clubId : '';
+          }
+        } else {
+          targetClubName = cloudSession.activeClub.name || 'Club';
+        }
+      }
+      if (!targetClubId) {
+        throw new Error('No se pudo preparar un club para asignar el usuario.');
+      }
+      const res = await window.PizarraCloud.createClubSubUser({
+        clubId: targetClubId,
+        displayName: displayName,
+        email: email,
+        password: password,
+        role: role,
+        assignedSport: assignedSport
+      });
+      if (admUsrName) admUsrName.value = '';
+      if (admUsrEmail) admUsrEmail.value = '';
+      if (admUsrPass) admUsrPass.value = '';
+      if (admUsrNewClubName) admUsrNewClubName.value = '';
+      if (admUsrClub && targetClubId) admUsrClub.value = targetClubId;
+      if (res && res.warning) {
+        setAdminUsersFeedback(res.warning, 'warn');
+      } else {
+        setAdminUsersFeedback(
+          (res && res.passwordCreated
+            ? 'Usuario creado con contraseña sin suscripción · '
+            : 'Correo habilitado para ingresar con Google sin suscripción · ') +
+            getSportMeta(assignedSport).name +
+            ' (' +
+            (role === 'coach' ? 'Entrenador' : 'Jugador') +
+            ')' +
+            (targetClubName ? ' · Club: ' + targetClubName : '') +
+            '.',
+          'ok'
+        );
+      }
+      renderAdminUsersModal();
+    } catch (err) {
+      setAdminUsersFeedback((err && err.message) || 'No se pudo crear el usuario.', 'err');
+    } finally {
+      isCreatingSubUser = false;
+      if (btnAdmUsrSubmit) {
+        btnAdmUsrSubmit.disabled = false;
+        btnAdmUsrSubmit.textContent = 'Crear / Habilitar usuario';
+      }
+    }
   });
 }
 
@@ -10912,7 +11616,7 @@ const assistantHelper = createAssistantHelper({
     const activeTabBtn = document.querySelector('.deck-tab.active');
     const tabMap = {
       play: 'Jugada y secuencia',
-      celulas: 'Células',
+      celulas: getSportUnitLabel(state.sport),
       squad: 'Plantel y Día de partido',
       playbook: 'Playbook y exportaciones'
     };

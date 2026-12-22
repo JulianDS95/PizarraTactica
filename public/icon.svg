@@ -1,17 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0b1c16" />
-      <stop offset="100%" stop-color="#19482e" />
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="url(#bgGrad)" />
-  <circle cx="32" cy="32" r="21" fill="none" stroke="rgba(142,166,214,0.45)" stroke-width="1.6" />
-  <line x1="9" y1="32" x2="55" y2="32" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" />
-  <circle cx="18" cy="44" r="4.2" fill="#38bdf8" />
-  <circle cx="46" cy="20" r="4.2" fill="#facc15" />
-  <g transform="translate(32 32) rotate(-28)">
-    <ellipse cx="0" cy="0" rx="16" ry="10" fill="#fef3c7" stroke="#92400e" stroke-width="2.2" />
-    <path d="M-8.5 0H8.5M-5 -3V3M0 -3V3M5 -3V3" stroke="#b45309" stroke-width="1.8" stroke-linecap="round" />
+  <rect width="64" height="64" rx="14" fill="#05070a" />
+  <g transform="translate(5 15)">
+    <path d="M22 4H9a6 6 0 0 0-6 6v14a6 6 0 0 0 6 6h11" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M9 10l4 4m0-4l-4 4M9 20l4 4m0-4l-4 4" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" />
+    <circle cx="19" cy="22" r="2.7" fill="none" stroke="#ffffff" stroke-width="2" />
+    <path d="M10 19c4-.8 7.5-3.2 10.2-7.5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" />
+    <path d="M16.5 11l4.4-.5-.6 4.4" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+    <polygon points="33,4 23,17 33,30 40,30 30,17 40,4" fill="#ffffff" />
+    <polygon points="44,4 34,17 44,30 51,30 41,17 51,4" fill="#0a6bff" />
   </g>
 </svg>

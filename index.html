@@ -29,41 +29,162 @@
       <span>Sin señal · Modo local activo (tus cambios se guardan en este dispositivo)</span>
     </div>
 
+    <!-- Standalone Mobile-First Player Self-Load Intake View (?ficha=<token>) -->
+    <div id="playerSelfFormView" class="self-form-shell is-hidden" aria-label="Auto-carga de datos del jugador">
+      <div class="self-form-card">
+        <div class="self-form-head">
+          <img src="/assets/taktika-logo.png" alt="Taktika" class="brand-logo-img brand-logo-topbar" />
+          <span id="selfFormClubBadge" class="roster-count-badge">Taktika</span>
+        </div>
+        <h1 id="selfFormTitle" class="self-form-title">Tu ficha de jugador</h1>
+        <p id="selfFormSubtitle" class="va-sub" style="margin:0 0 12px;">Cargando enlace...</p>
+
+        <div id="selfFormStatus" class="admin-users-feedback is-hidden" role="status" aria-live="polite"></div>
+        <div id="selfFormLoading" class="roster-empty-state">Cargando tu ficha...</div>
+
+        <form id="selfFormBody" class="self-form-body is-hidden">
+          <div class="self-photo-row">
+            <div class="profile-avatar-frame">
+              <img id="selfPhotoPreview" class="is-hidden" alt="Tu foto 4x4" />
+              <span id="selfPhotoFallback">4×4</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <strong style="font-size:13.5px;">Foto 4×4 (frente)</strong>
+              <span class="logo-uploader-sub" style="margin:0;">Se usa en la plantilla de partido.</span>
+              <button id="btnSelfPickPhoto" type="button" class="btn btn-secondary btn-sm" style="align-self:flex-start;">Subir / Tomar foto</button>
+              <input id="selfPhotoInput" type="file" accept="image/*" capture="user" class="hidden-input" />
+            </div>
+          </div>
+
+          <div class="self-section">
+            <h2 class="self-section-title">Datos básicos</h2>
+            <div class="profile-form-grid">
+              <label class="profile-field">
+                <span class="field-label">Nombre y apellido</span>
+                <input id="selfInpName" type="text" class="input" maxlength="80" required />
+              </label>
+              <label class="profile-field">
+                <span class="field-label">Apodo</span>
+                <input id="selfInpNick" type="text" class="input" maxlength="40" />
+              </label>
+              <label class="profile-field">
+                <span class="field-label">Fecha de nacimiento</span>
+                <input id="selfInpBirth" type="date" class="input" />
+              </label>
+              <label class="profile-field">
+                <span class="field-label">Posición habitual</span>
+                <input id="selfInpPos" type="text" class="input" maxlength="48" placeholder="Ej: Apertura / Volante" />
+              </label>
+              <label class="profile-field">
+                <span class="field-label">Dorsal</span>
+                <input id="selfInpDorsal" type="text" class="input" maxlength="8" placeholder="Ej: 10" />
+              </label>
+              <label class="profile-field">
+                <span class="field-label">Perfil hábil</span>
+                <input id="selfInpSide" type="text" class="input" maxlength="24" placeholder="Derecho / Zurdo" />
+              </label>
+              <label class="profile-field">
+                <span class="field-label">Altura (cm)</span>
+                <input id="selfInpHeight" type="number" class="input" min="100" max="240" placeholder="Ej: 180" />
+              </label>
+              <label class="profile-field">
+                <span class="field-label">Peso (kg)</span>
+                <input id="selfInpWeight" type="number" class="input" min="30" max="180" placeholder="Ej: 82" />
+              </label>
+              <label class="profile-field">
+                <span class="field-label">WhatsApp / Teléfono</span>
+                <input id="selfInpPhone" type="tel" class="input" maxlength="32" placeholder="Ej: 5491112345678" />
+              </label>
+              <label class="profile-field">
+                <span class="field-label">Correo electrónico</span>
+                <input id="selfInpEmail" type="email" class="input" maxlength="100" placeholder="tu@email.com" />
+              </label>
+              <label class="profile-field" style="grid-column:1 / -1;">
+                <span class="field-label">Contacto de emergencia</span>
+                <input id="selfInpEmerg" type="text" class="input" maxlength="100" placeholder="Nombre y teléfono" />
+              </label>
+            </div>
+          </div>
+
+          <div class="self-section">
+            <h2 class="self-section-title">Estado físico · Lesiones y molestias</h2>
+            <label class="profile-field">
+              <span class="field-label">¿Cómo estás para entrenar hoy?</span>
+              <select id="selfPhysStatus" class="input"></select>
+            </label>
+            <div class="profile-inline-add self-disc-add">
+              <select id="selfDiscZone" class="input" aria-label="Zona del cuerpo"></select>
+              <select id="selfDiscKind" class="input" aria-label="Tipo">
+                <option value="discomfort">Molestia</option>
+                <option value="injury">Lesión</option>
+              </select>
+              <input id="selfDiscPain" type="number" min="1" max="10" class="input" placeholder="Dolor 1-10" aria-label="Nivel de dolor del 1 al 10" />
+              <input id="selfDiscDate" type="date" class="input" aria-label="Fecha" />
+              <input id="selfDiscDesc" type="text" class="input" maxlength="120" placeholder="Ej: Tirón leve al correr" style="grid-column:1 / -1;" />
+              <button id="btnSelfAddDisc" type="button" class="btn btn-secondary btn-sm">+ Agregar molestia / lesión</button>
+            </div>
+            <div id="selfDiscList" class="profile-log-list"></div>
+          </div>
+
+          <div class="self-section">
+            <h2 class="self-section-title">Pesos máximos de gimnasio (1RM)</h2>
+            <div id="selfGymGrid" class="profile-form-grid"></div>
+          </div>
+
+          <button id="btnSelfSubmit" type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Enviar mis datos</button>
+        </form>
+
+        <div id="selfFormDone" class="self-form-done is-hidden">
+          <strong style="font-size:16px;">¡Listo! Datos enviados</strong>
+          <p class="logo-uploader-sub" style="margin:6px 0 14px;">Tu cuerpo técnico ya puede ver tu foto, datos, marcas de gym y estado físico. Podés volver a entrar a este mismo link cuando necesites avisar una molestia o actualizar un peso.</p>
+          <button id="btnSelfEditAgain" type="button" class="btn btn-secondary btn-sm">Editar o agregar molestia</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Commercial Public Landing Showcase -->
     <div id="landingView" class="landing-view">
       <header class="landing-topbar">
-        <div class="brand">Táctika</div>
+        <div class="brand-lockup">
+          <img src="/assets/taktika-logo.png" alt="Taktika" class="brand-logo-img" />
+        </div>
         <nav class="landing-nav" aria-label="Navegación principal">
           <a href="#sec-deportes">Deportes</a>
           <a href="#sec-capacidades">Capacidades</a>
           <a href="#sec-planes">Planes</a>
         </nav>
         <div class="landing-actions">
+          <div class="segmented lang-switch" role="group" aria-label="Language / Idioma" data-no-i18n>
+            <button type="button" class="seg-btn active" data-lang-switch="es" aria-pressed="true">ES</button>
+            <button type="button" class="seg-btn" data-lang-switch="en" aria-pressed="false">EN</button>
+          </div>
           <button id="btnInstallAppLanding" type="button" class="btn btn-ghost btn-sm is-hidden">Instalar app</button>
-          <button id="btnLandingJoinCode" type="button" class="btn btn-ghost btn-sm">Tengo un código</button>
-          <button id="btnLandingLogin" type="button" class="btn btn-emerald btn-sm">Ingresar</button>
-          <button id="btnLandingTryDemo" type="button" class="btn btn-primary btn-sm">Probar demo</button>
+          <button id="btnLandingLogin" type="button" class="btn btn-secondary btn-sm">Ingresar</button>
+          <button id="btnLandingTryDemo" type="button" class="btn btn-primary btn-sm">Abrir pizarra</button>
         </div>
       </header>
 
       <main class="landing-container">
         <section class="landing-hero">
           <div>
-            <div class="landing-eyebrow">Plataforma táctica multi-deporte para cuerpos técnicos</div>
-            <h1 class="landing-headline">Diseñá jugadas en segundos. Presentalas en vivo al plantel</h1>
+            <div class="landing-eyebrow">Plataforma táctica multi-deporte</div>
+            <h1 class="landing-headline">Diseñá jugadas en segundos y presentalas en vivo</h1>
             <p class="landing-subtitle">
-              Armá secuencias paso a paso para rugby, fútbol, futsal, básquet, vóley, hockey y handball. Exportá tu playbook completo en PDF con escudo del club, generá GIFs listos para WhatsApp y compartí el modo vivo en el vestuario con un solo código o QR.
+              Secuencias paso a paso para rugby, fútbol, futsal, básquet, vóley, hockey y handball. Exportá tu playbook en PDF, GIF o video con voz y compartilo con un código o QR.
             </p>
             <div class="landing-cta-row">
-              <button id="btnHeroStartTrial" type="button" class="btn btn-primary">Empezar prueba de 14 días</button>
-              <button id="btnHeroOpenDemo" type="button" class="btn btn-secondary">Probar pizarra sin registro</button>
+              <button id="btnHeroOpenDemo" type="button" class="btn btn-primary">Probar pizarra sin registro</button>
+              <button id="btnHeroStartTrial" type="button" class="btn btn-secondary">Crear cuenta gratis</button>
+            </div>
+            <div class="landing-hero-sub-actions">
+              <button id="btnLandingJoinCode" type="button" class="hero-inline-link">¿Tenés un código de club o sesión? Entrar →</button>
             </div>
             <div class="landing-hero-meta">
-              <span>7 deportes configurados</span>
+              <span>7 deportes</span>
               <span aria-hidden="true">·</span>
-              <span>Exportación PDF / PNG / GIF</span>
+              <span>PDF / PNG / GIF / MP4</span>
               <span aria-hidden="true">·</span>
-              <span>Acceso Entrenador y Jugador por código</span>
+              <span>Análisis de video local</span>
             </div>
           </div>
 
@@ -381,7 +502,10 @@
         </section>
 
         <footer class="landing-footer">
-          <div>Táctika · Plataforma de pizarra táctica multi-deporte y playbook para clubes.</div>
+          <div class="brand-footer-wrap">
+            <img src="/assets/taktika-logo.png" alt="Taktika" class="brand-logo-img brand-logo-footer" />
+            <span>Plataforma de pizarra táctica multi-deporte y playbook para clubes.</span>
+          </div>
           <div class="landing-footer-links">
             <button type="button" class="footer-link-btn" data-open-legal="terms">Términos y Condiciones</button>
             <span aria-hidden="true">·</span>
@@ -398,7 +522,10 @@
       <header class="topbar">
         <div class="brand-wrap">
           <button id="btnBackToLanding" type="button" class="btn btn-ghost btn-sm" aria-label="Volver a la portada" title="Ver portada y planes">← <span class="hide-xs">Inicio</span></button>
-          <div id="appBrandTitle" class="brand">Táctika</div>
+          <div class="brand-lockup">
+            <img src="/assets/taktika-logo.png" alt="Taktika" class="brand-logo-img brand-logo-topbar" />
+            <span id="appBrandTitle" class="brand-club-suffix"></span>
+          </div>
           <div class="sport-picker-wrap">
             <select id="sportSelect" class="sport-select" aria-label="Seleccionar deporte activo">
               <option value="rugby">Rugby</option>
@@ -428,6 +555,10 @@
           <span id="unsavedStatusBadge" class="unsaved-status-badge" title="Estado de guardado de la jugada actual">Guardado</span>
         </div>
         <div class="topbar-actions">
+          <div class="segmented lang-switch" role="group" aria-label="Language / Idioma" data-no-i18n>
+            <button type="button" class="seg-btn active" data-lang-switch="es" aria-pressed="true">ES</button>
+            <button type="button" class="seg-btn" data-lang-switch="en" aria-pressed="false">EN</button>
+          </div>
           <button id="btnCloudSync" type="button" class="btn btn-cloud btn-sm" title="Cuenta, club, sub-usuarios y sincronización">
             <svg id="cloudSyncIcon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
@@ -475,6 +606,12 @@
                 <span>Copiar enlace de jugada</span>
               </button>
               <div class="more-menu-sep" role="separator"></div>
+              <button id="btnTopbarOpenAssistant" type="button" class="more-menu-item" role="menuitem">
+                <span>Asistente técnico</span>
+              </button>
+              <button id="btnTopbarCreateUsers" type="button" class="more-menu-item" role="menuitem">
+                <span>Crear usuarios</span>
+              </button>
               <button id="btnTopbarJoinCode" type="button" class="more-menu-item" role="menuitem">
                 <span>Unirme con código</span>
               </button>
@@ -508,6 +645,15 @@
             <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
           </svg>
           <span>Análisis de video</span>
+        </button>
+        <button id="tabWorkspaceTeam" type="button" class="app-view-tab" aria-selected="false" data-app-view="team">
+          <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>Equipo</span>
         </button>
       </nav>
 
@@ -786,9 +932,6 @@
                 <span>Secuencia paso a paso</span>
                 <span id="stepsCountLabel" class="play-item-meta">1 paso</span>
               </div>
-              <p class="sequence-guide">
-                1. Acomodá el paso actual · 2. Tocá «+ Nuevo paso» · 3. Mové fichas y pelota (las flechas y trazos se guardan en cada paso).
-              </p>
 
               <div class="playback-bar">
                 <div class="playback-nav">
@@ -858,7 +1001,7 @@
                 </button>
               </div>
               <p class="sequence-guide">
-                Tocá los números del #1 al #15 para asignar manualmente qué jugadores participan en cada célula y organizarlos en la cancha.
+                Tocá los números del #1 al #15 para armar grupos y ordenarlos en cancha.
               </p>
               <div id="celulasList" class="celulas-list"></div>
             </div>
@@ -869,11 +1012,24 @@
             <div class="deck-section">
               <div class="section-heading">
                 <span id="squadPanelTitle">Plantel · Día de Partido</span>
+                <button id="btnAddSquadDivision" type="button" class="btn btn-ghost btn-sm" title="Crear nueva división o grupo para este deporte">
+                  + Grupo
+                </button>
               </div>
               <div id="squadDivisionTabs" class="squad-subtabs" role="tablist" aria-label="División o categoría del plantel">
                 <button type="button" class="squad-subtab active" role="tab" aria-selected="true" data-division="primera">Primera</button>
                 <button type="button" class="squad-subtab" role="tab" aria-selected="false" data-division="intermedia">Intermedia</button>
                 <button type="button" class="squad-subtab" role="tab" aria-selected="false" data-division="pre">Pre-Intermedia</button>
+              </div>
+              <div id="squadNewDivisionRow" class="squad-new-div-row is-hidden">
+                <input id="squadNewDivisionInput" type="text" class="input" maxlength="28" placeholder="Ej: M19, Femenino, Cuarta..." />
+                <button id="btnSaveNewDivision" type="button" class="btn btn-primary btn-sm">Crear</button>
+                <button id="btnCancelNewDivision" type="button" class="btn btn-ghost btn-sm">×</button>
+              </div>
+              <div class="squad-hub-strip">
+                <button id="btnOpenMasterRoster" type="button" class="btn btn-secondary btn-sm">Plantel total</button>
+                <button id="btnOpenGymRoutines" type="button" class="btn btn-secondary btn-sm">Rutinas Gym</button>
+                <button id="btnSquadQuickExportCsv" type="button" class="btn btn-ghost btn-sm" title="Descargar plantilla para completar todo el plantel">Exportar plantilla</button>
               </div>
 
               <div id="squadVariantRow" class="squad-variant-row is-hidden">
@@ -940,45 +1096,48 @@
                 </div>
                 <button id="btnOpenCloudModal" type="button" class="btn btn-secondary btn-sm">Cuenta / Club</button>
               </div>
-              <div class="club-brand-grid">
-                <div>
-                  <label for="clubNameInput" class="field-label">Club o equipo</label>
-                  <input
-                    id="clubNameInput"
-                    type="text"
-                    class="input"
-                    maxlength="80"
-                    placeholder="Ej: San Martín RC · Primera"
-                  />
-                </div>
+              <details class="advanced-fold">
+                <summary class="advanced-fold-summary">Identidad del club y plantilla</summary>
+                <div class="club-brand-grid advanced-fold-body">
+                  <div>
+                    <label for="clubNameInput" class="field-label">Club o equipo</label>
+                    <input
+                      id="clubNameInput"
+                      type="text"
+                      class="input"
+                      maxlength="80"
+                      placeholder="Ej: San Martín RC · Primera"
+                    />
+                  </div>
 
-                <div class="logo-uploader">
-                  <div id="clubLogoPreview" class="logo-preview-box" aria-hidden="true">
-                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                    </svg>
+                  <div class="logo-uploader">
+                    <div id="clubLogoPreview" class="logo-preview-box" aria-hidden="true">
+                      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                      </svg>
+                    </div>
+                    <div class="logo-uploader-info">
+                      <span class="logo-uploader-title">Escudo / Logo del equipo</span>
+                      <span id="clubLogoStatus" class="logo-uploader-sub">Sin logo · Se incluye en el PDF</span>
+                    </div>
+                    <div class="logo-uploader-actions">
+                      <button id="btnUploadLogo" type="button" class="btn btn-secondary btn-sm">Subir</button>
+                      <button id="btnRemoveLogo" type="button" class="btn btn-danger-ghost btn-sm is-hidden" title="Quitar logo">Quitar</button>
+                      <input id="clubLogoInput" type="file" accept="image/*" class="hidden-input" />
+                    </div>
                   </div>
-                  <div class="logo-uploader-info">
-                    <span class="logo-uploader-title">Escudo / Logo del equipo</span>
-                    <span id="clubLogoStatus" class="logo-uploader-sub">Sin logo · Se incluye en el PDF</span>
-                  </div>
-                  <div class="logo-uploader-actions">
-                    <button id="btnUploadLogo" type="button" class="btn btn-secondary btn-sm">Subir</button>
-                    <button id="btnRemoveLogo" type="button" class="btn btn-danger-ghost btn-sm is-hidden" title="Quitar logo">Quitar</button>
-                    <input id="clubLogoInput" type="file" accept="image/*" class="hidden-input" />
-                  </div>
-                </div>
 
-                <div class="logo-uploader">
-                  <div class="logo-uploader-info">
-                    <span class="logo-uploader-title">Plantilla de jugadas</span>
-                    <span id="clubTemplateSummaryPlaybook" class="logo-uploader-sub">Predeterminada · Subí la tuya o creá una a gusto</span>
-                  </div>
-                  <div class="logo-uploader-actions">
-                    <button id="btnOpenClubTemplatePlaybook" type="button" class="btn btn-secondary btn-sm">Configurar</button>
+                  <div class="logo-uploader">
+                    <div class="logo-uploader-info">
+                      <span class="logo-uploader-title">Plantilla de jugadas</span>
+                      <span id="clubTemplateSummaryPlaybook" class="logo-uploader-sub">Predeterminada · Subí la tuya o creá una a gusto</span>
+                    </div>
+                    <div class="logo-uploader-actions">
+                      <button id="btnOpenClubTemplatePlaybook" type="button" class="btn btn-secondary btn-sm">Configurar</button>
+                    </div>
                   </div>
                 </div>
-              </div>
+              </details>
 
               <div class="playbook-toolbar">
                 <button id="btnNewPlay" type="button" class="btn btn-secondary">Nueva jugada</button>
@@ -1025,9 +1184,6 @@
                 <input id="importMediaInput" type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf" class="hidden-input" />
                 <input id="importCameraInput" type="file" accept="image/*" capture="environment" class="hidden-input" />
               </div>
-              <p class="sequence-guide">
-                Las jugadas del deporte activo se guardan organizadas por modo y fase (Ataque / Defensa). Podés exportarlas en PDF, respaldarlas o importar jugadas desde un archivo, imagen o PDF.
-              </p>
             </div>
 
             <div class="deck-section">
@@ -1365,6 +1521,186 @@
           </div>
         </aside>
       </section>
+
+      <!-- Inline Team / Roster / Attendance / Gym Workspace View -->
+      <section id="teamWorkspaceView" class="team-workspace is-hidden" aria-label="Equipo, plantel, asistencia y rutinas de gimnasio">
+        <div class="team-workspace-head">
+          <div>
+            <h2 id="squadRosterModalTitle" class="va-title">Equipo y plantel</h2>
+            <p class="va-sub">Cargá tus jugadores con foto 4×4, ficha médica, gimnasio, asistencia, estadísticas y rutinas PDF para compartir.</p>
+          </div>
+          <div class="team-workspace-head-actions">
+            <div id="teamNewGroupWrap" class="team-group-creator">
+              <button id="btnTeamAddGroup" type="button" class="btn btn-secondary btn-sm">+ Grupo</button>
+              <form id="teamNewGroupForm" class="team-new-group-form is-hidden">
+                <input id="teamNewGroupInput" type="text" class="input" maxlength="32" placeholder="Ej: Pre-Intermedia / M19" />
+                <button type="submit" class="btn btn-primary btn-sm">Crear</button>
+                <button id="btnTeamCancelGroup" type="button" class="btn btn-ghost btn-sm">Cancelar</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="team-workspace-card">
+          <div id="squadRosterTabs" class="cloud-modal-tabs" role="tablist" aria-label="Gestión del plantel">
+            <button type="button" class="cloud-modal-tab active" role="tab" aria-selected="true" data-roster-tab="roster">Plantel total</button>
+            <button type="button" class="cloud-modal-tab" role="tab" aria-selected="false" data-roster-tab="attendance">Asistencia grupal</button>
+            <button type="button" class="cloud-modal-tab" role="tab" aria-selected="false" data-roster-tab="gym">Rutinas de gimnasio</button>
+            <button type="button" class="cloud-modal-tab" role="tab" aria-selected="false" data-roster-tab="send">Envíos masivos</button>
+          </div>
+
+          <!-- PANE 1: MASTER ROSTER -->
+          <div id="rosterTabPaneRoster" class="roster-pane">
+            <div class="roster-toolbar">
+              <input id="rosterSearchInput" type="search" class="input" placeholder="Buscar por nombre, apodo, puesto o dorsal..." />
+              <select id="rosterDivisionFilter" class="input" aria-label="Filtrar por división"></select>
+              <span id="rosterCountBadge" class="roster-count-badge">0 jugadores</span>
+            </div>
+            <div class="roster-actions-bar">
+              <button id="btnRosterAddPlayer" type="button" class="btn btn-primary btn-sm">+ Agregar jugador</button>
+              <button id="btnRosterExportCsv" type="button" class="btn btn-secondary btn-sm">Exportar plantilla</button>
+              <button id="btnRosterImportCsv" type="button" class="btn btn-ghost btn-sm">Importar plantilla</button>
+              <button id="btnRosterSyncForms" type="button" class="btn btn-ghost btn-sm" title="Traer fichas y molestias que cargaron los jugadores desde su link">Sincronizar fichas</button>
+              <input id="rosterCsvFileInput" type="file" accept=".csv,text/csv" class="hidden-input" />
+            </div>
+            <div id="rosterTableBody" class="roster-grid"></div>
+          </div>
+
+          <!-- PANE 2: BULK ATTENDANCE -->
+          <div id="rosterTabPaneAttendance" class="roster-pane is-hidden">
+            <div class="roster-toolbar">
+              <input id="attDateInput" type="date" class="input" aria-label="Fecha" />
+              <select id="attTypeSelect" class="input" aria-label="Tipo de sesión">
+                <option value="training">Entrenamiento</option>
+                <option value="match">Partido</option>
+                <option value="gym">Gimnasio</option>
+              </select>
+              <select id="attDivisionSelect" class="input" aria-label="División"></select>
+            </div>
+            <div class="roster-actions-bar">
+              <button id="btnAttMarkAllPresent" type="button" class="btn btn-secondary btn-sm">Marcar todos Presente</button>
+              <button id="btnAttSaveBulk" type="button" class="btn btn-primary btn-sm">Guardar asistencia</button>
+            </div>
+            <div class="logo-uploader-sub">P = Presente · T = Tarde · J = Justificado · A = Ausente</div>
+            <div id="attBulkList" class="att-bulk-list"></div>
+          </div>
+
+          <!-- PANE 3: GYM ROUTINES -->
+          <div id="rosterTabPaneGym" class="roster-pane is-hidden">
+            <div class="roster-actions-bar">
+              <button id="btnGymNewRoutine" type="button" class="btn btn-primary btn-sm">+ Nueva rutina</button>
+            </div>
+            <div class="gym-layout">
+              <div id="gymRoutineList" class="gym-routine-list"></div>
+              <div id="gymRoutineEditor" class="gym-routine-editor is-hidden">
+                <div class="profile-form-grid">
+                  <label class="profile-field">
+                    <span class="field-label">Título de la rutina</span>
+                    <input id="gymRoutineTitleInput" type="text" class="input" maxlength="80" placeholder="Ej: Fuerza · Semana 4" />
+                  </label>
+                  <label class="profile-field">
+                    <span class="field-label">Grupo destinatario</span>
+                    <select id="gymRoutineDivSelect" class="input" aria-label="Grupo destinatario"></select>
+                  </label>
+                  <label class="profile-field">
+                    <span class="field-label">Foco / Bloque</span>
+                    <input id="gymRoutineFocusInput" type="text" class="input" maxlength="60" placeholder="Ej: Potencia / Hipertrofia" />
+                  </label>
+                  <label class="profile-field">
+                    <span class="field-label">Fecha de actualización</span>
+                    <input id="gymRoutineDateInput" type="date" class="input" />
+                  </label>
+                </div>
+
+                <div class="section-heading" style="margin-top:6px;">
+                  <span class="field-label" style="margin:0;">Ejercicios</span>
+                  <button id="btnGymAddExercise" type="button" class="btn btn-secondary btn-sm">+ Ejercicio</button>
+                </div>
+                <div class="gym-ex-head">
+                  <span>Día</span>
+                  <span>Ejercicio</span>
+                  <span>Series</span>
+                  <span>Reps</span>
+                  <span>Carga / %1RM</span>
+                  <span>Pausa</span>
+                  <span></span>
+                </div>
+                <div id="gymExercisesBody" class="gym-ex-body"></div>
+
+                <label class="profile-field">
+                  <span class="field-label">Indicaciones del entrenador</span>
+                  <textarea id="gymRoutineNotesInput" class="input profile-textarea" rows="2" maxlength="600" placeholder="Notas, entrada en calor, progresiones..."></textarea>
+                </label>
+
+                <div class="gym-attach-row">
+                  <label class="btn btn-ghost btn-sm" style="cursor:pointer;">
+                    Subir archivo (PDF / imagen)
+                    <input id="gymAttachInput" type="file" accept=".pdf,image/*" class="hidden-input" />
+                  </label>
+                  <span id="gymAttachLabel" class="logo-uploader-sub">Opcional: adjuntar archivo propio (PDF/Imagen)</span>
+                  <button id="btnGymAttachClear" type="button" class="icon-btn is-hidden" style="width:24px;height:24px;" title="Quitar adjunto">×</button>
+                </div>
+
+                <div class="gym-share-bar">
+                  <button id="btnGymSaveRoutine" type="button" class="btn btn-primary btn-sm">Guardar rutina</button>
+                  <button id="btnGymDownloadPdf" type="button" class="btn btn-secondary btn-sm">Descargar PDF</button>
+                  <button id="btnGymSendWhatsApp" type="button" class="btn btn-emerald btn-sm">Enviar por WhatsApp</button>
+                  <button id="btnGymSendEmail" type="button" class="btn btn-secondary btn-sm">Enviar por Mail</button>
+                  <button id="btnGymCopyMsg" type="button" class="btn btn-ghost btn-sm">Copiar texto</button>
+                  <button id="btnGymDeleteRoutine" type="button" class="btn btn-danger-ghost btn-sm">Eliminar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANE 4: BULK SEND (Routines / Stats / Player Self-Load Links) -->
+          <div id="rosterTabPaneSend" class="roster-pane is-hidden">
+            <div class="profile-form-grid">
+              <label class="profile-field">
+                <span class="field-label">¿Qué querés enviar?</span>
+                <select id="bulkSendTypeSelect" class="input" aria-label="Tipo de envío masivo">
+                  <option value="profile">Completar datos (link de auto-carga)</option>
+                  <option value="routine">Rutina de gimnasio</option>
+                  <option value="stats">Estadísticas y rendimiento</option>
+                </select>
+              </label>
+              <label class="profile-field">
+                <span class="field-label">Grupo destinatario</span>
+                <select id="bulkSendDivSelect" class="input" aria-label="Grupo destinatario"></select>
+              </label>
+              <label id="bulkSendRoutineWrap" class="profile-field is-hidden">
+                <span class="field-label">Rutina a enviar</span>
+                <select id="bulkSendRoutineSelect" class="input" aria-label="Rutina de gimnasio"></select>
+              </label>
+              <label class="profile-field">
+                <span class="field-label">Mensaje / Nota opcional</span>
+                <input id="bulkSendNoteInput" type="text" class="input" maxlength="200" placeholder="Ej: Completar antes del entrenamiento del martes" />
+              </label>
+            </div>
+
+            <div class="roster-actions-bar">
+              <button id="btnBulkPrepare" type="button" class="btn btn-primary btn-sm">Preparar envío masivo</button>
+              <button id="btnBulkSendEmail" type="button" class="btn btn-secondary btn-sm">Enviar Mail masivo (CCO)</button>
+              <button id="btnBulkCopyAll" type="button" class="btn btn-ghost btn-sm">Copiar mensaje grupal</button>
+              <a id="btnBulkWhatsAppGroup" href="https://api.whatsapp.com/send" target="_blank" rel="noopener noreferrer" class="btn btn-emerald btn-sm">Abrir WhatsApp grupal</a>
+              <button id="btnBulkDownloadPdf" type="button" class="btn btn-secondary btn-sm is-hidden">Descargar PDF rutina</button>
+            </div>
+
+            <div id="bulkSendStatus" class="admin-users-feedback is-hidden" role="status" aria-live="polite"></div>
+
+            <label class="profile-field">
+              <span class="field-label">Vista previa del mensaje</span>
+              <textarea id="bulkSendPreview" class="input profile-textarea" rows="5" readonly></textarea>
+            </label>
+
+            <div class="section-heading" style="margin:4px 0 0;">
+              <span class="field-label" style="margin:0;">Envío individual 1 clic por jugador (WhatsApp / Mail / Link)</span>
+              <span id="bulkSendCountBadge" class="roster-count-badge">0 jugadores</span>
+            </div>
+            <div id="bulkSendQueueList" class="bulk-queue-list"></div>
+          </div>
+        </div>
+      </section>
     </div>
 
     <!-- Account, Auth (Email/Password + Google), Subscription & Simplified Code Sharing Modal -->
@@ -1482,6 +1818,47 @@
                   <button id="btnLinkAdminEmail" type="submit" class="btn btn-primary btn-sm">Vincular mail</button>
                 </form>
                 <div id="cloudLinkedAdminsList" class="cloud-members-list"></div>
+
+                <div class="admin-subuser-divider"></div>
+                <div class="section-heading">
+                  <span class="field-label" style="margin:0;">Crear usuario sin suscripción (por deporte)</span>
+                </div>
+                <span class="logo-uploader-sub">Creá usuarios directo eligiendo su deporte asignado y permiso, sin requerir pago.</span>
+                <form id="adminQuickUserForm" class="subuser-form-box">
+                  <div class="subuser-form-grid">
+                    <div>
+                      <label for="adminQuickNameInput" class="field-label">Nombre</label>
+                      <input id="adminQuickNameInput" type="text" class="input" maxlength="80" placeholder="Ej: Profe Lucas" required />
+                    </div>
+                    <div>
+                      <label for="adminQuickEmailInput" class="field-label">Correo electrónico</label>
+                      <input id="adminQuickEmailInput" type="email" class="input" maxlength="128" placeholder="usuario@club.com" required />
+                    </div>
+                    <div>
+                      <label for="adminQuickSportSelect" class="field-label">Deporte</label>
+                      <select id="adminQuickSportSelect" class="input" aria-label="Deporte asignado">
+                        <option value="rugby">Rugby</option>
+                        <option value="football">Fútbol</option>
+                        <option value="futsal">Futsal</option>
+                        <option value="basketball">Básquet</option>
+                        <option value="volleyball">Vóley</option>
+                        <option value="hockey">Hockey</option>
+                        <option value="handball">Handball</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label for="adminQuickRoleSelect" class="field-label">Permiso</label>
+                      <select id="adminQuickRoleSelect" class="input" aria-label="Permiso">
+                        <option value="coach">Entrenador (edita)</option>
+                        <option value="player">Jugador (lectura)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="cloud-inline-row">
+                    <input id="adminQuickPasswordInput" type="password" class="input" minlength="6" maxlength="72" placeholder="Contraseña inicial (mín. 6, opcional)" autocomplete="new-password" />
+                    <button id="btnAdminQuickCreateUser" type="submit" class="btn btn-primary btn-sm">Crear usuario</button>
+                  </div>
+                </form>
               </div>
             </div>
 
@@ -1733,7 +2110,7 @@
           </div>
 
           <button id="btnSwitchQuickToCloud" type="button" class="btn btn-ghost btn-sm" style="align-self:flex-start;">
-            ¿Querés guardar tu Playbook en la nube con cuenta de Club? →
+            ¿Usar sesión de Club con cuenta y permisos? →
           </button>
         </div>
       </div>
@@ -2491,6 +2868,143 @@
           </div>
 
           <div id="importPlaysStatus" class="import-plays-status is-hidden" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Player Full Profile Modal -->
+    <div id="playerProfileModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="profileHeaderName">
+      <div class="modal-card modal-card-wide">
+        <div class="modal-head">
+          <div class="profile-head-left">
+            <div class="profile-avatar-frame">
+              <img id="profileAvatarImg" class="is-hidden" alt="Foto 4x4 del jugador" />
+              <span id="profileAvatarFallback">4×4</span>
+            </div>
+            <div class="profile-head-meta">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <h2 id="profileHeaderName" class="modal-title">Jugador</h2>
+                <span id="profileStatusChip" class="med-status-chip is-fit">Apto / Disponible</span>
+              </div>
+              <span id="profileHeaderMeta" class="logo-uploader-sub">División · Posición</span>
+              <div style="display:flex;gap:6px;margin-top:4px;">
+                <button id="btnProfileUploadPhoto" type="button" class="btn btn-secondary btn-sm">Subir foto 4×4</button>
+                <button id="btnProfileRemovePhoto" type="button" class="btn btn-ghost btn-sm is-hidden">Quitar foto</button>
+                <input id="profilePhotoFileInput" type="file" accept="image/*" class="hidden-input" />
+              </div>
+            </div>
+          </div>
+          <button id="btnClosePlayerProfileModal" type="button" class="icon-btn" aria-label="Cerrar">×</button>
+        </div>
+
+        <div class="modal-body" style="gap:12px;">
+          <div id="playerProfileTabs" class="cloud-modal-tabs profile-tabs-scroll" role="tablist" aria-label="Secciones del perfil">
+            <button type="button" class="cloud-modal-tab active" role="tab" aria-selected="true" data-profile-tab="basic">Datos</button>
+            <button type="button" class="cloud-modal-tab" role="tab" aria-selected="false" data-profile-tab="attendance">Asistencia</button>
+            <button type="button" class="cloud-modal-tab" role="tab" aria-selected="false" data-profile-tab="medical">Físico / Lesiones</button>
+            <button type="button" class="cloud-modal-tab" role="tab" aria-selected="false" data-profile-tab="gym">Gimnasio</button>
+            <button type="button" class="cloud-modal-tab" role="tab" aria-selected="false" data-profile-tab="stats">Estadísticas</button>
+          </div>
+
+          <div id="profilePaneBasic" class="profile-pane"></div>
+          <div id="profilePaneAttendance" class="profile-pane is-hidden"></div>
+          <div id="profilePaneMedical" class="profile-pane is-hidden"></div>
+          <div id="profilePaneGym" class="profile-pane is-hidden"></div>
+          <div id="profilePaneStats" class="profile-pane is-hidden"></div>
+
+          <div class="profile-footer-bar">
+            <button id="btnProfileDelete" type="button" class="btn btn-danger-ghost btn-sm">Eliminar jugador</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;">
+              <button id="btnProfileCopySelfLink" type="button" class="btn btn-ghost btn-sm" title="Generar y copiar link para que el jugador cargue sus datos y molestias desde el celular">Copiar link jugador</button>
+              <button id="btnProfileSendSelfWa" type="button" class="btn btn-emerald btn-sm">WhatsApp ficha</button>
+              <button id="btnProfileSave" type="button" class="btn btn-primary btn-sm">Guardar perfil</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dedicated Admin / Club Users Creation & Configuration Modal -->
+    <div id="adminUsersModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="adminUsersModalTitle">
+      <div class="modal-card modal-card-wide">
+        <div class="modal-head">
+          <div>
+            <h2 id="adminUsersModalTitle" class="modal-title">Crear y configurar usuarios</h2>
+            <p class="logo-uploader-sub" style="margin:2px 0 0;">Alta sin suscripción eligiendo deporte y permiso, y configuración rápida de cuentas existentes.</p>
+          </div>
+          <button id="btnCloseAdminUsersModal" type="button" class="icon-btn" aria-label="Cerrar">×</button>
+        </div>
+        <div class="modal-body" style="gap:12px;">
+          <div id="adminUsersFeedback" class="admin-users-feedback is-hidden" role="status" aria-live="polite"></div>
+
+          <div id="adminUsersAuthNotice" class="cloud-card-box is-hidden">
+            <div id="adminUsersAuthNoticeText" class="logo-uploader-sub" style="margin:0;"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              <button id="btnAdminUsersLogin" type="button" class="btn btn-primary btn-sm is-hidden">Iniciar sesión</button>
+              <button id="btnAdminUsersVerifyRefresh" type="button" class="btn btn-secondary btn-sm is-hidden">Ya verifiqué mi correo</button>
+              <button id="btnAdminUsersUpgrade" type="button" class="btn btn-secondary btn-sm is-hidden">Ver Plan Club</button>
+            </div>
+          </div>
+
+          <form id="adminUsersCreateForm" class="cloud-card-box admin-users-form is-hidden">
+            <div class="section-heading" style="margin:0;">
+              <span class="field-label" style="margin:0;">Nuevo usuario (sin suscripción)</span>
+              <span id="adminUsersClubBadge" class="roster-count-badge">Club base</span>
+            </div>
+            <div class="profile-form-grid">
+              <label class="profile-field">
+                <span class="field-label">Nombre y apellido</span>
+                <input id="admUsrName" type="text" class="input" maxlength="60" placeholder="Ej: Juan Pérez" required />
+              </label>
+              <label class="profile-field">
+                <span class="field-label">Correo electrónico</span>
+                <input id="admUsrEmail" type="email" class="input" maxlength="100" placeholder="usuario@email.com" required />
+              </label>
+              <label class="profile-field">
+                <span class="field-label">Deporte habilitado</span>
+                <select id="admUsrSport" class="input" aria-label="Deporte habilitado">
+                  <option value="rugby">Rugby</option>
+                  <option value="football">Fútbol</option>
+                  <option value="futsal">Futsal</option>
+                  <option value="basketball">Básquet</option>
+                  <option value="volleyball">Vóley</option>
+                  <option value="hockey">Hockey</option>
+                  <option value="handball">Handball</option>
+                </select>
+              </label>
+              <label class="profile-field">
+                <span class="field-label">Permiso</span>
+                <select id="admUsrRole" class="input" aria-label="Permiso del usuario">
+                  <option value="coach">Entrenador</option>
+                  <option value="player">Jugador</option>
+                </select>
+              </label>
+              <label class="profile-field" style="grid-column:1 / -1;">
+                <span class="field-label">Club vinculado (opcional)</span>
+                <select id="admUsrClub" class="input" aria-label="Club al que vincular el usuario"></select>
+              </label>
+              <label id="admUsrNewClubWrap" class="profile-field is-hidden" style="grid-column:1 / -1;">
+                <span class="field-label">Nombre del nuevo club</span>
+                <input id="admUsrNewClubName" type="text" class="input" maxlength="80" placeholder="Ej: Los Teros Rugby Club" />
+              </label>
+              <label class="profile-field" style="grid-column:1 / -1;">
+                <span class="field-label">Contraseña inicial (opcional, mín. 6 caracteres)</span>
+                <input id="admUsrPass" type="password" class="input" minlength="6" maxlength="64" placeholder="Opcional: dejala vacía si entra con Google" />
+              </label>
+            </div>
+            <div class="logo-uploader-sub" style="margin:0;">Si dejás la contraseña vacía, el correo queda habilitado al instante para entrar con Google sin pagar suscripción.</div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+              <button id="btnAdmUsrSubmit" type="submit" class="btn btn-primary btn-sm">Crear / Habilitar usuario</button>
+            </div>
+          </form>
+
+          <div id="adminUsersListSection" class="cloud-card-box is-hidden">
+            <div class="section-heading" style="margin:0;">
+              <span class="field-label" style="margin:0;">Usuarios configurados</span>
+              <span id="adminUsersCount" class="roster-count-badge">0 usuarios</span>
+            </div>
+            <div id="adminUsersList" class="subuser-list" style="margin-top:8px;"></div>
+          </div>
         </div>
       </div>
     </div>

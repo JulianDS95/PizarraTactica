@@ -24,6 +24,7 @@ import {
   doc,
   collection,
   query,
+  where,
   orderBy,
   limit,
   getDoc,
@@ -1685,6 +1686,17 @@ export async function bootFirebaseBridge() {
 
       try {
         await batch.commit();
+        stateBridge.activeClubId = clubId;
+        stateBridge.activeClub = {
+          id: clubId,
+          ownerId: uid,
+          name: clubName,
+          sport: sport,
+          category: category,
+          logoData: cleanLogo,
+          inviteCode: inviteCode,
+          staffInviteCode: staffInviteCode
+        };
         return { clubId, inviteCode, staffInviteCode };
       } catch (err) {
         handleFirestoreError(err, OperationType.WRITE, `clubs/${clubId}`);
@@ -1894,7 +1906,16 @@ export async function bootFirebaseBridge() {
         throw new Error('Verificá tu correo electrónico primero');
       }
       const clubId = sanitizeId(clubIdRaw || stateBridge.activeClubId);
-      if (!clubId || !stateBridge.activeClub || stateBridge.activeClub.ownerId !== auth.currentUser.uid) {
+      if (!clubId) {
+        throw new Error('Seleccioná o creá un club para vincular el usuario');
+      }
+      let targetClub =
+        stateBridge.activeClub && stateBridge.activeClub.id === clubId ? stateBridge.activeClub : null;
+      if (!targetClub) {
+        const clubSnap = await getDoc(doc(db, 'clubs', clubId));
+        targetClub = clubSnap.exists() ? clubSnap.data() : null;
+      }
+      if (!targetClub || targetClub.ownerId !== auth.currentUser.uid) {
         throw new Error('Solo el dueño del club puede crear y asignar sub-usuarios');
       }
       const emailLower = String(emailRaw || '').trim().toLowerCase();
@@ -1911,9 +1932,9 @@ export async function bootFirebaseBridge() {
       }
       const role = roleRaw === 'coach' ? 'coach' : 'player';
       const assignedSport = sanitizeSport(sportRaw);
-      const clubName = String(stateBridge.activeClub.name || 'Club').slice(0, 100);
+      const clubName = String(targetClub.name || 'Club').slice(0, 100);
 
-      if (role === 'coach' && !stateBridge.isAdmin) {
+      if (role === 'coach' && !stateBridge.isAdmin && stateBridge.activeClubId === clubId) {
         const coachKeys = new Set();
         (stateBridge.members || []).forEach((m) => {
           if (m && m.role === 'coach' && String(m.email || '').toLowerCase() !== emailLower) {
@@ -1936,46 +1957,59 @@ export async function bootFirebaseBridge() {
       }
 
       let createdUid = '';
+      let passwordWarning = '';
       if (password) {
         if (!firebaseConfigCache) {
-          throw new Error('Configuración de Firebase no disponible');
-        }
-        const subAppName = 'subUserCreator_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-        let subApp = null;
-        try {
-          subApp = initializeApp(firebaseConfigCache, subAppName);
-          const subAuth = initializeAuth(subApp, { persistence: inMemoryPersistence });
-          const cred = await createUserWithEmailAndPassword(subAuth, emailLower, password);
-          if (cred && cred.user) {
-            createdUid = cred.user.uid;
-            try {
-              await updateProfile(cred.user, { displayName: cleanName });
-            } catch (e1) {
-              // ignore
-            }
-            try {
-              await sendEmailVerification(cred.user);
-            } catch (e2) {
-              // ignore rate limit
-            }
-          }
+          passwordWarning = 'Configuración de Firebase no disponible para contraseña; el usuario quedó habilitado para ingresar con Google.';
+        } else {
+          const subAppName = 'subUserCreator_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          let subApp = null;
           try {
-            await signOut(subAuth);
-          } catch (e3) {
-            // ignore
-          }
-        } catch (err) {
-          const code = err && err.code;
-          if (code === 'auth/email-already-in-use') {
-            throw new Error('Ese correo ya tiene cuenta. Dejá la contraseña vacía para asignarle el deporte y club manualmente.');
-          }
-          throw err;
-        } finally {
-          if (subApp) {
+            subApp = initializeApp(firebaseConfigCache, subAppName);
+            const subAuth = initializeAuth(subApp, { persistence: inMemoryPersistence });
+            const cred = await createUserWithEmailAndPassword(subAuth, emailLower, password);
+            if (cred && cred.user) {
+              createdUid = cred.user.uid;
+              try {
+                await updateProfile(cred.user, { displayName: cleanName });
+              } catch (e1) {
+                // ignore
+              }
+              try {
+                await sendEmailVerification(cred.user);
+              } catch (e2) {
+                // ignore rate limit
+              }
+            }
             try {
-              await deleteApp(subApp);
-            } catch (e4) {
+              await signOut(subAuth);
+            } catch (e3) {
               // ignore
+            }
+          } catch (err) {
+            const code = err && err.code;
+            if (code === 'auth/operation-not-allowed') {
+              passwordWarning =
+                'Usuario habilitado con su deporte para entrar con Google. Para crear contraseñas directas, activá "Correo electrónico/contraseña" en Firebase Console → Authentication → Sign-in method.';
+            } else if (code === 'auth/email-already-in-use') {
+              passwordWarning =
+                'Ese correo ya tenía una cuenta en Firebase: se le asignó el deporte y permiso sin cambiar su contraseña.';
+            } else if (code === 'auth/weak-password') {
+              throw new Error('La contraseña inicial es muy débil. Usá al menos 6 caracteres.');
+            } else if (code === 'auth/invalid-email') {
+              throw new Error('El correo electrónico no tiene un formato válido.');
+            } else if (code === 'auth/too-many-requests') {
+              throw new Error('Demasiados intentos seguidos. Esperá un momento y probá de nuevo.');
+            } else {
+              throw err;
+            }
+          } finally {
+            if (subApp) {
+              try {
+                await deleteApp(subApp);
+              } catch (e4) {
+                // ignore
+              }
             }
           }
         }
@@ -2084,7 +2118,8 @@ export async function bootFirebaseBridge() {
           uid: existingUid,
           assignedSport: assignedSport,
           role: role,
-          passwordCreated: Boolean(password)
+          passwordCreated: Boolean(createdUid),
+          warning: passwordWarning
         };
       } catch (err) {
         handleFirestoreError(err, OperationType.WRITE, `clubs/${clubId}/subUsers/${emailLower}`);
@@ -2422,6 +2457,172 @@ export async function bootFirebaseBridge() {
         await deleteDoc(doc(db, 'clubs', clubId, 'presence', uid));
       } catch (err) {
         // ignore best-effort presence delete
+      }
+    },
+    createOrUpdatePlayerForm: async (payloadRaw) => {
+      if (!auth.currentUser || !auth.currentUser.emailVerified) {
+        throw new Error('Iniciá sesión con tu correo verificado para generar links de auto-carga.');
+      }
+      const p = payloadRaw || {};
+      const tokenRaw = String(p.token || '').replace(/[^a-zA-Z0-9_-]/g, '');
+      const token =
+        tokenRaw.length >= 16 && tokenRaw.length <= 64
+          ? tokenRaw
+          : 'pf_' + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12);
+      const ownerUid = auth.currentUser.uid;
+      const playerId = sanitizeId(p.playerId || ('pl_' + Date.now().toString(36)));
+      const sport = sanitizeSport(p.sport);
+      const cleanStr = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+      const validPhys = new Set(['fit', 'modified', 'injured', 'unavailable']);
+      const cleanDiscomforts = Array.isArray(p.discomforts)
+        ? p.discomforts.slice(0, 20).map((d) => ({
+            id: cleanStr(d && d.id, 40) || ('inj_' + Math.random().toString(36).slice(2, 8)),
+            date: cleanStr(d && d.date, 16),
+            zone: cleanStr(d && d.zone, 40),
+            kind: d && d.kind === 'injury' ? 'injury' : 'discomfort',
+            pain: Math.max(0, Math.min(10, Math.round(Number(d && d.pain) || 0))),
+            description: cleanStr(d && d.description, 120),
+            recovery: cleanStr(d && d.recovery, 40),
+            cleared: Boolean(d && d.cleared)
+          }))
+        : [];
+      const cleanGym = Array.isArray(p.gymMaxes)
+        ? p.gymMaxes.slice(0, 20).map((g) => ({
+            id: cleanStr(g && g.id, 40) || ('pr_' + Math.random().toString(36).slice(2, 8)),
+            liftKey: cleanStr(g && g.liftKey, 24),
+            label: cleanStr(g && g.label, 48),
+            weight: Math.max(0, Math.round((Number(g && g.weight) || 0) * 10) / 10),
+            unit: cleanStr(g && g.unit, 8) || 'kg',
+            date: cleanStr(g && g.date, 16)
+          }))
+        : [];
+      const photo = cleanStr(p.photoData, 60000);
+      const ref = doc(db, 'playerForms', token);
+      const existingSnap = await getDoc(ref).catch(() => null);
+      const base = {
+        token,
+        ownerUid,
+        playerId,
+        sport,
+        clubName: cleanStr(p.clubName, 80),
+        divisionLabel: cleanStr(p.divisionLabel, 80),
+        playerName: cleanStr(p.playerName, 80) || 'Jugador',
+        nickname: cleanStr(p.nickname, 40),
+        birthDate: cleanStr(p.birthDate, 16),
+        dorsal: cleanStr(p.dorsal, 8),
+        position: cleanStr(p.position, 48),
+        heightCm: cleanStr(p.heightCm, 10),
+        weightKg: cleanStr(p.weightKg, 10),
+        dominantSide: cleanStr(p.dominantSide, 24),
+        phone: cleanStr(p.phone, 32),
+        email: cleanStr(p.email, 100),
+        emergencyContact: cleanStr(p.emergencyContact, 100),
+        photoData: photo,
+        physicalStatus: validPhys.has(p.physicalStatus) ? p.physicalStatus : 'fit',
+        discomforts: cleanDiscomforts,
+        gymMaxes: cleanGym,
+        status: existingSnap && existingSnap.exists() && existingSnap.data().status === 'submitted' ? 'submitted' : 'open',
+        allowUpdates: true,
+        updatedAt: serverTimestamp()
+      };
+      if (!existingSnap || !existingSnap.exists()) {
+        base.createdAt = serverTimestamp();
+        try {
+          await setDoc(ref, base);
+          return { token, status: base.status };
+        } catch (err) {
+          handleFirestoreError(err, OperationType.CREATE, `playerForms/${token}`);
+        }
+      } else {
+        try {
+          await updateDoc(ref, base);
+          return { token, status: base.status };
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, `playerForms/${token}`);
+        }
+      }
+    },
+    getPlayerFormByToken: async (tokenRaw) => {
+      const token = String(tokenRaw || '').replace(/[^a-zA-Z0-9_-]/g, '');
+      if (token.length < 16 || token.length > 64) {
+        throw new Error('El enlace no es válido.');
+      }
+      const ref = doc(db, 'playerForms', token);
+      try {
+        const snap = await getDoc(ref);
+        if (!snap.exists()) return null;
+        return snap.data();
+      } catch (err) {
+        handleFirestoreError(err, OperationType.GET, `playerForms/${token}`);
+      }
+    },
+    submitPlayerFormByToken: async (tokenRaw, updatesRaw) => {
+      const token = String(tokenRaw || '').replace(/[^a-zA-Z0-9_-]/g, '');
+      if (token.length < 16 || token.length > 64) {
+        throw new Error('El enlace no es válido.');
+      }
+      const u = updatesRaw || {};
+      const cleanStr = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+      const validPhys = new Set(['fit', 'modified', 'injured', 'unavailable']);
+      const cleanDiscomforts = Array.isArray(u.discomforts)
+        ? u.discomforts.slice(0, 20).map((d) => ({
+            id: cleanStr(d && d.id, 40) || ('inj_' + Math.random().toString(36).slice(2, 8)),
+            date: cleanStr(d && d.date, 16),
+            zone: cleanStr(d && d.zone, 40),
+            kind: d && d.kind === 'injury' ? 'injury' : 'discomfort',
+            pain: Math.max(0, Math.min(10, Math.round(Number(d && d.pain) || 0))),
+            description: cleanStr(d && d.description, 120),
+            recovery: cleanStr(d && d.recovery, 40),
+            cleared: Boolean(d && d.cleared)
+          }))
+        : [];
+      const cleanGym = Array.isArray(u.gymMaxes)
+        ? u.gymMaxes.slice(0, 20).map((g) => ({
+            id: cleanStr(g && g.id, 40) || ('pr_' + Math.random().toString(36).slice(2, 8)),
+            liftKey: cleanStr(g && g.liftKey, 24),
+            label: cleanStr(g && g.label, 48),
+            weight: Math.max(0, Math.round((Number(g && g.weight) || 0) * 10) / 10),
+            unit: cleanStr(g && g.unit, 8) || 'kg',
+            date: cleanStr(g && g.date, 16)
+          }))
+        : [];
+      const payload = {
+        playerName: cleanStr(u.playerName, 80) || 'Jugador',
+        nickname: cleanStr(u.nickname, 40),
+        birthDate: cleanStr(u.birthDate, 16),
+        dorsal: cleanStr(u.dorsal, 8),
+        position: cleanStr(u.position, 48),
+        heightCm: cleanStr(u.heightCm, 10),
+        weightKg: cleanStr(u.weightKg, 10),
+        dominantSide: cleanStr(u.dominantSide, 24),
+        phone: cleanStr(u.phone, 32),
+        email: cleanStr(u.email, 100),
+        emergencyContact: cleanStr(u.emergencyContact, 100),
+        photoData: cleanStr(u.photoData, 60000),
+        physicalStatus: validPhys.has(u.physicalStatus) ? u.physicalStatus : 'fit',
+        discomforts: cleanDiscomforts,
+        gymMaxes: cleanGym,
+        status: 'submitted',
+        submittedAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      };
+      const ref = doc(db, 'playerForms', token);
+      try {
+        await updateDoc(ref, payload);
+        return { ok: true };
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `playerForms/${token}`);
+      }
+    },
+    listMyPlayerForms: async () => {
+      if (!auth.currentUser || !auth.currentUser.emailVerified) return [];
+      const uid = auth.currentUser.uid;
+      try {
+        const q = query(collection(db, 'playerForms'), where('ownerUid', '==', uid), limit(150));
+        const snap = await getDocs(q);
+        return snap.docs.map((d) => d.data());
+      } catch (err) {
+        handleFirestoreError(err, OperationType.LIST, 'playerForms');
       }
     }
   };

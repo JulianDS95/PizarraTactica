@@ -1457,6 +1457,43 @@ export function buildSportStarterPlays(sportId) {
           }
         ],
         updatedAt: new Date().toISOString()
+      },
+      {
+        id: 'starter_fs_def_121_' + makeUid().slice(0, 6),
+        sport: 'futsal',
+        formationId: 'fs_121',
+        mode: 'full',
+        phase: 'defense',
+        name: 'FS-D1 · Rombo 1-2-1 y presión en banda',
+        notes: 'Pívot (#10) orienta la salida hacia una banda; alas cierran línea de pase interior y cierre cubre espalda.',
+        lineCount: 5,
+        showRival: true,
+        onlyCelulas: false,
+        celulas: [],
+        redPlayers: buildSportRedFormation('futsal', 'full', 'defense', 'fs_121'),
+        steps: [
+          {
+            id: makeUid(),
+            text: 'Rombo plantado en mitad de cancha cerrando eje central',
+            bluePlayers: buildSportBlueFormation('futsal', 'full', 'defense', 'fs_121'),
+            redPlayers: buildSportRedFormation('futsal', 'full', 'defense', 'fs_121'),
+            ball: { mode: 'free', playerId: null, x: 280, y: 310 }
+          },
+          {
+            id: makeUid(),
+            text: 'Salto a presión en banda lateral y cobertura del ala opuesto',
+            bluePlayers: (function () {
+              const s = JSON.parse(JSON.stringify(buildSportBlueFormation('futsal', 'full', 'defense', 'fs_121')));
+              setPos(s, '10', 475, 195);
+              setPos(s, '7', 375, 165);
+              setPos(s, '8', 415, 315);
+              return s;
+            })(),
+            redPlayers: buildSportRedFormation('futsal', 'full', 'defense', 'fs_121'),
+            ball: { mode: 'free', playerId: null, x: 310, y: 135 }
+          }
+        ],
+        updatedAt: new Date().toISOString()
       }
     ];
   }
@@ -1547,6 +1584,53 @@ export function buildSportStarterPlays(sportId) {
           }
         ],
         updatedAt: new Date().toISOString()
+      },
+      {
+        id: 'starter_bk_5out_' + makeUid().slice(0, 6),
+        sport: 'basketball',
+        formationId: 'b_5out',
+        mode: 'half',
+        phase: 'attack',
+        name: '5-Out · Pase y corte al aro',
+        notes: 'Espaciado abierto con 5 jugadores en perímetro. Pase al ala y corte rápido buscando ventaja interior o inversión.',
+        lineCount: 5,
+        showRival: true,
+        onlyCelulas: false,
+        celulas: [],
+        redPlayers: buildSportRedFormation('basketball', 'half', 'attack'),
+        steps: [
+          {
+            id: makeUid(),
+            text: '5 abiertos alrededor del perímetro generando espacio en pintura',
+            bluePlayers: buildSportBlueFormation('basketball', 'half', 'attack', 'b_5out'),
+            redPlayers: buildSportRedFormation('basketball', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '1', x: 500, y: 470 }
+          },
+          {
+            id: makeUid(),
+            text: '#1 pasa al ala (#2) y corta directo hacia el aro',
+            bluePlayers: (function () {
+              const s = JSON.parse(JSON.stringify(buildSportBlueFormation('basketball', 'half', 'attack', 'b_5out')));
+              setPos(s, '1', 465, 195);
+              return s;
+            })(),
+            redPlayers: buildSportRedFormation('basketball', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '2', x: 235, y: 350 }
+          },
+          {
+            id: makeUid(),
+            text: 'Inversión rápida al lado opuesto para tiro abierto de #3',
+            bluePlayers: (function () {
+              const s = JSON.parse(JSON.stringify(buildSportBlueFormation('basketball', 'half', 'attack', 'b_5out')));
+              setPos(s, '1', 165, 175);
+              setPos(s, '3', 775, 345);
+              return s;
+            })(),
+            redPlayers: buildSportRedFormation('basketball', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '3', x: 775, y: 345 }
+          }
+        ],
+        updatedAt: new Date().toISOString()
       }
     ];
   }
@@ -1595,6 +1679,90 @@ export function buildSportStarterPlays(sportId) {
             bluePlayers: v1s3,
             redPlayers: buildSportRedFormation('volleyball', 'half', 'attack'),
             ball: { mode: 'player', playerId: '4', x: 265, y: 108 }
+          }
+        ],
+        updatedAt: new Date().toISOString()
+      },
+      {
+        id: 'starter_vb_3pass_' + makeUid().slice(0, 6),
+        sport: 'volleyball',
+        formationId: 'v_3pass',
+        mode: 'half',
+        phase: 'attack',
+        name: 'K1 · Recepción de 3 pasadores y pipe',
+        notes: 'Línea de 3 receptores libera al central y habilita pipe rápido por zona 6 tras fijar el bloqueo rival.',
+        lineCount: 6,
+        showRival: true,
+        onlyCelulas: false,
+        celulas: [],
+        redPlayers: buildSportRedFormation('volleyball', 'half', 'attack'),
+        steps: [
+          {
+            id: makeUid(),
+            text: 'Línea de 3 pasadores cubriendo el saque flotante rival',
+            bluePlayers: buildSportBlueFormation('volleyball', 'half', 'attack', 'v_3pass'),
+            redPlayers: buildSportRedFormation('volleyball', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '5', x: 500, y: 425 }
+          },
+          {
+            id: makeUid(),
+            text: 'Central entra en primer tiempo fijando al bloqueador rival',
+            bluePlayers: (function () {
+              const s = JSON.parse(JSON.stringify(buildSportBlueFormation('volleyball', 'half', 'attack', 'v_3pass')));
+              setPos(s, '3', 495, 118);
+              setPos(s, '6', 500, 295);
+              return s;
+            })(),
+            redPlayers: buildSportRedFormation('volleyball', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '2', x: 645, y: 135 }
+          },
+          {
+            id: makeUid(),
+            text: 'Ataque de pipe por zaguero Z6 entrando detrás de la línea de 3m',
+            bluePlayers: (function () {
+              const s = JSON.parse(JSON.stringify(buildSportBlueFormation('volleyball', 'half', 'attack', 'v_3pass')));
+              setPos(s, '3', 495, 118);
+              setPos(s, '6', 515, 225);
+              return s;
+            })(),
+            redPlayers: buildSportRedFormation('volleyball', 'half', 'attack'),
+            ball: { mode: 'player', playerId: '6', x: 515, y: 225 }
+          }
+        ],
+        updatedAt: new Date().toISOString()
+      },
+      {
+        id: 'starter_vb_block_' + makeUid().slice(0, 6),
+        sport: 'volleyball',
+        formationId: 'v_full_block',
+        mode: 'full',
+        phase: 'defense',
+        name: 'K2 · Doble bloqueo en punta y cobertura',
+        notes: 'Central cierra junto a punta para bloquear diagonal; zaguero defiende la línea y líbero cubre el toque corto.',
+        lineCount: 6,
+        showRival: true,
+        onlyCelulas: false,
+        celulas: [],
+        redPlayers: buildSportRedFormation('volleyball', 'full', 'defense'),
+        steps: [
+          {
+            id: makeUid(),
+            text: 'Lectura de armado rival y ajuste de defensa en perímetro',
+            bluePlayers: buildSportBlueFormation('volleyball', 'full', 'defense', 'v_full_block'),
+            redPlayers: buildSportRedFormation('volleyball', 'full', 'defense'),
+            ball: { mode: 'free', playerId: null, x: 500, y: 195 }
+          },
+          {
+            id: makeUid(),
+            text: 'Cierre de doble bloqueo sobre punta con líbero cubriendo diagonal',
+            bluePlayers: (function () {
+              const s = JSON.parse(JSON.stringify(buildSportBlueFormation('volleyball', 'full', 'defense', 'v_full_block')));
+              setPos(s, '3', 315, 330);
+              setPos(s, '4', 255, 330);
+              return s;
+            })(),
+            redPlayers: buildSportRedFormation('volleyball', 'full', 'defense'),
+            ball: { mode: 'free', playerId: null, x: 285, y: 280 }
           }
         ],
         updatedAt: new Date().toISOString()
@@ -1649,6 +1817,78 @@ export function buildSportStarterPlays(sportId) {
           }
         ],
         updatedAt: new Date().toISOString()
+      },
+      {
+        id: 'starter_hk_343_' + makeUid().slice(0, 6),
+        sport: 'hockey',
+        formationId: 'h_343',
+        mode: 'full',
+        phase: 'attack',
+        name: 'SAL-01 · Salida 3-4-3 por banda derecha',
+        notes: 'Circulación rápida desde los centrales para liberar al volante externo y atacar la espalda de la presión.',
+        lineCount: 11,
+        showRival: true,
+        onlyCelulas: false,
+        celulas: [],
+        redPlayers: buildSportRedFormation('hockey', 'full', 'attack'),
+        steps: [
+          {
+            id: makeUid(),
+            text: 'Línea de 3 defensores abierta con volante central ofreciendo apoyo',
+            bluePlayers: buildSportBlueFormation('hockey', 'full', 'attack', 'h_343'),
+            redPlayers: buildSportRedFormation('hockey', 'full', 'attack'),
+            ball: { mode: 'player', playerId: '4', x: 215, y: 310 }
+          },
+          {
+            id: makeUid(),
+            text: 'Pase progresivo hacia la banda derecha superando primera línea',
+            bluePlayers: (function () {
+              const s = JSON.parse(JSON.stringify(buildSportBlueFormation('hockey', 'full', 'attack', 'h_343')));
+              setPos(s, '3', 310, 465);
+              setPos(s, '10', 515, 480);
+              setPos(s, '7', 715, 445);
+              return s;
+            })(),
+            redPlayers: buildSportRedFormation('hockey', 'full', 'attack'),
+            ball: { mode: 'player', playerId: '10', x: 515, y: 480 }
+          }
+        ],
+        updatedAt: new Date().toISOString()
+      },
+      {
+        id: 'starter_hk_pc_def_' + makeUid().slice(0, 6),
+        sport: 'hockey',
+        formationId: 'h_pc_defense',
+        mode: 'half',
+        phase: 'defense',
+        name: 'CC-D1 · Defensa de Córner Corto 1-3',
+        notes: 'Primera salidora cierra la arrastradora rival; postera y arquera protegen palos y segundos postes.',
+        lineCount: 5,
+        showRival: true,
+        onlyCelulas: false,
+        celulas: [],
+        redPlayers: buildSportRedFormation('hockey', 'half', 'defense'),
+        steps: [
+          {
+            id: makeUid(),
+            text: 'Línea defensiva preparada sobre línea de fondo antes del servicio',
+            bluePlayers: buildSportBlueFormation('hockey', 'half', 'defense', 'h_pc_defense'),
+            redPlayers: buildSportRedFormation('hockey', 'half', 'defense'),
+            ball: { mode: 'free', playerId: null, x: 255, y: 78 }
+          },
+          {
+            id: makeUid(),
+            text: 'Salida explosiva de punta de lanza bloqueando línea de tiro al centro',
+            bluePlayers: (function () {
+              const s = JSON.parse(JSON.stringify(buildSportBlueFormation('hockey', 'half', 'defense', 'h_pc_defense')));
+              setPos(s, '9', 500, 225);
+              return s;
+            })(),
+            redPlayers: buildSportRedFormation('hockey', 'half', 'defense'),
+            ball: { mode: 'free', playerId: null, x: 500, y: 295 }
+          }
+        ],
+        updatedAt: new Date().toISOString()
       }
     ];
   }
@@ -1698,6 +1938,79 @@ export function buildSportStarterPlays(sportId) {
             bluePlayers: hb1s3,
             redPlayers: buildSportRedFormation('handball', 'half', 'attack'),
             ball: { mode: 'player', playerId: '5', x: 655, y: 325 }
+          }
+        ],
+        updatedAt: new Date().toISOString()
+      },
+      {
+        id: 'starter_hb_def60_' + makeUid().slice(0, 6),
+        sport: 'handball',
+        formationId: 'hb_def60',
+        mode: 'half',
+        phase: 'defense',
+        name: 'HB-D1 · Defensa 6:0 compacta y ayudas',
+        notes: 'Basculación en bloque sobre la línea de 6m; los centrales salen a disuadir el tiro de 9m sin perder al pivote.',
+        lineCount: 6,
+        showRival: true,
+        onlyCelulas: false,
+        celulas: [],
+        redPlayers: buildSportRedFormation('handball', 'half', 'defense'),
+        steps: [
+          {
+            id: makeUid(),
+            text: 'Línea 6:0 cerrada protegiendo zona central',
+            bluePlayers: buildSportBlueFormation('handball', 'half', 'defense', 'hb_def60'),
+            redPlayers: buildSportRedFormation('handball', 'half', 'defense'),
+            ball: { mode: 'free', playerId: null, x: 500, y: 445 }
+          },
+          {
+            id: makeUid(),
+            text: 'Desplazamiento en bloque hacia lado fuerte y cierre sobre el pivote',
+            bluePlayers: (function () {
+              const s = JSON.parse(JSON.stringify(buildSportBlueFormation('handball', 'half', 'defense', 'hb_def60')));
+              setPos(s, '3', 385, 295);
+              setPos(s, '4', 475, 265);
+              return s;
+            })(),
+            redPlayers: buildSportRedFormation('handball', 'half', 'defense'),
+            ball: { mode: 'free', playerId: null, x: 355, y: 385 }
+          }
+        ],
+        updatedAt: new Date().toISOString()
+      },
+      {
+        id: 'starter_hb_fast_' + makeUid().slice(0, 6),
+        sport: 'handball',
+        formationId: 'hb_full_fast',
+        mode: 'full',
+        phase: 'attack',
+        name: 'HB-02 · Contraataque rápido por bandas',
+        notes: 'Recuperación y salida directa con extremos abiertos en primera oleada y central conduciendo el carril medio.',
+        lineCount: 7,
+        showRival: true,
+        onlyCelulas: false,
+        celulas: [],
+        redPlayers: buildSportRedFormation('handball', 'full', 'attack'),
+        steps: [
+          {
+            id: makeUid(),
+            text: 'Arquero inicia transición rápida tras recuperación en 6m',
+            bluePlayers: buildSportBlueFormation('handball', 'full', 'attack', 'hb_full_fast'),
+            redPlayers: buildSportRedFormation('handball', 'full', 'attack'),
+            ball: { mode: 'player', playerId: '1', x: 95, y: 310 }
+          },
+          {
+            id: makeUid(),
+            text: 'Pase largo al extremo o apertura en velocidad por el eje',
+            bluePlayers: (function () {
+              const s = JSON.parse(JSON.stringify(buildSportBlueFormation('handball', 'full', 'attack', 'hb_full_fast')));
+              setPos(s, '2', 685, 115);
+              setPos(s, '4', 565, 310);
+              setPos(s, '6', 695, 505);
+              return s;
+            })(),
+            redPlayers: buildSportRedFormation('handball', 'full', 'attack'),
+            ball: { mode: 'player', playerId: '4', x: 565, y: 310 }
           }
         ],
         updatedAt: new Date().toISOString()

@@ -31,6 +31,10 @@ service cloud.firestore {
       return code is string && code.size() >= 4 && code.size() <= 32 && code.matches('^[A-Z0-9_\\-]+$');
     }
 
+    function isValidFormToken(token) {
+      return token is string && token.size() >= 16 && token.size() <= 64 && token.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
     function isValidSport(sport) {
       return sport in ['rugby', 'football', 'futsal', 'basketball', 'volleyball', 'hockey', 'handball'];
     }
@@ -669,6 +673,84 @@ service cloud.firestore {
         (data.players.size() == 0 || data.players[0] is map) &&
         isValidId(data.updatedByUid) &&
         data.updatedByUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPlayerForm(data, formToken) {
+      return data.keys().hasAll([
+          'token',
+          'ownerUid',
+          'playerId',
+          'sport',
+          'clubName',
+          'divisionLabel',
+          'playerName',
+          'physicalStatus',
+          'discomforts',
+          'gymMaxes',
+          'status',
+          'allowUpdates',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'token',
+          'ownerUid',
+          'playerId',
+          'sport',
+          'clubName',
+          'divisionLabel',
+          'playerName',
+          'nickname',
+          'birthDate',
+          'dorsal',
+          'position',
+          'heightCm',
+          'weightKg',
+          'dominantSide',
+          'phone',
+          'email',
+          'emergencyContact',
+          'photoData',
+          'physicalStatus',
+          'discomforts',
+          'gymMaxes',
+          'status',
+          'allowUpdates',
+          'submittedAt',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidFormToken(data.token) &&
+        data.token == formToken &&
+        isValidId(data.ownerUid) &&
+        isValidId(data.playerId) &&
+        isValidSport(data.sport) &&
+        data.clubName is string && data.clubName.size() <= 80 &&
+        data.divisionLabel is string && data.divisionLabel.size() <= 80 &&
+        data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 80 &&
+        (!('nickname' in data) || (data.nickname is string && data.nickname.size() <= 40)) &&
+        (!('birthDate' in data) || (data.birthDate is string && data.birthDate.size() <= 16)) &&
+        (!('dorsal' in data) || (data.dorsal is string && data.dorsal.size() <= 8)) &&
+        (!('position' in data) || (data.position is string && data.position.size() <= 48)) &&
+        (!('heightCm' in data) || (data.heightCm is string && data.heightCm.size() <= 10)) &&
+        (!('weightKg' in data) || (data.weightKg is string && data.weightKg.size() <= 10)) &&
+        (!('dominantSide' in data) || (data.dominantSide is string && data.dominantSide.size() <= 24)) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 32)) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 100)) &&
+        (!('emergencyContact' in data) || (data.emergencyContact is string && data.emergencyContact.size() <= 100)) &&
+        (!('photoData' in data) || (data.photoData is string && data.photoData.size() <= 60000)) &&
+        data.physicalStatus in ['fit', 'modified', 'injured', 'unavailable'] &&
+        data.discomforts is list &&
+        data.discomforts.size() <= 20 &&
+        (data.discomforts.size() == 0 || data.discomforts[0] is map) &&
+        data.gymMaxes is list &&
+        data.gymMaxes.size() <= 20 &&
+        (data.gymMaxes.size() == 0 || data.gymMaxes[0] is map) &&
+        data.status in ['open', 'submitted'] &&
+        data.allowUpdates is bool &&
+        (!('submittedAt' in data) || data.submittedAt is timestamp) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1401,6 +1483,63 @@ service cloud.firestore {
         isValidAdminEmailId(subEmail) &&
         isClubOwner(existing().clubId) &&
         hasMultiSportPrivilege();
+    }
+
+    // 11. Token-scoped Player Self-Load Intake & Discomfort Reports (Get/Update by unguessable secret token; owner-only list)
+    match /playerForms/{formToken} {
+      allow get: if isValidFormToken(formToken);
+      allow list: if isVerifiedUser() && existing().ownerUid == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isValidFormToken(formToken) &&
+        isValidPlayerForm(incoming(), formToken) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidFormToken(formToken) &&
+        isValidPlayerForm(incoming(), formToken) &&
+        incoming().token == existing().token &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().playerId == existing().playerId &&
+        incoming().sport == existing().sport &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isVerifiedUser() &&
+            existing().ownerUid == request.auth.uid
+          ) ||
+          (
+            (existing().status == 'open' || (existing().status == 'submitted' && existing().allowUpdates == true)) &&
+            incoming().status == 'submitted' &&
+            incoming().clubName == existing().clubName &&
+            incoming().divisionLabel == existing().divisionLabel &&
+            incoming().allowUpdates == existing().allowUpdates &&
+            (!('submittedAt' in incoming()) || incoming().submittedAt == request.time) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'playerName',
+              'nickname',
+              'birthDate',
+              'dorsal',
+              'position',
+              'heightCm',
+              'weightKg',
+              'dominantSide',
+              'phone',
+              'email',
+              'emergencyContact',
+              'photoData',
+              'physicalStatus',
+              'discomforts',
+              'gymMaxes',
+              'status',
+              'submittedAt',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser() &&
+        isValidFormToken(formToken) &&
+        existing().ownerUid == request.auth.uid;
     }
   }
 }

@@ -382,29 +382,43 @@ export function initVideoAnalysis(options = {}) {
     toolBanner.classList.toggle('is-hidden', !msg);
   }
 
+  const tabTeam = document.getElementById('tabWorkspaceTeam');
+  const teamView = document.getElementById('teamWorkspaceView');
+
   function switchWorkspaceView(view) {
-    const target = view === 'video' ? 'video' : 'board';
+    const target = view === 'video' ? 'video' : view === 'team' ? 'team' : 'board';
     st.activeView = target;
     tabBoard.classList.toggle('is-active', target === 'board');
     tabBoard.setAttribute('aria-selected', String(target === 'board'));
     tabVideo.classList.toggle('is-active', target === 'video');
     tabVideo.setAttribute('aria-selected', String(target === 'video'));
+    if (tabTeam) {
+      tabTeam.classList.toggle('is-active', target === 'team');
+      tabTeam.setAttribute('aria-selected', String(target === 'team'));
+    }
     boardView.classList.toggle('is-hidden', target !== 'board');
     videoView.classList.toggle('is-hidden', target !== 'video');
+    if (teamView) teamView.classList.toggle('is-hidden', target !== 'team');
+
     if (target === 'video') {
       renderGesturePresetsForSport(getActiveSport());
       if (st.hasMedia) {
         syncOverlaySize();
         drawOverlay();
       }
-    } else if (target === 'board' && videoEl && !videoEl.paused) {
+    } else if (videoEl && !videoEl.paused) {
       videoEl.pause();
       updatePlayButton();
     }
+    if (target === 'team' && typeof window.__tactikaOnTeamViewOpen === 'function') {
+      window.__tactikaOnTeamViewOpen();
+    }
   }
 
+  window.__tactikaSwitchView = switchWorkspaceView;
   tabBoard.addEventListener('click', () => switchWorkspaceView('board'));
   tabVideo.addEventListener('click', () => switchWorkspaceView('video'));
+  if (tabTeam) tabTeam.addEventListener('click', () => switchWorkspaceView('team'));
   sportSelectEl?.addEventListener('change', () => renderGesturePresetsForSport(sportSelectEl.value || getActiveSport()));
 
   function updatePoseUIState() {

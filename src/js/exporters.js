@@ -5,6 +5,7 @@ import {
   applyTemplateBackdropToPdfPage,
   drawTemplateSponsorsOnPdfFooter
 } from './club-template.js';
+import { getLang } from './i18n.js';
 
 export function createExporters(deps) {
   const {
@@ -933,15 +934,20 @@ export function createExporters(deps) {
           });
           const yearLabel = String(new Date().getFullYear());
 
+          const isEn = getLang() === 'en';
           const phaseTag =
             resolved.phaseFilter === 'attack'
-              ? ' · ATAQUE'
+              ? isEn
+                ? ' · ATTACK'
+                : ' · ATAQUE'
               : resolved.phaseFilter === 'defense'
-                ? ' · DEFENSA'
+                ? isEn
+                  ? ' · DEFENSE'
+                  : ' · DEFENSA'
                 : '';
           const scopeLabel =
             (scope === 'both'
-              ? 'PLAYBOOK UNIFICADO · ' + sportMeta.name.toUpperCase()
+              ? (isEn ? 'UNIFIED PLAYBOOK · ' : 'PLAYBOOK UNIFICADO · ') + sportMeta.name.toUpperCase()
               : (scope === m1.id ? m1.label : m0.label).toUpperCase()) + phaseTag;
 
           function drawContainedImage(g, img, x, y, boxW, boxH) {
@@ -1033,7 +1039,8 @@ export function createExporters(deps) {
             const customTitle =
               activeTpl && activeTpl.enabled && activeTpl.headerTitle
                 ? activeTpl.headerTitle.toUpperCase()
-                : (clubName ? clubName.toUpperCase() + ' · ' : '') + 'PLAYBOOK TÁCTICO';
+                : (clubName ? clubName.toUpperCase() + ' · ' : '') +
+                  (isEn ? 'TACTICAL PLAYBOOK' : 'PLAYBOOK TÁCTICO');
             g.fillText(fitTextEllipsis(g, customTitle, CONTENT_W - 320), textStartX, 34);
 
             g.fillStyle =
@@ -1508,7 +1515,7 @@ export function createExporters(deps) {
             cg,
             titleX,
             heroTopY + 6,
-            scopeLabel + ' · TEMPORADA ' + yearLabel,
+            scopeLabel + (isEn ? ' · SEASON ' : ' · TEMPORADA ') + yearLabel,
             'rgba(56, 189, 248, 0.18)',
             '#7DD3FC',
             '700 15px "JetBrains Mono", monospace',
@@ -1516,7 +1523,9 @@ export function createExporters(deps) {
             32
           );
 
-          const heroClubTitle = (clubName || 'PLAYBOOK TÁCTICO DE ' + sportMeta.name).toUpperCase();
+          const heroClubTitle = (
+            clubName || (isEn ? 'TACTICAL PLAYBOOK · ' : 'PLAYBOOK TÁCTICO DE ') + sportMeta.name
+          ).toUpperCase();
           cg.fillStyle = '#FFFFFF';
           cg.font = '700 58px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
           cg.textAlign = 'left';
@@ -1531,8 +1540,12 @@ export function createExporters(deps) {
           cg.font = '500 20px "Plus Jakarta Sans", sans-serif';
           cg.fillText(
             clubName
-              ? 'Manual oficial de ' + sportMeta.name + ', secuencias y variantes · ' + dateLabel
-              : 'Manual de jugadas de ' + sportMeta.name + ' · ' + dateLabel,
+              ? isEn
+                ? 'Official ' + sportMeta.name + ' manual, sequences & variations · ' + dateLabel
+                : 'Manual oficial de ' + sportMeta.name + ', secuencias y variantes · ' + dateLabel
+              : isEn
+                ? sportMeta.name + ' playbook manual · ' + dateLabel
+                : 'Manual de jugadas de ' + sportMeta.name + ' · ' + dateLabel,
             titleX,
             subY
           );
@@ -1624,7 +1637,7 @@ export function createExporters(deps) {
           cg.stroke();
           cg.restore();
           cg.fillStyle = '#1E293B';
-          cg.fillText('Recorrido acumulado de pelota', MARGIN + 468, legY + legH / 2);
+          cg.fillText(isEn ? 'Cumulative ball path' : 'Recorrido acumulado de pelota', MARGIN + 468, legY + legH / 2);
 
           // Blue vs Red token legend
           cg.beginPath();
@@ -1632,14 +1645,14 @@ export function createExporters(deps) {
           cg.fillStyle = '#2563EB';
           cg.fill();
           cg.fillStyle = '#1E293B';
-          cg.fillText('Equipo propio', MARGIN + 790, legY + legH / 2);
+          cg.fillText(isEn ? 'Own team' : 'Equipo propio', MARGIN + 790, legY + legH / 2);
 
           cg.beginPath();
           cg.arc(MARGIN + 960, legY + legH / 2, 10, 0, Math.PI * 2);
           cg.fillStyle = '#DC2626';
           cg.fill();
           cg.fillStyle = '#1E293B';
-          cg.fillText('Rival', MARGIN + 980, legY + legH / 2);
+          cg.fillText(isEn ? 'Opponent' : 'Rival', MARGIN + 980, legY + legH / 2);
 
           // Table of Contents
           let tocY = legY + legH + 42;
@@ -1647,12 +1660,17 @@ export function createExporters(deps) {
           cg.font = '700 28px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
           cg.textAlign = 'left';
           cg.textBaseline = 'top';
-          cg.fillText('ÍNDICE DE JUGADAS', MARGIN, tocY);
+          cg.fillText(isEn ? 'TABLE OF PLAYS' : 'ÍNDICE DE JUGADAS', MARGIN, tocY);
 
           cg.fillStyle = '#64748B';
           cg.font = '600 15px "JetBrains Mono", monospace';
           cg.textAlign = 'right';
-          cg.fillText(totalPlaysCount + (totalPlaysCount === 1 ? ' JUGADA' : ' JUGADAS'), PAGE_W - MARGIN, tocY + 6);
+          cg.fillText(
+            totalPlaysCount +
+              (isEn ? (totalPlaysCount === 1 ? ' PLAY' : ' PLAYS') : totalPlaysCount === 1 ? ' JUGADA' : ' JUGADAS'),
+            PAGE_W - MARGIN,
+            tocY + 6
+          );
           tocY += 44;
 
           const twoColToc = tocEntries.length > 14;
@@ -1808,10 +1826,30 @@ export function createExporters(deps) {
     return customLabel || 'un jugador';
   }
 
-  function describeMoveDirection(dx, dy, sport) {
+  function describeMoveDirection(dx, dy, sport, isEn) {
     const absX = Math.abs(dx);
     const absY = Math.abs(dy);
     const isVerticalPitch = sport === 'rugby' || sport === 'volleyball';
+    if (isEn) {
+      if (isVerticalPitch) {
+        if (absY >= absX * 1.35) return dy < 0 ? 'forward in attack' : 'backward';
+        if (absX >= absY * 1.35) return dx > 0 ? 'to the right' : 'to the left';
+        return dy < 0
+          ? dx > 0
+            ? 'diagonally forward right'
+            : 'diagonally forward left'
+          : dx > 0
+            ? 'diagonally back right'
+            : 'diagonally back left';
+      }
+      if (absX >= absY * 1.35) return dx > 0 ? 'toward the opponent goal' : 'backward';
+      if (absY >= absX * 1.35) return dy > 0 ? 'toward the lower sideline' : 'toward the upper sideline';
+      return dx > 0
+        ? dy > 0
+          ? 'diagonally forward down'
+          : 'diagonally forward up'
+        : 'diagonally backward';
+    }
     if (isVerticalPitch) {
       if (absY >= absX * 1.35) {
         return dy < 0 ? 'hacia arriba en ataque' : 'hacia atrás';
@@ -1840,7 +1878,8 @@ export function createExporters(deps) {
       : 'en diagonal hacia atrás';
   }
 
-  function buildPlayAudioScript(pctx) {
+  function buildPlayAudioScript(pctx, lang) {
+    const isEn = lang === 'en';
     const sportMeta = getSportMeta(pctx.sport);
     const modes = getSportModes(pctx.sport);
     const modeObj = modes.find(function (m) {
@@ -1849,31 +1888,45 @@ export function createExporters(deps) {
     const modeLabel =
       pctx.sport === 'rugby'
         ? pctx.mode === 'team'
-          ? 'Equipo completo'
-          : 'Line-Out de ' + (pctx.lineCount || 5)
+          ? isEn
+            ? 'Full team'
+            : 'Equipo completo'
+          : isEn
+            ? 'Line-Out of ' + (pctx.lineCount || 5)
+            : 'Line-Out de ' + (pctx.lineCount || 5)
         : modeObj
           ? modeObj.label.split('·')[0].trim()
           : '';
-    const phaseText = pctx.phase === 'defense' ? 'defensa' : 'ataque';
+    const phaseText = isEn
+      ? pctx.phase === 'defense'
+        ? 'defense'
+        : 'attack'
+      : pctx.phase === 'defense'
+        ? 'defensa'
+        : 'ataque';
 
     const parts = [];
-    let intro = 'Jugada de ' + sportMeta.name + ' en fase de ' + phaseText + ': ' + pctx.name + '.';
+    let intro = isEn
+      ? sportMeta.name + ' play in ' + phaseText + ' phase: ' + pctx.name + '.'
+      : 'Jugada de ' + sportMeta.name + ' en fase de ' + phaseText + ': ' + pctx.name + '.';
     if (modeLabel) {
-      intro += ' Modalidad: ' + modeLabel + '.';
+      intro += (isEn ? ' Mode: ' : ' Modalidad: ') + modeLabel + '.';
     }
     parts.push(intro);
 
     const notes = String(pctx.notes || '').trim();
     if (notes) {
-      parts.push('Indicaciones tácticas: ' + notes + '.');
+      parts.push((isEn ? 'Tactical notes: ' : 'Indicaciones tácticas: ') + notes + '.');
     }
 
     const steps = Array.isArray(pctx.steps) ? pctx.steps : [];
     steps.forEach(function (step, idx) {
       const stepLines = [];
       const rawText = String(step && step.text ? step.text : '').trim();
-      const isGenericLabel = /^paso\s*\d+$/i.test(rawText);
-      const stepHeader = isGenericLabel || !rawText ? 'Paso ' + (idx + 1) + '.' : 'Paso ' + (idx + 1) + ': ' + rawText + '.';
+      const isGenericLabel = /^(paso|step)\s*\d+$/i.test(rawText);
+      const stepWord = isEn ? 'Step ' : 'Paso ';
+      const stepHeader =
+        isGenericLabel || !rawText ? stepWord + (idx + 1) + '.' : stepWord + (idx + 1) + ': ' + rawText + '.';
       stepLines.push(stepHeader);
 
       const curBlues = Array.isArray(step.bluePlayers) ? step.bluePlayers : [];
@@ -1889,7 +1942,11 @@ export function createExporters(deps) {
 
       if (idx === 0) {
         if (curCarrier) {
-          stepLines.push('Arranca con la pelota ' + formatPlayerForSpeech(curCarrier, pctx.sport) + '.');
+          stepLines.push(
+            (isEn ? 'Starts with the ball on ' : 'Arranca con la pelota ') +
+              formatPlayerForSpeech(curCarrier, pctx.sport) +
+              '.'
+          );
         }
       } else {
         const prevStep = steps[idx - 1];
@@ -1907,18 +1964,22 @@ export function createExporters(deps) {
         if (curCarrier && (!prevCarrier || prevCarrier.id !== curCarrier.id)) {
           if (prevCarrier) {
             stepLines.push(
-              'Pase de ' +
+              (isEn ? 'Pass from ' : 'Pase de ') +
                 formatPlayerForSpeech(prevCarrier, pctx.sport) +
-                ' hacia ' +
+                (isEn ? ' to ' : ' hacia ') +
                 formatPlayerForSpeech(curCarrier, pctx.sport) +
                 '.'
             );
           } else {
-            stepLines.push('Toma la pelota ' + formatPlayerForSpeech(curCarrier, pctx.sport) + '.');
+            stepLines.push(
+              (isEn ? 'Ball goes to ' : 'Toma la pelota ') + formatPlayerForSpeech(curCarrier, pctx.sport) + '.'
+            );
           }
         } else if (!curCarrier && prevCarrier) {
           stepLines.push(
-            'La pelota sale de ' + formatPlayerForSpeech(prevCarrier, pctx.sport) + ' y queda en juego abierto.'
+            isEn
+              ? 'The ball leaves ' + formatPlayerForSpeech(prevCarrier, pctx.sport) + ' into open play.'
+              : 'La pelota sale de ' + formatPlayerForSpeech(prevCarrier, pctx.sport) + ' y queda en juego abierto.'
           );
         }
 
@@ -1942,7 +2003,11 @@ export function createExporters(deps) {
         if (topMovers.length > 0) {
           const moveDesc = topMovers
             .map(function (m) {
-              return formatPlayerForSpeech(m.player, pctx.sport) + ' se mueve ' + describeMoveDirection(m.dx, m.dy, pctx.sport);
+              return (
+                formatPlayerForSpeech(m.player, pctx.sport) +
+                (isEn ? ' moves ' : ' se mueve ') +
+                describeMoveDirection(m.dx, m.dy, pctx.sport, isEn)
+              );
             })
             .join('; ');
           stepLines.push(moveDesc + '.');
@@ -1952,9 +2017,13 @@ export function createExporters(deps) {
       if ((isGenericLabel || !rawText) && stepLines.length === 1) {
         const strokeCount = Array.isArray(step.strokes) ? step.strokes.length : 0;
         if (strokeCount > 0) {
-          stepLines.push('Revisar las flechas y trayectorias marcadas en la pizarra.');
+          stepLines.push(
+            isEn
+              ? 'Follow the arrows and paths drawn on the board.'
+              : 'Revisar las flechas y trayectorias marcadas en la pizarra.'
+          );
         } else {
-          stepLines.push('Mantener la formación actual.');
+          stepLines.push(isEn ? 'Hold the current formation.' : 'Mantener la formación actual.');
         }
       }
 
@@ -1970,11 +2039,17 @@ export function createExporters(deps) {
       return;
     }
 
+    const lang = getLang();
+    const isEn = lang === 'en';
     stopPlayback(true);
     const pctx = normalizePlayContext(playData);
-    const script = buildPlayAudioScript(pctx);
+    const script = buildPlayAudioScript(pctx, lang);
     if (!script) {
-      showToast('La jugada no tiene contenido suficiente para narrar');
+      showToast(
+        isEn
+          ? 'This play does not have enough content to narrate'
+          : 'La jugada no tiene contenido suficiente para narrar'
+      );
       return;
     }
 
@@ -1982,9 +2057,9 @@ export function createExporters(deps) {
     const wasDisabled = triggerBtn ? triggerBtn.disabled : false;
     if (triggerBtn) {
       triggerBtn.disabled = true;
-      triggerBtn.textContent = 'Generando...';
+      triggerBtn.textContent = isEn ? 'Generating...' : 'Generando...';
     }
-    showToast('Generando narración en audio...');
+    showToast(isEn ? 'Generating voice narration...' : 'Generando narración en audio...');
 
     try {
       const resp = await fetch('/api/plays/audio', {
@@ -1992,7 +2067,8 @@ export function createExporters(deps) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: pctx.name,
-          script: script
+          script: script,
+          lang: lang
         })
       });
 
@@ -2061,8 +2137,16 @@ export function createExporters(deps) {
       off.height = vidH;
       const octx = off.getContext('2d');
 
+      const lang = getLang();
+      const isEn = lang === 'en';
       const sportMeta = getSportMeta(pctx.sport);
-      const phaseLabel = pctx.phase === 'defense' ? 'DEFENSA' : 'ATAQUE';
+      const phaseLabel = isEn
+        ? pctx.phase === 'defense'
+          ? 'DEFENSE'
+          : 'ATTACK'
+        : pctx.phase === 'defense'
+          ? 'DEFENSA'
+          : 'ATAQUE';
 
       function captureVideoFrame(players, reds, ball, stepIdx, frac, durationSec) {
         octx.fillStyle = '#0C1320';
@@ -2111,7 +2195,11 @@ export function createExporters(deps) {
           octx.font = '600 14px "Plus Jakarta Sans", sans-serif';
           octx.textAlign = 'center';
           octx.textBaseline = 'middle';
-          octx.fillText(fitTextEllipsis(octx, 'Paso ' + (stepIdx + 1) + ': ' + caption, vidW - 40), vidW / 2, vidH - 17);
+          octx.fillText(
+            fitTextEllipsis(octx, (isEn ? 'Step ' : 'Paso ') + (stepIdx + 1) + ': ' + caption, vidW - 40),
+            vidW / 2,
+            vidH - 17
+          );
         }
 
         return {
@@ -2149,13 +2237,14 @@ export function createExporters(deps) {
         }
       }
 
-      const script = buildPlayAudioScript(pctx);
+      const script = buildPlayAudioScript(pctx, lang);
       const resp = await fetch('/api/plays/video', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: pctx.name,
           script: script,
+          lang: lang,
           includeAudio: true,
           frames: frames
         })
@@ -2425,13 +2514,20 @@ export function createExporters(deps) {
               curY + 14
             );
 
+            const isEnPdf = getLang() === 'en';
             const tagsArr = Array.isArray(rawPlay && rawPlay.tags) ? rawPlay.tags.filter(Boolean) : [];
             const metaLine =
-              (rawPlay && rawPlay.folder ? 'Carpeta: ' + rawPlay.folder + ' · ' : '') +
-              (pctx.phase === 'defense' ? 'Defensa' : 'Ataque') +
+              (rawPlay && rawPlay.folder ? (isEnPdf ? 'Folder: ' : 'Carpeta: ') + rawPlay.folder + ' · ' : '') +
+              (isEnPdf
+                ? pctx.phase === 'defense'
+                  ? 'Defense'
+                  : 'Attack'
+                : pctx.phase === 'defense'
+                  ? 'Defensa'
+                  : 'Ataque') +
               ' · ' +
               steps.length +
-              (steps.length === 1 ? ' paso' : ' pasos') +
+              (isEnPdf ? (steps.length === 1 ? ' step' : ' steps') : steps.length === 1 ? ' paso' : ' pasos') +
               (tagsArr.length > 0 ? ' · #' + tagsArr.slice(0, 4).join(' #') : '');
             g.fillStyle = '#64748B';
             g.font = '500 13.5px "Plus Jakarta Sans", sans-serif';
@@ -2479,8 +2575,17 @@ export function createExporters(deps) {
               g.textAlign = 'center';
               g.textBaseline = 'top';
               const stepCap =
-                (showTwo ? (col === 0 ? 'Inicio: ' : 'Final (Paso ' + (stIdx + 1) + '): ') : 'Esquema: ') +
-                (st.text || 'Paso ' + (stIdx + 1));
+                (showTwo
+                  ? col === 0
+                    ? isEnPdf
+                      ? 'Start: '
+                      : 'Inicio: '
+                    : isEnPdf
+                      ? 'Finish (Step ' + (stIdx + 1) + '): '
+                      : 'Final (Paso ' + (stIdx + 1) + '): '
+                  : isEnPdf
+                    ? 'Diagram: '
+                    : 'Esquema: ') + (st.text || (isEnPdf ? 'Step ' : 'Paso ') + (stIdx + 1));
               g.fillText(fitTextEllipsis(g, stepCap, diagW), dx + diagW / 2, dy + diagH + 6);
             });
 
@@ -2499,6 +2604,7 @@ export function createExporters(deps) {
             curY += cardH + 20;
           });
 
+          const isEnSession = getLang() === 'en';
           const jpegPages = pages.map(function (c, i) {
             const pg = c.getContext('2d');
             pg.strokeStyle = '#E2E8F0';
@@ -2512,22 +2618,29 @@ export function createExporters(deps) {
             pg.textAlign = 'left';
             pg.textBaseline = 'middle';
             pg.fillText(
-              (clubName ? clubName + ' · ' : '') + 'Táctika · Hoja de Entrenamiento',
+              (clubName ? clubName + ' · ' : '') +
+                (isEnSession ? 'Táctika · Training Session Sheet' : 'Táctika · Hoja de Entrenamiento'),
               MARGIN,
               PAGE_H - FOOTER_H / 2
             );
             pg.textAlign = 'right';
             pg.font = '600 14px "JetBrains Mono", monospace';
-            pg.fillText('Página ' + (i + 1) + ' de ' + pages.length, PAGE_W - MARGIN, PAGE_H - FOOTER_H / 2);
+            pg.fillText(
+              isEnSession
+                ? 'Page ' + (i + 1) + ' of ' + pages.length
+                : 'Página ' + (i + 1) + ' de ' + pages.length,
+              PAGE_W - MARGIN,
+              PAGE_H - FOOTER_H / 2
+            );
             return dataUrlToUint8Array(c.toDataURL('image/jpeg', 0.89));
           });
 
           const pdfBlob = buildPdfFromJpegPages(jpegPages, PAGE_W, PAGE_H);
-          downloadBlob(pdfBlob, slugifyName(title) + '-sesion.pdf');
+          downloadBlob(pdfBlob, slugifyName(title) + (isEnSession ? '-session.pdf' : '-sesion.pdf'));
           showToast(
-            'Hoja de entrenamiento descargada (' +
-              pages.length +
-              (pages.length === 1 ? ' página)' : ' páginas)')
+            isEnSession
+              ? 'Training sheet downloaded (' + pages.length + (pages.length === 1 ? ' page)' : ' pages)')
+              : 'Hoja de entrenamiento descargada (' + pages.length + (pages.length === 1 ? ' página)' : ' páginas)')
           );
         } catch {
           showToast('No se pudo generar la hoja de entrenamiento PDF');
